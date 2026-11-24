@@ -52,6 +52,40 @@ def matching_goals(task,rule_id,params,goal_id=None):
         matches.append(g)
     return matches
 
+def planting_scenarios(task):
+    """Bind explicit alternative planting dates without overwriting the player's shared state."""
+    from .state import valid_source_excerpt
+    turns={t['turn_id']:t['text'] for t in task.get('user_turns',[])}
+    scenarios={}
+    explicit_entities=set()
+    for goal in task.get('goal_spec',{}).get('goals',[]):
+        day=goal.get('params',{}).get('day')
+        quote=goal.get('user_quote','')
+        turn=goal.get('source_turn_id')
+        if (goal.get('kind')!='calculation' or goal.get('rule_ids')!=['growth_timing']
+                or turn!=task.get('current_turn_id') or not valid_source_excerpt(quote,turns.get(turn,''))
+                or type(day)!=int or not 1<=day<=28):
+            continue
+        full=turns[turn]
+        # Require a planting verb adjacent to the date. A harvest deadline,
+        # current inventory count or a day in another clause cannot license it.
+        plant=r'(?:播种|种下|种植|下种|种)'
+        date=rf'(?<![\d.]){day}\s*[号日]'
+        m=re.search(rf'{date}\s*(?:再|就|才)?{plant}|{plant}\s*(?:在)?\s*{date}',quote)
+        direct=bool(m)
+        if not m:
+            m=re.search(rf'(?:如果|要是|假如|若)(?:拖到|推迟到|提前到|改到|改成)\s*{date}',quote)
+        if not m:
+            continue
+        starts=[p.start()+m.start() for p in re.finditer(re.escape(quote),full)]
+        if len(starts)!=1 or re.search(r'(?:别|不是|不要|不在|没有|并非)\s*$',full[max(0,starts[0]-4):starts[0]]):
+            continue
+        scenarios[goal['id']]={'source':'user_quoted_planting_option','quote':quote,'turn_id':turn,'day':day,'entity_id':goal.get('entity_id')}
+        if direct:
+            explicit_entities.add(goal.get('entity_id'))
+    comparable={eid for eid in explicit_entities if eid and len({s['day'] for s in scenarios.values() if s['entity_id']==eid})>1}
+    return {gid:s for gid,s in scenarios.items() if s['entity_id'] in comparable}
+
 def parameter_binding(task,rule_id,params,required,*,goal_id=None,identity_aliases=None,alias_catalog_sha256=None,evidence_body=None,product_identity_ids=None):
     """Compare execution operands with recorded inputs; no inferred game values.
 
@@ -103,6 +137,11 @@ def parameter_binding(task,rule_id,params,required,*,goal_id=None,identity_alias
             return {'status':'NEEDS_CONFIRMATION','missing_inputs':['confirmed_entities'],'reason':'An image candidate cannot authorize calculation; confirm this registered region in the workbench.'}
     for key in set(required)|({'elapsed_in_stage'} if 'elapsed_in_stage' in params else set()):
         if key not in params:continue # calculator reports the missing operand
+        if key=='day' and rule_id=='growth_timing' and len(goals)==1:
+            scenario=planting_scenarios(task).get(goals[0]['id'])
+            if scenario and scenario['day']==params[key]:
+                bindings[key]=scenario
+                continue
         if key in ('entity_id','product_id'):
             if inputs.get(key)==params[key] and sources.get(key):bindings[key]=sources[key]
             elif key=='entity_id' and confirmed:bindings[key]={'source':'user_confirmation','entity_id':target}
@@ -164,6 +203,8 @@ def explicit_reservation(task, args, aliases):
     quote = args['evidence_quote']
     unresolved = {'status': 'NEEDS_INPUT', 'missing_inputs': ['reservation_instruction'],
                   'reason': '需要能明确对应物品、数量和品质的预留原话。'}
+    if not isinstance(eid,str) or eid not in aliases or not isinstance(quality,str) or quality not in INPUT_VALUE_WORDS['quality']:
+        return unresolved
     if type(count) != int or count <= 0 or not valid_source_excerpt(quote, current):
         return unresolved
     inputs, sources = task.get('inputs', {}), task.get('input_sources', {})

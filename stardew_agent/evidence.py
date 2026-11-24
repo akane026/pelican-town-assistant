@@ -1,6 +1,7 @@
 """Server-created immutable, authenticated evidence values; no graph handles."""
 from dataclasses import dataclass
 import copy,hmac,secrets
+from .alignment_labels import eligible_alignment
 from .core import *
 
 def secret():
@@ -47,7 +48,7 @@ class BundleStore:
         entities=selected('entities',nodes)
         targets=set(fact_ids)|set(relation_ids)|nodes
         aligns=[copy.deepcopy(a) for a in snapshot.domain['alignments'] if a['target_id'] in targets and a['status']=='matched'
-                and (alignment_ids is None or a['id'] in alignment_ids)
+                and (alignment_ids is None or a['id'] in alignment_ids) and eligible_alignment(snapshot,a)
                 and (candidate or (a.get('answer_allowed') and a.get('review_status')=='approved_human'))][:20]
         eids={e for r in facts+relations+aligns for e in r['evidence_ids']}
         evidence=selected('evidence',eids)

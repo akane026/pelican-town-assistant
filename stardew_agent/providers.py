@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import base64
 import json
+import math
 import time
 import uuid
 from pathlib import Path
@@ -38,7 +39,8 @@ class ChatECNU:
         self.url = (self.config.get('CHATECNU_BASE_URL') or '').rstrip('/')
         if self.url != 'https://chat.ecnu.edu.cn/open/api/v1':
             raise ValueError('Unexpected API host; explicit configuration required')
-        self.limit = int(self.config.get('CHATECNU_MAX_CALLS') or 0)
+        value = str(self.config.get('CHATECNU_MAX_CALLS') or '0').strip().lower()
+        self.limit = math.inf if value == 'unlimited' else int(value)
         if self.limit < 0:
             raise ValueError('CHATECNU_MAX_CALLS must be nonnegative')
 

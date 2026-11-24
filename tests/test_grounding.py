@@ -5,6 +5,19 @@ from stardew_agent.agent import grounding_check,repair_answer
 ANSWER={'answer_text':'剩余9个价值315g，已经没有多余物品可卖。','claim_evidence_refs':[],'calculation_trace_refs':['calc:synthetic']}
 CALCS={'calc:synthetic':{'run_id':'calc:synthetic','rule_id':'sale_value','user_inputs':{'quantity':9},'outputs':{'quantity':9,'sales_g':315}}}
 
+@pytest.mark.parametrize('with_section',[False,True])
+def test_checker_is_given_one_response_shape(with_section):
+    class Model:
+        def structured(self,prompt,**kwargs):
+            assert prompt.count('Return JSON {')==1
+            assert ('Return JSON {section_verdicts' in prompt)==with_section
+            row={'verdict':'supported','issues':[]}
+            parsed={'section_verdicts':[dict(row,goal_id='g1')]} if with_section else row
+            return {'status':'OK','parsed':parsed}
+    constraints=[{'goal':{'id':'g1','kind':'knowledge'},'section':{'text':'已核查','evidence_refs':[]}}] if with_section else None
+    result=grounding_check(Model(),ANSWER,{},CALCS,{},goal_constraints=constraints)
+    assert result['verdict']=='supported' and result['structured_calls']==1
+
 def test_semantic_issue_can_trigger_one_repair_without_bad_numbers():
     class Model:
         def call(self,messages,**kw):

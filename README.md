@@ -113,7 +113,7 @@ if [ ! -f .env ]; then cp .env.example .env; fi
 | `CHATECNU_BASE_URL` | ChatECNU 接口地址 |
 | `CHATECNU_MODEL` | 文本与 Agent 使用的模型名称 |
 | `CHATECNU_VISION_MODEL` | 视觉模型名称 |
-| `CHATECNU_MAX_CALLS` | 模型累计调用上限；模板为 `0`，默认禁止调用 |
+| `CHATECNU_MAX_CALLS` | 模型累计调用上限。填 `0` 停止调用，填正整数限制总次数，填 `unlimited` 持续计数且允许继续调用 |
 | `CHATECNU_MAX_OUTPUT_TOKENS` | 模型输出预算，调用时可能按具体任务覆盖 |
 | `SDV_GAME_VERSION`、`SDV_PLATFORM`、`SDV_MODDED` | 已确认的游戏版本、平台及模组信息 |
 
@@ -184,6 +184,8 @@ python -m stardew_agent snapshot-import candidate.zip
 导入器逐个核对原文、图片、裁剪和快照，回读 Semantica 来源，然后更新候选指针。刷新页面并新建候选对话即可查询。加 `--no-activate` 可以只安装。维护者在有图谱的机器上用 `python -m stardew_agent snapshot-export candidate.zip` 导出当前候选。包中只含知识快照及其引用文件。每台机器使用自己的账号、模型连接和聊天记录。
 
 导入后可在「物品图谱」搜索实体，点开证据查看随包恢复的 Wiki 原文和图片。「知识资料」列出这台机器单独上传或导入的可编辑资料，所以新安装的资料列表可以为空。判断图谱是否就绪，以候选快照和实体检索结果为准。
+
+更新解析代码后，可以运行 `python -m stardew_agent refresh-sources`，从候选已有的冻结 Wiki 原文补提取知识。输出给出新增事实 ID 和来源回读结果。加 `--activate` 后，新建对话会使用增补后的候选。
 
 **从上传的页面增量构图。** 管理员在「知识资料」打开已保存的英文 Stardew Valley Wiki 作物或种子 HTML，选择「构图并启用候选」。工作台使用当前原文版本以及本机已有的配图。尚未取得的图片会记录在构建结果中。玩家在原文编辑后可看到「待重新构图」，历史任务继续读取创建时的快照。
 
@@ -340,6 +342,8 @@ pelican-town-assistant/
 | 端口被占用 | 停止已有服务，或更换 `--port`；开发时同步调整代理目标 |
 
 ## 10. 当前边界与进一步阅读
+
+跨作物问答和真实玩家截图的逐轮成绩、图谱修复和识别边界见[玩家评测](docs/v3/玩家评测.md)。
 
 目前已具备登录与角色权限、React 工作台、Wiki 资料增量构图、候选图谱移交和 Agent 工具链。完整冲突裁决界面、PDF／Word 解析尚未接入；真实问答和图片识别依赖有效资料、模型与额度。项目不读取或修改游戏存档。
 

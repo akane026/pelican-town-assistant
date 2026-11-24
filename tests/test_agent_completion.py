@@ -239,12 +239,15 @@ def registered_test_image(store,task):
     return store.invalidate(task['task_id'],task['revision'],'test_region',selected_regions=[region]),region
 
 
-def test_visual_candidates_render_receipt_without_identity_or_calculation(tmp_path,monkeypatch):
+@pytest.mark.parametrize('hit',[True,False])
+def test_visual_candidates_render_receipt_without_identity_or_calculation(tmp_path,monkeypatch,hit):
     from stardew_agent.task_contract import coverage,current_visual_receipts
     store=TaskStore(tmp_path/'tasks.db');s=Snapshot(allow_candidate=True);t,region=registered_test_image(store,store.create(s.id))
     class Matcher:
         def __init__(self,*a):pass
-        def match(self,*a):return {'status':'NEEDS_CONFIRMATION','candidates':[{'entity_id':'entity:Parsnip','name':'Parsnip','distance':.1}],'automatic_identity_confirmation':False}
+        def match(self,*a):
+            candidates=[{'entity_id':'entity:Parsnip','name':'Parsnip','distance':.1}] if hit else []
+            return {'status':'NEEDS_CONFIRMATION' if hit else 'UNKNOWN','candidates':candidates,'automatic_identity_confirmation':False}
     monkeypatch.setattr('stardew_agent.agent.VisualMatcher',Matcher)
     class Model:
         def __init__(self):self.round=0
@@ -254,8 +257,9 @@ def test_visual_candidates_render_receipt_without_identity_or_calculation(tmp_pa
             if self.round==2:return call('resolve_visual',{'region_id':region['region_id']})
             return {'status':'OK','content':json.dumps({'answer_text':'肯定是防风草，999个。','status':'ANSWERED'})}
     answer=Agent(store,Model()).run(t['task_id'],'看看候选')
-    assert answer['status']=='NEEDS_CONFIRMATION' and answer['goal_coverage']['complete']
-    assert '候选' in answer['answer_text'] and '身份尚未确认' in answer['answer_text'] and '999' not in answer['answer_text']
+    assert answer['status']==('NEEDS_CONFIRMATION' if hit else 'NO_VISUAL_MATCH')
+    assert answer['goal_coverage']['complete'] and '999' not in answer['answer_text']
+    assert ('身份尚未确认' if hit else '没有可靠的匹配') in answer['answer_text']
     assert not store.get(t['task_id'])['inputs'].get('confirmed_entities') and not answer['calculation_traces']
     current=store.get(t['task_id']);receipts={r['receipt_id']:r for r in answer['visual_receipts']}
     assert current_visual_receipts(current,receipts)==receipts

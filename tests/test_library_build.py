@@ -81,6 +81,37 @@ def test_library_revision_to_real_candidate_and_replay(workspace):
     assert s.find('entity:Example', 'growth_days')[0]['value'] == 4
 
 
+def test_source_refresh_preserves_editable_contribution_and_replays(workspace, monkeypatch):
+    from stardew_agent import source_refresh
+    root, store, _ = workspace
+    monkeypatch.setattr(source_refresh, 'DATA', root / 'data')
+    monkeypatch.setattr(source_refresh, 'ARTIFACTS', root / 'artifacts/v3')
+    def seed_page(price):
+        return crop_html(name='Example_Seeds').replace(
+            'Seed:</td><td>Example_Seeds Seeds', 'Crop:</td><td>Example').replace(
+            '</table>', f'<tr><td id="infoboxsection">General Store :</td><td>{price}g</td></tr></table>')
+    row = upload(store, seed_page(40))
+    current_parser = parsing.extract_structural
+    def old_parser(*args):
+        graph = current_parser(*args)
+        graph['facts'] = [f for f in graph['facts'] if f['predicate'] != 'buy_price']
+        return graph
+    with monkeypatch.context() as patch:
+        patch.setattr(library_build, 'extract_structural', old_parser)
+        old = library_build.build_library_sources([row['id']], library=store, activate=True)
+    repaired = source_refresh.refresh_sources(activate=True)
+    assert repaired['base_snapshot_id'] == old['snapshot_id'] and repaired['added_fact_ids']
+    def prices(sid):
+        return [r['value'] for r in knowledge.Snapshot(sid, allow_candidate=True).find('entity:Example_Seeds', 'buy_price')]
+    assert not prices(old['snapshot_id']) and prices(repaired['snapshot_id']) == [40]
+    repeat = source_refresh.refresh_sources(activate=True)
+    assert repeat['snapshot_id'] == repaired['snapshot_id'] and not repeat['added_fact_ids']
+    store.update(row['id'], 1, 'Updated seeds', seed_page(60))
+    edited = library_build.build_library_sources([row['id']], library=store, activate=True)
+    assert prices(edited['snapshot_id']) == [60] and prices(repaired['snapshot_id']) == [40]
+    assert not (root / 'data/current.json').exists()
+
+
 def test_missing_assets_are_reported_and_non_wiki_is_rejected(workspace):
     root, store, manifest = workspace
     row = upload(store, crop_html())

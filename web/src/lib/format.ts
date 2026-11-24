@@ -4,6 +4,8 @@ export const statusLabels: Record<string, string> = {
   READY: '准备就绪',
   RUNNING: '正在思考',
   NEEDS_INPUT: '待补充条件',
+  NEEDS_CONFIRMATION: '待确认图片候选',
+  NO_VISUAL_MATCH: '图片未识别',
   COMPLETED: '已完成',
   DONE: '已完成',
   OK: '已完成',

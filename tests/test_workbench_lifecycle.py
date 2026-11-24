@@ -33,3 +33,33 @@ def test_task_knowledge_lookup_does_not_read_latest_candidate(tmp_path,monkeypat
     availability=app.get('/api/capabilities',{'task_id':tid})
     assert availability['snapshot_id']==sid and availability['task_revision']==0
     assert availability['status']!='AVAILABLE'
+
+def test_visual_scope_persists_from_region_selection_to_agent(tmp_path,monkeypatch):
+    from stardew_agent.agent import Agent
+    from stardew_agent.online_vision import VisualMatcher
+    app=Workbench()
+    app.tasks=TaskStore(tmp_path/'scope.sqlite3')
+    task=app.post('/api/task',{})
+    tid=task['task_id']
+    image=io.BytesIO()
+    Image.new('RGB',(30,30),'green').save(image,format='PNG')
+    upload=app.post('/api/upload',{'task_id':tid,'data':base64.b64encode(image.getvalue()).decode()})
+    request={'task_id':tid,'revision':0,'image_id':upload['image_id'],'bbox':[0,0,1,1]}
+    with pytest.raises(ValidationError,match='UNKNOWN_VISION_KIND'):
+        app.post('/api/region',{**request,'kind':'scene'})
+    assert app.tasks.get(tid)['revision']==0
+    modes=[]
+    def match(self,path,kind):
+        modes.append(kind)
+        return {'status':'UNKNOWN','candidates':[]}
+    monkeypatch.setattr(VisualMatcher,'match',match)
+    first=app.post('/api/region',{**request,'kind':'stage'})
+    agent=Agent(app.tasks,object())
+    sid=app.task_snapshot(task)
+    rid=first['region']['region_id']
+    receipt=agent.dispatch('resolve_visual',{'region_id':rid,'kind':'item'},tid,sid,'看看这株')
+    assert receipt['kind']=='stage' and modes==['stage','stage']
+    # Re-selecting the same box also works for a legacy client omitting kind.
+    app.post('/api/region',{**request,'revision':1,'replace_region_id':rid})
+    second=agent.dispatch('resolve_visual',{'region_id':rid,'kind':'stage'},tid,sid,'看看生长阶段')
+    assert second['kind']=='stage' and modes[-2:]==['item','stage']

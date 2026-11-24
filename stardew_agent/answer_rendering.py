@@ -8,7 +8,8 @@ SEASONS={'Spring':'春季','Summer':'夏季','Fall':'秋季','Winter':'冬季'}
 INPUT_LABELS={'entity_id':'物品或作物身份','product_id':'希望比较的加工产物','quantity':'数量','quality':'品质',
     'profession':'职业情况','day':'游戏日期','season':'季节','watered':'浇水情况','acceleration':'生长加速情况',
     'inventory':'实际库存','completed':'已经完成的收集要求','user_level':'相关技能等级','stage':'作物生长阶段',
-    'elapsed_in_stage':'当前阶段已过的有效生长夜晚','plan_option':'要采用的预留方案'}
+    'elapsed_in_stage':'当前阶段已过的有效生长夜晚','plan_option':'要采用的预留方案',
+    'reservation_instruction':'要预留的物品、品质和数量'}
 
 def clarification_text(task,missing_fields):
     """Render the actual missing-input contract, never a model's invented default."""
@@ -25,6 +26,9 @@ def clarification_text(task,missing_fields):
 def visual_candidate_sections(receipts,entities,display_aliases=None):
     sections=[]
     for receipt in receipts.values():
+        if receipt.get('status')=='UNKNOWN' or not receipt['candidates']:
+            sections.append('当前框选区域没有可靠的匹配。请缩小到单个物品或一株作物后重试，也可以按名称搜索。数量和品质需要你另行提供。')
+            continue
         labels=[]
         for candidate in receipt['candidates']:
             eid=candidate['entity_id'];node=entities.get(eid,{})
@@ -33,7 +37,7 @@ def visual_candidate_sections(receipts,entities,display_aliases=None):
             label=next((a for a in aliases if re.search(r'[\u4e00-\u9fff]',a)),base.get('name',eid))
             if node.get('type')=='CropStage':label+=f"（阶段 {node['ordinal']} 候选）"
             labels.append(label)
-        text='框选区域的候选为：'+'、'.join(labels)+'。' if labels else '当前框选区域没有可展示的匹配候选。'
+        text='框选区域的候选为：'+'、'.join(labels)+'。'
         text+='这些是图像匹配候选，身份尚未确认；请在工作台确认或搜索其他物品。匹配距离不是概率，数量和品质没有从图片推断。'
         sections.append(text)
     return sections
@@ -70,11 +74,20 @@ def calculation_answer(calculations,entities,evidence,*,candidate,display_aliase
             delta=out['incremental_value_g']
             conclusion='加工后出售的销售额更高' if delta>0 else '直接出售原料的销售额更高' if delta<0 else '两种方式的销售额相同'
             paragraphs.append(f"加工比较｜{p['quantity']} 个{QUALITY[p['quality']]}{label} → {product}：产物单价 {out['unit_value_g']}g，最终销售额 {out['sales_g']}g；直接出售原料为 {out['raw_opportunity_cost_g']}g，价值差额 {delta}g。{conclusion}。不包含完成期限或排产承诺。")
+            facts={(f.get('subject'),f.get('predicate')):f.get('value') for f in calc.get('evidence_inputs',[])
+                   if f.get('id') in calc.get('used_fact_ids',[]) and f.get('id') in evidence}
+            base=facts.get((eid,'sell_normal'))
+            formula=facts.get((p['product_id'],'value_formula'))
+            if isinstance(base,(int,float)) and isinstance(formula,dict) and {'multiplier','offset'}<=formula.keys():
+                paragraphs.append(f"产物按普通品质原料的基础售价计算：{base}g × {formula['multiplier']} + {formula['offset']}g = {out['unit_value_g']}g。原料品质影响直售价格。")
             key=canonical([ {k:p.get(k) for k in ('entity_id','quantity','quality','profession','plan_option')},calc.get('plan_context'),calc.get('task_revision'),calc.get('snapshot_id')])
             comparisons[key].append((product,out['sales_g']))
         elif rule=='growth_timing':
             season=SEASONS.get(out['season'],out['season'])
-            paragraphs.append(f"首次成熟｜{label}：需要 {out['effective_growth_nights']} 个有效生长夜晚。种植日加生长夜晚的结果为{season}第 {out['first_harvest_day']} 日；"+('可在本季首次成熟。' if out['within_season'] else '已超过本季范围，本季不能首次成熟。')+'条件为每日浇水、无生长加速。')
+            remaining=out.get('remaining_in_season_nights')
+            cutoff=f"本季还剩 {remaining} 个夜晚，" if remaining is not None else ""
+            outcome=f"可在{season}第 {out['first_harvest_day']} 日首次采收。" if out['within_season'] else cutoff+"本季无法首次采收。"
+            paragraphs.append(f"首次成熟｜{label}：{season}第 {p['day']} 日播种，种下后过夜才开始累计。需要 {out['effective_growth_nights']} 个有效生长夜晚。{outcome}条件为每日浇水、无生长加速。")
         elif rule=='stage_remaining':
             low,high=out['remaining_growth_nights'];interval=f'{low}' if low==high else f'{low}—{high}'
             paragraphs.append(f"阶段估计｜{label}，已确认阶段 {out['stage']}：还需 {interval} 个有效生长夜晚。条件为每日浇水、无生长加速；区间没有被当成精确日期。")

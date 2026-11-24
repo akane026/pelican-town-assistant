@@ -11,6 +11,9 @@ def main(argv=None):
     restore = sub.add_parser('snapshot-import', help='校验并安装候选图谱包')
     restore.add_argument('archive', type=Path)
     restore.add_argument('--no-activate', action='store_true', help='仅安装，保留当前候选指针')
+    refresh = sub.add_parser('refresh-sources', help='从候选包的冻结 Wiki 原文补齐缺失事实')
+    refresh.add_argument('--snapshot-id')
+    refresh.add_argument('--activate',action='store_true')
     library = sub.add_parser('library-build', help='把知识资料中的 Wiki 页面构建为候选快照')
     library.add_argument('--source', action='append', required=True, help='资料 ID，可重复')
     library.add_argument('--asset-manifest', type=Path, help='带 URL、路径和 SHA-256 的本地图片清单')
@@ -46,6 +49,9 @@ def main(argv=None):
         elif a.command=='snapshot-import':
             from .snapshot_bundle import import_bundle
             result = import_bundle(a.archive, activate=not a.no_activate)
+        elif a.command=='refresh-sources':
+            from .source_refresh import refresh_sources
+            result = refresh_sources(a.snapshot_id,activate=a.activate)
         elif a.command=='library-build':
             from .library_build import build_library_sources
             result = build_library_sources(a.source, base_snapshot=a.base_snapshot,

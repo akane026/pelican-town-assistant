@@ -29,9 +29,16 @@ export function ImageInspector({ task, busy }: { task: Task; busy: boolean }) {
   const refresh = useRefreshTask();
   if (!image) return null;
   const disabled = busy || pending;
+  function clearMatch() {
+    setResult(null);
+    setSelected('');
+    setMatches([]);
+    setSearch('');
+  }
   function recognize(bbox: Box) {
     if (disabled || !image) return;
     void run(async () => {
+      clearMatch();
       const response = await api<MatchResult>('/region', {
         task_id: task.task_id,
         revision: task.revision,
@@ -40,7 +47,6 @@ export function ImageInspector({ task, busy }: { task: Task; busy: boolean }) {
         kind,
       });
       setResult(response);
-      setSelected('');
       await refresh(task.task_id);
     });
   }
@@ -52,7 +58,14 @@ export function ImageInspector({ task, busy }: { task: Task; busy: boolean }) {
         </h3>
         <label className="inline-label">
           识别范围
-          <select value={kind} onChange={(e) => setKind(e.target.value)}>
+          <select
+            value={kind}
+            disabled={disabled}
+            onChange={(e) => {
+              setKind(e.target.value);
+              clearMatch();
+            }}
+          >
             <option value="item">物品</option>
             <option value="stage">生长阶段</option>
           </select>
@@ -166,18 +179,26 @@ export function ImageInspector({ task, busy }: { task: Task; busy: boolean }) {
       </details>
       {result && (
         <div className="candidate-panel">
-          <h4>确认识别结果</h4>
+          <h4>
+            {result.match.status === 'NEEDS_CONFIRMATION'
+              ? '确认识别结果'
+              : '当前区域没有可靠的匹配'}
+          </h4>
+          {result.match.status !== 'NEEDS_CONFIRMATION' && (
+            <p>可以重新框选单个物品，或按名称搜索后手动确认。</p>
+          )}
           <p className="muted">数量和品质不会根据图片自动填写，也不会自动计入库存。</p>
           <div className="chip-row">
-            {result.match.candidates.map((candidate) => (
-              <button
-                key={candidate.entity_id}
-                className={`chip ${selected === candidate.entity_id ? 'selected' : ''}`}
-                onClick={() => setSelected(candidate.entity_id)}
-              >
-                {candidate.name}
-              </button>
-            ))}
+            {result.match.status === 'NEEDS_CONFIRMATION' &&
+              result.match.candidates.map((candidate) => (
+                <button
+                  key={candidate.entity_id}
+                  className={`chip ${selected === candidate.entity_id ? 'selected' : ''}`}
+                  onClick={() => setSelected(candidate.entity_id)}
+                >
+                  {candidate.name}
+                </button>
+              ))}
           </div>
           <form
             className="search-field"
@@ -247,7 +268,7 @@ export function ImageInspector({ task, busy }: { task: Task; busy: boolean }) {
                 <option value="iridium">铱星</option>
               </select>
             </label>
-            <Button className="town-button" disabled={disabled}>
+            <Button className="town-button" disabled={disabled || !selected}>
               确认所选物品
             </Button>
           </form>

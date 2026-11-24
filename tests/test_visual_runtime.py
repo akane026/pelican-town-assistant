@@ -3,6 +3,42 @@ from PIL import Image
 from stardew_agent.core import file_hash
 from stardew_agent.online_vision import VisualMatcher
 
+def test_neighbouring_recipe_links_do_not_change_icon_identity(tmp_path,monkeypatch):
+    from stardew_agent import online_vision
+    from stardew_agent.alignment_labels import eligible_alignment
+    from stardew_agent.parsing import image_label, norm_url, wiki_soup
+    from stardew_agent.evidence import BundleStore
+    page=tmp_path/'recipe.html'
+    page.write_text('<table><tr><td><span class="nametemplate"><img src="/one.png">'
+                    '<a class="mw-selflink">Crop</a></span><span class="nametemplate">'
+                    '<img src="/two.png"><a href="/Milk">Milk</a></span></td></tr></table>')
+    soup=wiki_soup(page.read_text())
+    assert [image_label(img,'Crop') for img in soup.find_all('img')]==['Crop','Milk']
+    records={k:{} for k in ('entities','assets','regions','evidence','occurrences','facts','relations')}
+    img=tmp_path/'one.png'
+    Image.new('RGBA',(16,16),'orange').save(img)
+    records['assets']['a']={'id':'a','path':'one.png','sha256':file_hash(img)}
+    records['regions']['r']={'id':'r','asset_id':'a'}
+    records['evidence']['e']={'id':'e','source_id':'s','locator':'image[0]','source_sha256':file_hash(page),
+                               'page_id':'Crop','raw_path':'recipe.html'}
+    records['occurrences']['o']={'source_id':'s','locator':'image[0]','url':norm_url('/one.png')}
+    alignments=[]
+    for name in ['Crop','Milk']:
+        target='entity:'+name
+        records['entities'][target]={'id':target,'name':name,'type':'Item'}
+        alignments.append({'id':'align:'+name,'target_id':target,'target_kind':'entity','region_ids':['r'],
+                           'method':'structural_anchor_with_pixel_check/v1','evidence_ids':['e'],
+                           'occurrence_id':'o','status':'matched','review_status':'candidate'})
+    s=SimpleNamespace(root=tmp_path,id='freeze',manifest={'release_status':'candidate'},
+                      domain={'alignments':alignments},records=records)
+    monkeypatch.setattr(online_vision,'ROOT',tmp_path)
+    match=VisualMatcher(s).match(img)
+    assert [row['entity_id'] for row in match['candidates']]==['entity:Crop']
+    bundle=BundleStore().prepare(s,[],[],list(records['entities']),task_id='t',revision=0,
+                                 candidate=True,trace={'trace_id':'t'})
+    assert [row['id'] for row in bundle['alignments']]==['align:Crop']
+    assert eligible_alignment(s,{**alignments[1],'review_status':'approved_human'})
+
 def test_actual_roi_pixels_and_cross_asset_ambiguity(tmp_path,monkeypatch):
     import stardew_agent.online_vision as vision
     monkeypatch.setattr(vision,'ROOT',tmp_path)
@@ -23,3 +59,34 @@ def test_actual_roi_pixels_and_cross_asset_ambiguity(tmp_path,monkeypatch):
     assert all(x['distance']==0 and x['shared_pixels'] for x in result['candidates'])
     assert result['status']=='NEEDS_CONFIRMATION'
     assert not result['automatic_identity_confirmation']
+    assert 'diagnostic_neighbors' not in result
+
+    # Only the colour inside the graph's two registered regions is evidence.
+    # A blue query may rank that gallery, but its neighbours cannot identify it.
+    Image.new('RGB',(16,16),'blue').save(query)
+    public=matcher.match(query)
+    debug=matcher.match(query,diagnostics=True)
+    assert public['status']=='UNKNOWN' and public['candidates']==[]
+    assert 'diagnostic_neighbors' not in public
+    assert set(x['entity_id'] for x in debug['diagnostic_neighbors'])==set(records['entities'])
+
+    # The region API accepts small crops. A region with no scorable template
+    # must be serializable JSON with an empty result rather than infinite errors.
+    Image.new('RGB',(1,1),'lime').save(query)
+    tiny=matcher.match(query,diagnostics=True)
+    assert tiny['status']=='UNKNOWN' and tiny['diagnostic_neighbors']==[]
+
+
+def test_weak_margin_is_not_a_visible_identity(tmp_path):
+    matcher=VisualMatcher(SimpleNamespace(id='fixture',domain={'alignments':[]}))
+    for i,colour in enumerate(((74,74,74),(78,78,78))):
+        eid=f'entity:{i}'
+        matcher.gallery[str(i)]={'template':Image.new('RGBA',(16,16),colour+(255,)),
+            'targets':{eid:{'entity':{'id':eid,'name':eid,'type':'Crop'},'region_id':'r',
+                'alignment_id':'a','asset_id':'image','confirmation_level':'candidate','review_status':'pending'}}}
+    query=tmp_path/'between.png'
+    Image.new('RGB',(16,16),(75,75,75)).save(query)
+    result=matcher.match(query,diagnostics=True)
+    assert result['diagnostic_neighbors'][0]['distance'] < matcher.config['accepted_error_max']
+    assert result['gap'] < matcher.config['minimum_gap']
+    assert result['status']=='UNKNOWN' and result['candidates']==[]

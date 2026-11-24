@@ -3,6 +3,7 @@ import time,io
 import numpy as np
 from PIL import Image
 from .core import *
+from .alignment_labels import eligible_alignment
 from verification.vision import DEFAULT_CONFIG
 
 class ImageStore:
@@ -32,8 +33,12 @@ class ImageStore:
 class VisualMatcher:
     def __init__(self,snapshot,config=None):
         self.s=snapshot;self.config=dict(config or DEFAULT_CONFIG);self.gallery={}
+        self.excluded_alignment_ids=set()
         for a in snapshot.domain['alignments']:
             if a['target_kind'] not in ('entity','state') or a['status']!='matched':continue
+            if not eligible_alignment(snapshot,a):
+                self.excluded_alignment_ids.add(a['id'])
+                continue
             target=snapshot.records['entities'][a['target_id']]
             for rid in a['region_ids']:
                 region=snapshot.records['regions'][rid];asset=snapshot.records['assets'][region['asset_id']]
@@ -53,10 +58,10 @@ class VisualMatcher:
                        'confirmation_level':a.get('confirmation_level','legacy_candidate'),
                        'review_status':a.get('review_status','candidate')}
                 if previous is None or entry['review_status']=='approved_human':row['targets'][target['id']]=entry
-    def match(self,path,kind='item'):
+    def match(self,path,kind='item',*,diagnostics=False):
         if kind not in ('item','stage'):raise ValidationError('UNKNOWN_VISION_KIND')
         t=time.perf_counter();im=Image.open(path).convert('RGB');im.thumbnail((72,72));arr=np.asarray(im,dtype=np.float32);h,w=arr.shape[:2];rank=[]
-        for row in self.gallery.values():
+        for template_key,row in self.gallery.items():
             targets=[x for x in row['targets'].values() if (x['entity']['type']=='CropStage')==(kind=='stage')]
             if not targets:continue
             template=row['template'];best=float('inf')
@@ -67,15 +72,30 @@ class VisualMatcher:
                 if mask.sum()<5:continue
                 for y in range(0,h-th+1,2):
                     for x in range(0,w-tw+1,2):best=min(best,float(np.abs(arr[y:y+th,x:x+tw][mask]-target[:,:,:3][mask]).mean()/255))
-            for target in targets:rank.append({'entity_id':target['entity']['id'],'name':target['entity']['name'],'distance':round(best,6),
+            if not np.isfinite(best):
+                continue
+            for target in targets:rank.append({'entity_id':target['entity']['id'],'name':target['entity']['name'],'distance':round(best,6),'template_key':template_key,
                       'asset_id':target['asset_id'],'region_id':target['region_id'],'alignment_id':target['alignment_id'],
                       'confirmation_level':target['confirmation_level'],'review_status':target['review_status'],'shared_pixels':len(row['targets'])>1})
         rank.sort(key=lambda x:(x['distance'],x['entity_id']));unique={}
         for r in rank:unique.setdefault(r['entity_id'],r)
-        top=list(unique.values())[:3];gap=top[1]['distance']-top[0]['distance'] if len(top)>1 else 0
-        threshold_pass=bool(top and kind=='item' and top[0]['distance']<=self.config['accepted_error_max'] and gap>=self.config['minimum_gap'] and not top[0]['shared_pixels'])
-        return {'candidates':top,'status':'NEEDS_CONFIRMATION' if top and top[0]['distance']<.25 else 'UNKNOWN',
+        ordered=list(unique.values())
+        candidates=[]
+        gap=0
+        if ordered:
+            first=ordered[0]
+            # One template may have multiple legitimate graph identities. Compare
+            # it to the next distinct visual hypothesis, then retain all ties.
+            other=next((r for r in ordered if r['template_key']!=first['template_key']),None)
+            gap=other['distance']-first['distance'] if other else 0
+            if first['distance']<=self.config['accepted_error_max'] and (gap>=self.config['minimum_gap'] or first['distance']==0):
+                candidates=[r for r in ordered if r['template_key']==first['template_key'] or r['distance']==first['distance']]
+        for r in ordered:
+            del r['template_key']
+        threshold_pass=bool(kind=='item' and len(candidates)==1 and not candidates[0]['shared_pixels'])
+        return {'candidates':candidates,'status':'NEEDS_CONFIRMATION' if candidates else 'UNKNOWN',
+                **({'diagnostic_neighbors':ordered[:3]} if diagnostics else {}),
                 'threshold_pass':threshold_pass,'automatic_identity_confirmation':False,'calibration_status':'PENDING_INDEPENDENT_REVIEW',
                 'gallery_pixels':len(self.gallery),'gap':round(gap,6),
-                'snapshot_id':self.s.id,'method':'region_aware_masked_template/v3.2','score_is_probability':False,
+                'snapshot_id':self.s.id,'method':'region_aware_masked_template/v3.4','score_is_probability':False,
                 'quantity':'not_inferred','quality':'not_inferred','elapsed_seconds':time.perf_counter()-t,'limitations':['Thresholds are inherited diagnostics, not probabilities or formal calibration.','Identity requires user confirmation; shared pixels do not determine a unique entity.']}

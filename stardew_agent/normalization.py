@@ -8,7 +8,8 @@ CANONICAL_TYPES = {'Crop','CropStage','Season','Category','Seed','Item','Equipme
                    'Product','Recipe','Rule','RuleSubject','Entity','NPC','Location','Shop','Bundle','Quest'}
 FACT_PREDICATES = {'growth_days','season','category','sell_normal','sell_silver','sell_gold','sell_iridium',
     'stage_durations','duration','grows_into','regrowth','base_yield','season_days','watered_growth','materials',
-    'farming_level','processing_minutes','value_formula','equipment','machine_day','choose_k','quality_bundle','requirements'}
+    'farming_level','processing_minutes','value_formula','equipment','machine_day','choose_k','quality_bundle','requirements',
+    'buy_price','requires_trellis','tile_passability','trellis_layout'}
 RELATION_PREDICATES = {'GROWS_IN_SEASON','INSTANCE_OF','HAS_STAGE','NEXT_STAGE','GROWS_INTO','USES_EQUIPMENT',
     'PRODUCES','CONSUMES','PRODUCED_BY','CAN_PROCESS','BUNDLE_REQUIREMENT'}
 DEFAULT_POLICY = {'version':'conservative-case/v1','type_map':{t.lower():t for t in CANONICAL_TYPES},

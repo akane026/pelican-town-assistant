@@ -33,7 +33,8 @@ def execute(rule_id,bundle:VerifiedBundle,params,*,formal=False):
             if params['season'] not in seasons:return {'status':'UNSUPPORTED_CONDITIONS','reason':'season'}
             day=integer(params['day'],'day',1);last=get('entity:Calendar','season_days','days');duration=get(e,'growth_days','growth_nights')
             if day>last:raise ValidationError('DATE_OUT_OF_RANGE')
-            out={'first_harvest_day':day+duration,'within_season':day+duration<=last,'effective_growth_nights':duration,'season':params['season']}
+            out={'first_harvest_day':day+duration,'within_season':day+duration<=last,'effective_growth_nights':duration,
+                 'remaining_in_season_nights':last-day,'season':params['season']}
             steps=[f'{day} + {duration} = {day+duration}; last season day {last}']
         else:
             durations=get(e,'stage_durations','growth_nights');stage=integer(params['stage'],'stage',1);interval=stage_remaining(durations,stage)

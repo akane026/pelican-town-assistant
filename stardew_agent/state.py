@@ -5,17 +5,60 @@ from .core import *
 FIELDS={'goal','date','inventory','equipment','bundle_progress','confirmed_entities','quality','profession','quantity','watered','acceleration','season','day','selected_regions','entity_id','product_id','completed','user_level','stage','elapsed_in_stage','plan_option','entity_inputs'}
 INPUT_VALUE_WORDS={
     'quality':{'normal':['普通','无星'],'silver':['银星'],'gold':['金星'],'iridium':['铱星']},
-    'profession':{'none':['无职业','没有职业','无加成'],'artisan':['工匠'],'tiller':['农耕人','耕种者']},
+    'profession':{'none':['无职业','没有职业','无加成','没选职业加成','没有选择职业加成','没选加成职业'],'artisan':['工匠'],'tiller':['农耕人','耕种者']},
     'season':{'Spring':['春季','春天'],'Summer':['夏季','夏天'],'Fall':['秋季','秋天'],'Winter':['冬季','冬天']},
     'acceleration':{'none':['无加速','没有加速','不加速']},
     'watered':{True:['每天浇水','每日浇水','一直浇水'],False:['未浇水','没有浇水','没浇水']}}
 
-def check_extracted_values(fields,quote):
+_NO_GROWTH_BOOST = re.compile(
+    r'(?:没(?:有)?(?:使用|用)?|无|不(?:使用|用)?)(?:任何)?'
+    r'(?:(?:生长|生長)?加速(?:效果|肥料)?|(?:生长|生長)加成)'
+    r'|\b(?:without|no)\s+(?:any\s+)?(?:growth\s+boosts?|acceleration)\b',
+    re.IGNORECASE)
+
+def counted_chinese_integers(text, units):
+    """Read explicit, exact Chinese integers below 1,000 with a field-appropriate unit."""
+    digits='零一二三四五六七八九'
+    digit='[一二三四五六七八九]'
+    pattern=rf'(?<![零〇一二两三四五六七八九十百千万点负约近几半数到至])((?:(?:{digit}|两)百(?:零{digit}|{digit}十{digit}?)?|(?:{digit}?十{digit}?)|{digit}|两|零))\s*({units})'
+    values=set()
+    for found in re.finditer(pattern,text):
+        tail=text[found.end():]
+        prior=text[max(0,found.start()-5):found.start()]
+        if re.search(r'(?:少于|多于|至少|至多|不到|没有|不足|或者|大概|介于|[-~～—])$',prior) or re.match(r'(?:左右|以上|以下|上下|多|半|到|至)',tail):
+            continue
+        numeral=found[1].replace('两','二')
+        total=0
+        if '百' in numeral:
+            hundreds,numeral=numeral.split('百')
+            total=digits.index(hundreds)*100
+            numeral=numeral.removeprefix('零')
+        if '十' in numeral:
+            tens,numeral=numeral.split('十')
+            total+=(digits.index(tens) if tens else 1)*10
+        values.add(total+(digits.index(numeral) if numeral else 0))
+    return values
+
+def explicit_no_growth_boost(quote, full):
+    """Require the same affirmative statement in the excerpt and the original clause."""
+    for clause in re.split(r'[,，。.;；!！\n]', full):
+        if re.search(r'\?|？|不确定|不清楚|是否|有没有|有无|是不是|并非|不是|并不是|不代表|如果|假如|\b(?:if|whether|unsure|not)\b', clause, re.I):
+            continue
+        for match in _NO_GROWTH_BOOST.finditer(clause):
+            if match.group().casefold() in quote.casefold():
+                return True
+    return False
+
+def check_extracted_values(fields,quote,full=None):
     """Lexical provenance guard; this is deliberately not a semantic approval."""
     for key,value in fields.items():
         if key in INPUT_VALUE_WORDS:
             terms=[str(value)]+INPUT_VALUE_WORDS[key].get(value,[])
             shorthand=False
+            if key=='acceleration' and value=='none' and 'none' not in quote.casefold():
+                if not explicit_no_growth_boost(quote, full or quote):
+                    raise ValidationError('STATE_VALUE_NOT_IN_QUOTE:'+key)
+                continue
             if key=='season' and value in ('Spring','Summer','Fall','Winter'):
                 symbol={'Spring':'春','Summer':'夏','Fall':'秋','Winter':'冬'}[value]
                 # A bounded calendar expression, not a lone seasonal character
@@ -25,7 +68,7 @@ def check_extracted_values(fields,quote):
             if not shorthand and not any(term.casefold() in quote.casefold() for term in terms):raise ValidationError('STATE_VALUE_NOT_IN_QUOTE:'+key)
         if key=='entity_inputs' and isinstance(value,dict):
             for scoped in value.values():
-                if isinstance(scoped,dict):check_extracted_values(scoped,quote)
+                if isinstance(scoped,dict):check_extracted_values(scoped,quote,full)
 
 def defaults(state):
     for key,value in {'goal_spec':{},'previous_goal_spec':{},'goal_coverage':{},'user_turns':[],'current_turn_id':None,'invalidation_history':[],'visual_results':[]}.items():state.setdefault(key,value)
@@ -137,7 +180,11 @@ class TaskStore:
             current=self.get(task_id);turns={r['turn_id']:r['text'] for r in current.get('user_turns',[])}
             full=turns.get(current.get('current_turn_id'),quote)
             if not valid_source_excerpt(quote,full):raise ValidationError('STATE_QUOTE_SPLITS_SOURCE_TOKEN')
-            check_extracted_values(fields,quote)
+            fields=dict(fields)
+            value=fields.get('acceleration')
+            if isinstance(value,str) and _NO_GROWTH_BOOST.fullmatch(value.strip()):
+                fields['acceleration']='none'
+            check_extracted_values(fields,quote,full)
         def change(state):
             if 'confirmed_entities' in fields:
                 confirmed=fields['confirmed_entities'];regions=registered_regions(state)
@@ -151,11 +198,20 @@ class TaskStore:
             for key,value in fields.items():
                 if key in ('quantity','day','user_level','stage','elapsed_in_stage','plan_option') and (type(value)!=int or value<0):raise ValidationError('INVALID_STATE_NUMBER')
                 if source=='user_text_extracted':
-                    # This checks literal numeric provenance, not semantic truth
-                    # of an extraction. Chinese number words require clarification
-                    # or direct UI confirmation instead of a silent conversion.
+                    # Arabic literals retain their existing binding. A Chinese count
+                    # additionally requires a unit of the right kind inside the excerpt.
                     supplied={float(n) for n in re.findall(r'(?<![A-Za-z0-9_.])\d+(?:\.\d+)?(?![A-Za-z0-9_.])',full)}
-                    if any(float(n) not in supplied for n in extracted_numbers(value)):raise ValidationError('STATE_NUMBER_NOT_IN_QUOTE')
+                    operands=[(key,value)]
+                    if key=='entity_inputs' and isinstance(value,dict):
+                        operands=[(k,v) for scoped in value.values() if isinstance(scoped,dict) for k,v in scoped.items()]
+                    for field,operand in operands:
+                        licensed=set(supplied)
+                        if field in ('quantity','inventory'):
+                            licensed.update(counted_chinese_integers(quote,'个|颗|份|株|枚|件|粒|根|袋|瓶|桶'))
+                        elif field=='day':
+                            licensed.update(counted_chinese_integers(quote,'日|号'))
+                        if any(float(n) not in licensed for n in extracted_numbers(operand)):
+                            raise ValidationError('STATE_NUMBER_NOT_IN_QUOTE')
                 state['inputs'][key]=value;state['input_sources'][key]={'source':source,'quote':quote,'at':now(),'turn_id':state.get('current_turn_id'),'human_confirmation':source in ('user_ui','user_confirmation')}
                 if key=='selected_regions':state['selected_regions']=value
         return self._mutate(task_id,expected_revision,change)

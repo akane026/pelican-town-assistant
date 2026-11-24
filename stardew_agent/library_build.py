@@ -294,6 +294,8 @@ def build_library_sources(source_ids, *, library=None, base_snapshot=None, asset
                                    'article_image_urls': len(urls), 'available_image_urls': len(available_here),
                                    'unavailable_image_urls': sorted(urls - available_here)})
         next_state = {'base': state['base'], 'documents': docs}
+        if state.get('refresh_frozen_sources'):
+            next_state['refresh_frozen_sources'] = True
         reused = previous is not None and state == next_state
         if reused:
             snapshot = previous
@@ -308,7 +310,11 @@ def build_library_sources(source_ids, *, library=None, base_snapshot=None, asset
                 contributions.append(doc)
             result = (integrate_source_contributions(base.domain, [], contributions) if base
                       else reconcile_sources([], contributions))
-            normalized = normalize_graph(result['graph'])
+            graph = result['graph']
+            if next_state.get('refresh_frozen_sources'):
+                from .source_refresh import refreshed_graph
+                graph, _, _ = refreshed_graph(graph)
+            normalized = normalize_graph(graph)
             state_hash = digest(next_state)
             migration = {**normalized['migration'], 'library_state_hash': state_hash,
                          'parent_snapshot_id': state['base'], 'import_kind': 'library_document_contributions'}

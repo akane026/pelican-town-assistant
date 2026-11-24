@@ -1,0 +1,10 @@
+{
+  "schema": "field-text/1",
+  "snapshot": "e18b66d425b60892735b82e39665c7e1b31900c39bd8cca515d5534345cdfc10",
+  "selection": "Second round selected after the original six runs, before implementing the second round of language and scenario fixes. These are different primary player posts that deliberately probe the same failed capability families.",
+  "rubric": "Use the original source-grounded, visible answer rubric. Numeric outcomes need current receipts. Do not credit hidden results or infer a failure cause from the question.",
+  "cases": [
+    {"id":"T7","split":"followup","family":"late-planting","title":"Spring Crops?","source":"https://www.reddit.com/r/StardewValley/comments/n45cvp/","adaptation":"Retains the player's 25th-day parsnip question, translates dates to Chinese notation and fixes daily watering, outdoor spring and no modifiers.","question":"今天是春季二十五号，播种防风草，能不能赶在二十八号收？我是露天种，每天浇水，没有用任何生长加成。四天成熟要把下种当天算进去吗？","gold":["播种当天不直接算作生长一晚","春25播种的防风草需要4个夜晚，春28来不及"],"reference":["Parsnip","Crops"]},
+    {"id":"T8","split":"followup","family":"batch-processing-throughput","title":"what to do with 300 blueberries?","source":"https://www.reddit.com/r/StardewValley/comments/1q2nk9c/what_to_do_with_300_blueberries/","adaptation":"Retains 300 berries, 2 jars, 3 kegs and choice between raw/jelly/wine. Specifies normal fruit, no profession and no aging to obtain comparable totals; asks for qualitative capacity distinction rather than an invented deadline.","question":"我有三百颗普通蓝莓，只有两个罐头瓶和三个小桶，没选职业加成。假如这批都直接卖、都做果酱、都酿普通果酒，各能收多少金？没陈酿，也不急着卖；机器少会影响每颗卖价还是只影响多久处理完？","gold":["300颗普通蓝莓直售15000g","加工同批果酱和普通未陈酿酒各45000g，两者同价","设备少限制吞吐量，不改变单位售价，不伪造精确排产期限"],"reference":["Blueberry","Preserves_Jar","Keg","Wine"]}
+  ]
+}

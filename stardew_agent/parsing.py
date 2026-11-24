@@ -20,6 +20,26 @@ def linked_name(a):
     if not href.startswith('/') or href.startswith(('/mediawiki/','/File:','/Category:','/Special:')):return None
     return unquote(href.split('#')[0].strip('/')) or None
 
+def wiki_soup(text):
+    soup=BeautifulSoup(text,'lxml')
+    for n in soup.select('script,style,nav,.navbox,.mw-editsection,.toc,.printfooter'):n.decompose()
+    return soup
+
+def image_label(image,page):
+    """Bind the icon to its own wiki link or label, even for page self-links."""
+    link=image.find_parent('a')
+    if link and linked_name(link):return linked_name(link)
+    scope=image.find_parent(class_='nametemplate')
+    if scope is None:
+        scope=image.find_parent(['td','th']) or image.parent
+        if len(scope.find_all('img',limit=2))!=1:return None
+    names=set()
+    for link in scope.find_all('a'):
+        name=linked_name(link)
+        if name:names.add(name)
+        elif 'mw-selflink' in link.get('class',[]) and tx(link).replace(' ','_')==page:names.add(page)
+    return next(iter(names)) if len(names)==1 else None
+
 def import_legacy_manifest():
     manifest=[]
     for r in rows(ROOT/'verification/data/source_manifest.jsonl'):
@@ -33,8 +53,7 @@ def import_legacy_manifest():
 def parse_page(source,assets):
     path=ROOT/source['raw_path']
     if file_hash(path)!=source['sha256']:raise ValidationError('SOURCE_CHANGED:'+source['page_id'])
-    soup=BeautifulSoup(path.read_text(encoding='utf-8'),'lxml')
-    for n in soup.select('script,style,nav,.navbox,.mw-editsection,.toc,.printfooter'):n.decompose()
+    soup=wiki_soup(path.read_text(encoding='utf-8'))
     tables=soup.find_all('table');table_ids={id(t):i for i,t in enumerate(tables)}
     lookup={norm_url(url):a for a in assets for url in [a['url']]+a.get('url_aliases',[])}
     page=source['page_id'];sid=ident('source',page,source['revision_id'],source['sha256'])
@@ -58,12 +77,11 @@ def parse_page(source,assets):
     occurrences=[]
     for i,im in enumerate(soup.find_all('img')):
         url=norm_url(im.get('src',''));asset=lookup.get(url)
-        table=im.find_parent('table');row=im.find_parent('tr');cell=im.find_parent(['td','th']);a=im.find_parent('a')
+        table=im.find_parent('table');row=im.find_parent('tr');cell=im.find_parent(['td','th'])
         ti=table_ids.get(id(table));ri=next((j for j,r in enumerate(own_rows(table)) if r is row),None) if table else None
         ci=next((j for j,c in enumerate(cells(row)) if c is cell),None) if row else None
-        sem_links=[linked_name(x) for x in (cell or im.parent).find_all('a') if linked_name(x)]
         occurrences.append({'id':ident('occurrence',sid,i,url,asset['id'] if asset else None),'page_id':page,'source_id':sid,'asset_id':asset['id'] if asset else None,
-            'url':url,'locator':f'image[{i}]','alt':im.get('alt',''),'linked_name':(linked_name(a) if a else None) or (sem_links[0] if len(set(sem_links))==1 else None),
+            'url':url,'locator':f'image[{i}]','alt':im.get('alt',''),'linked_name':image_label(im,page),
             'file_name_candidate':unquote(Path(urlparse(url).path).stem),
             'table_index':ti,'row_index':ri,'cell_index':ci,'near_text':tx(cell or im.parent)[:1500],
             'filter_reason':None if asset else 'asset_not_acquired'})
@@ -79,7 +97,10 @@ def parse_page(source,assets):
         for row in infobox.find_all('tr'):
             cs=cells(row)
             if len(cs)==2 and cs[0].get('id')=='infoboxsection':
-                info[tx(cs[0]).rstrip(':')]= {'value':tx(cs[1]),'quote':tx(row),'locator':'#infoboxtable/field['+tx(cs[0])+']'}
+                info[tx(cs[0]).rstrip(':').strip()]= {'value':tx(cs[1]),'quote':tx(row),'locator':'#infoboxtable/field['+tx(cs[0])+']'}
+        description = infobox.select_one('#infoboxdetail[colspan]')
+        if description:
+            info['Description'] = {'value':tx(description),'quote':tx(description),'locator':'#infoboxtable/description'}
     kind='crop' if 'Seed' in info and 'Growth Time' in info else 'seed' if 'Crop' in info else 'equipment' if 'Ingredients' in info else 'reference'
     return {'schema':SCHEMA,'page_id':page,'source_id':sid,'source':source,'type':kind,'infobox':info,
             'sections':sections,'tables':parsed,'text_blocks':blocks,'occurrences':occurrences,
@@ -118,9 +139,9 @@ def extract_structural(bundle,assets,aliases=None):
         elif pred=='grows_into':val=node(val,'Crop');edge(main,'GROWS_INTO',val,ev)
         elif pred=='buy_price':
             values=re.findall(r'([\d,]+)g',val)
-            if not values:continue
-            val=int(values[-1].replace(',',''))
-        fact(main,pred,val,unit,ev)
+            if len(values)!=1 or '–' in val or re.search(r'\d\s*[-–]\s*\d',val):continue
+            val=int(values[0].replace(',',''))
+        fact(main,pred,val,unit,ev,{'shop':'Pierre'} if pred=='buy_price' else None)
         if pred=='season':
             for season in val:edge(main,'GROWS_IN_SEASON',node(season,'Season'),ev)
     intro=' '.join(b['text'] for b in bundle['text_blocks'] if not b['heading'])
@@ -128,6 +149,45 @@ def extract_structural(bundle,assets,aliases=None):
     if cat:
         ev=evidence(cat.group(), 'intro/category');fact(main,'category',cat.group(1).lower(),'category',ev,'text' if False else None,method='text_pattern')
         edge(main,'INSTANCE_OF',node(cat.group(1).title(),'Category'),ev)
+    if bundle['type'] in ('crop','seed'):
+        crop_name = info['Crop']['value'] if bundle['type']=='seed' else page.replace('_',' ')
+        crop = node(crop_name.replace(' ','_'),'Crop')
+        description = info.get('Description',{})
+        if re.search(r'\bgrows on a trellis\b', description.get('value',''), re.I):
+            ev = evidence(description['quote'],description['locator'])
+            fact(crop,'requires_trellis',True,'boolean',ev,method='text_pattern')
+        crop_pattern = re.escape(crop_name) + 's?'
+        crop_forms = {crop_name, crop_name + 's', crop_name + 'es'}
+        if crop_name.lower().endswith('y'):
+            crop_forms.add(crop_name[:-1] + 'ies')
+        item_pattern = '(?:' + '|'.join(re.escape(f) for f in sorted(crop_forms, key=len, reverse=True)) + ')'
+        for block in bundle['text_blocks']:
+            # Bind both clauses to this crop. A paragraph discussing another
+            # plant or only one state cannot authorize a two-state rule.
+            text = block['text']
+            if (re.search(r'cannot walk through ' + crop_pattern + r' at any stage of growth\b',text,re.I)
+                    and re.search(r'can walk through dead ' + crop_pattern + r' plants\b',text,re.I)):
+                ev = evidence(text,block['locator'])
+                fact(crop,'tile_passability',{'growing':False,'dead':True},'condition',ev,method='text_pattern')
+            quantity = re.match(
+                rf'(?:Each harvest yields|When harvested, each {item_pattern} plant gives)\s+(\d+)\s+{item_pattern}\b',
+                text, re.I)
+            if quantity:
+                ev = evidence(text, block['locator'])
+                fact(crop,'base_yield',int(quantity[1]),'items_per_harvest',ev,method='text_pattern')
+    for rule, members in zip(bundle['text_blocks'],bundle['text_blocks'][1:]):
+        if (rule['heading'] != members['heading']
+                or not members['text'].lower().startswith('the available trellis crops are ')
+                or not all(phrase in rule['text'].lower() for phrase in
+                           ('trellis, which cannot be walked through','crop layout to be reachable',
+                            'trellis crops can be walked through once they are dead'))):
+            continue
+        rule_ev, members_ev = [evidence(b['text'], b['locator']) for b in (rule,members)]
+        for linked_crop in members['links']:
+            fid = fact(node(linked_crop,'Crop'),'trellis_layout',
+                       {'living_passable':False,'dead_passable':True,'layout':'keep crops reachable'},
+                       'condition',rule_ev,method='text_pattern')
+            facts[fid]['evidence_ids'] = [rule_ev,members_ev]
     for t in bundle['tables']:
         rr=t['rows']
         if not rr:continue

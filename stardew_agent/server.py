@@ -189,12 +189,19 @@ class Workbench:
             uploads={x['image_id']:x for x in t['uploaded_images']};uploads[r['image_id']]=r
             self.tasks.save_runtime(t['task_id'],t['revision'],uploaded_images=list(uploads.values()));return r
         if path=='/api/region':
-            t=self.tasks.get(d['task_id']);r=self.images.region(d['image_id'],t['task_id'],d['bbox']);regions={x['region_id']:x for x in t['selected_regions']};regions[r['region_id']]=r
+            t=self.tasks.get(d['task_id'])
+            kind=d.get('kind','item')
+            if kind not in ('item','stage'):raise ValidationError('UNKNOWN_VISION_KIND')
+            regions={x['region_id']:x for x in t['selected_regions']}
             if d.get('replace_region_id'):
                 if d['replace_region_id'] not in regions:raise ValidationError('UNKNOWN_REGION')
                 del regions[d['replace_region_id']]
+            r=self.images.region(d['image_id'],t['task_id'],d['bbox'])
+            if 'kind' in d:r['kind']=kind
+            match=VisualMatcher(self.task_snapshot(t)).match(ROOT/r['path'],kind)
+            regions[r['region_id']]=r
             t=self.tasks.invalidate(t['task_id'],d.get('revision',t['revision']),reason='regions_changed',selected_regions=list(regions.values()))
-            return {'region':r,'task_revision':t['revision'],'match':VisualMatcher(self.task_snapshot(t)).match(ROOT/r['path'],d.get('kind','item'))}
+            return {'region':r,'task_revision':t['revision'],'match':match}
         if path=='/api/confirm':
             t=self.tasks.get(d['task_id']);s=self.task_snapshot(t)
             if not any(x['region_id']==d['region_id'] for x in t['selected_regions']):raise ValidationError('UNKNOWN_REGION')

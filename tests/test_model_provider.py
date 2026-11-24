@@ -27,6 +27,18 @@ def install_transport(monkeypatch, handler):
         transport=httpx.MockTransport(handler), **kw))
 
 
+def test_unlimited_keeps_existing_counter(tmp_path, config, monkeypatch):
+    install_transport(monkeypatch, lambda request: httpx.Response(
+        200, json={'choices': [{'message': {'content': 'ok'}}]}))
+    ledger = tmp_path / 'logs/api_budget.json'
+    ledger.parent.mkdir()
+    ledger.write_text('{"calls":900}')
+    provider = providers.ChatECNU(config={**config,'CHATECNU_MAX_CALLS':'unlimited'}, logbase=tmp_path)
+    result = provider.call('text-test', [], label='uncapped')
+    assert result['status'] == 'OK' and result['call_number'] == 901
+    assert read(ledger)['calls'] == 901
+
+
 def test_network_is_not_serialized_and_shared_budget_is_atomic(tmp_path, config, monkeypatch):
     barrier = threading.Barrier(2)
 

@@ -1,6 +1,7 @@
 from __future__ import annotations
 import re,time
 from collections import defaultdict
+from .alignment_labels import eligible_alignment
 from .core import *
 from .evidence import BundleStore
 from .evidence_payload import graph_payload, chars, BUDGET_DEFINITION_HASH
@@ -14,6 +15,17 @@ FACETS={
  'GROWS_INTO':['种子','种出','seed'], 'CAN_PROCESS':['加工','果酱','果酒','用途'], 'PRODUCED_BY':['设备','加工','小桶'],
  'NEXT_STAGE':['阶段','变化','生长'], 'CONSUMES':['材料','原料','加工'], 'PRODUCES':['产出','加工','用途']}
 
+# Specific player intents outrank incidental context such as the season name.
+FOCUSED_FACETS = {
+ 'buy_price': ('皮埃尔','杂货店','买种','种子价格','种子单价','pierre','seed price'),
+ 'regrowth': ('再长','继续产','每收一轮','再生','复收','每隔','第二次收','重买种子','重新买种子','regrow'),
+ 'tile_passability': ('走过去','走进','走过','穿过','穿行','通行','挡路','通道','walk through','walkthrough'),
+ 'requires_trellis': ('支架','架子','搭架','豆架','棚架','trellis'),
+ 'trellis_layout': ('梯架','支架','棚架','豆架','留路','布局','通道','能走','走进去','trellis','layout'),
+ 'base_yield': ('一次能掉','每次至少','收获数量','掉几个','挖几个','会不会多','一次至少','产量','per harvest','extra crops'),
+ 'season_days': ('季末','本季','换季','季节结束','季节最后','season ends','end of season'),
+}
+
 def tokens(s):
     words=re.findall(r'[a-z0-9_]+|[\u4e00-\u9fff]',s.lower());return set(words)|{a+b for a,b in zip(words,words[1:]) if len(a)==len(b)==1}
 def query_terms(query):
@@ -26,6 +38,12 @@ def relevance(query,row,entities=()):
     words=query_terms(query);score=len(words&tokens(text))/max(1,len(words))
     if row.get('subject') in entities or row.get('object') in entities or row.get('id') in entities:score+=1
     if any(w in query.lower() for w in FACETS.get(row.get('predicate'),[])):score+=1
+    related = row.get('subject') in entities or row.get('object') in entities
+    if (not entities or related) and any(w in query.lower() for w in FOCUSED_FACETS.get(row.get('predicate'),())):
+        score+=2
+    if (row.get('predicate')=='GROWS_INTO' and row.get('subject') in entities and row.get('object') in entities
+            and any(w in query.lower() for w in FOCUSED_FACETS['buy_price'])):
+        score+=1.5
     return score
 
 def alias_spans(alias,text):
@@ -70,7 +88,20 @@ class Retriever:
     def retrieve(self,query,*,entity_ids=(),conditions=None,task_id='diagnostic',revision=0,method='D',candidate=False,query_regions=(),rerank_model=None):
         if method not in ('A','A+','B','BQ','C','D'):raise ValidationError('UNKNOWN_RETRIEVAL_METHOD')
         start=time.perf_counter();conditions=conditions or {};seeds=list(entity_ids)
-        if not seeds:seeds=[r['entity_id'] for r in self.resolve(query)[:3]]
+        if not seeds:
+            seeds=[r['entity_id'] for r in self.resolve(query)[:3]]
+            if any(word in query.lower() for word in FOCUSED_FACETS['buy_price']):
+                # A player may name the crop when shopping for its seeds. Use
+                # the directed seed-to-crop relationship to find the seed SKU.
+                related = [r['subject'] for crop in seeds for r in self.incoming[crop]
+                           if r['predicate']=='GROWS_INTO']
+                seeds=list(dict.fromkeys(seeds+related))[:5]
+        # The calendar rule lives on its own node, disconnected from a crop.
+        # A graph walk from a crop alone can never reach that global limit.
+        if (method in ('C','D') and 'entity:Calendar' in self.s.records['entities']
+                and any(word in query.lower() for word in FOCUSED_FACETS['season_days'])
+                and 'entity:Calendar' not in seeds):
+            seeds.append('entity:Calendar')
         if any(e not in self.s.records['entities'] for e in seeds):raise ValidationError('UNKNOWN_ENTITY')
         budget=self.budgets;page_scores=defaultdict(float);access={'index_records_scored':0,'edge_reads':0,'node_visits':0,'candidate_records':0,'outside_page_edges':0}
         all_rows=self.s.domain['facts']+self.s.domain['relations']
@@ -132,6 +163,7 @@ class Retriever:
         for alignment in self.s.domain['alignments']:
             if alignment['target_id'] not in targets or alignment['status']!='matched':continue
             if not candidate and (not alignment.get('answer_allowed') or alignment.get('review_status')!='approved_human'):continue
+            if not eligible_alignment(self.s,alignment):continue
             proposal=preview(selected,alignment_ids+[alignment['id']])
             if len(proposal['assets'])<=budget['images'] and chars(graph_payload(proposal,trace))<=budget['unicode_chars']:
                 alignment_ids.append(alignment['id']);body=proposal

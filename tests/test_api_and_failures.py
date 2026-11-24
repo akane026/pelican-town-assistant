@@ -13,11 +13,14 @@ def snapshot():return Snapshot(allow_candidate=True)
 def test_no_external_bind():
     with pytest.raises(ValidationError,match='LOOPBACK'):make_server('0.0.0.0')
 
-def test_api_origin_csrf_and_secret_boundary(tmp_path):
+def test_api_origin_csrf_and_secret_boundary(tmp_path, monkeypatch, workbench_login):
+    monkeypatch.setattr('stardew_agent.server.FRONTEND_DIST', tmp_path)
+    (tmp_path / 'index.html').write_text('<div id="root"></div>', encoding='utf-8')
     server=make_server(port=0);server.app.tasks=TaskStore(tmp_path/'api.sqlite3');thread=threading.Thread(target=server.serve_forever,daemon=True);thread.start()
     url=f'http://127.0.0.1:{server.server_port}'
     try:
         with httpx.Client(base_url=url,trust_env=False) as c:
+            workbench_login(c, admin=True)
             boot=c.get('/api/bootstrap');assert boot.status_code==200
             assert 'CHATECNU_API_KEY' not in boot.text and 'api_key' not in boot.text
             assert c.get('/api/bootstrap',headers={'Host':'attacker.example'}).status_code==403

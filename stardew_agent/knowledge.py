@@ -4,26 +4,29 @@ from collections import Counter
 from pathlib import Path
 from .core import *
 
-def validate_evidence(evidence):
+def _source_file(relative, root):
+    return contained(ROOT/relative) if root is None else contained(root/relative, root)
+
+def validate_evidence(evidence, *, root=None):
     checked={}
     for e in evidence:
-        p=contained(ROOT/e['raw_path'])
+        p=_source_file(e['raw_path'], root)
         if str(p) not in checked:checked[str(p)]=file_hash(p)
         if checked[str(p)]!=e['source_sha256']:raise ValidationError('SOURCE_HASH_MISMATCH')
         if digest(e['quote'].encode())!=e['quote_sha256']:raise ValidationError('QUOTE_HASH_MISMATCH')
     return True
 
 
-def validate_region_files(domain):
+def validate_region_files(domain, *, root=None):
     """Verify stored ROI bytes are the declared crop of the frozen source asset."""
     from PIL import Image
     assets={a['id']:a for a in domain.get('assets',[])}
     for region in domain.get('regions',[]):
         if not region.get('path'):continue
-        path=contained(ROOT/region['path'])
+        path=_source_file(region['path'], root)
         if not path.is_file() or file_hash(path)!=region.get('sha256'):raise ValidationError('REGION_FILE_CHANGED')
         asset=assets[region['asset_id']]
-        with Image.open(ROOT/asset['path']) as source, Image.open(path) as crop:
+        with Image.open(_source_file(asset['path'], root)) as source, Image.open(path) as crop:
             box=region['bbox'];xy=(int(box[0]*source.width),int(box[1]*source.height),int(box[2]*source.width),int(box[3]*source.height))
             expected=source.crop(xy).convert('RGBA');actual=crop.convert('RGBA')
             if actual.size!=expected.size or actual.tobytes()!=expected.tobytes():raise ValidationError('REGION_PIXELS_MISMATCH')
@@ -137,13 +140,15 @@ def normalize_snapshot(snapshot_id, policy=None, activate=False):
             'parent_snapshot_id':snapshot.id,'activated':activate,'migration':migration,'issues':result['issues'],'roundtrip':check}
 
 class Snapshot:
-    def __init__(self,snapshot_id=None,allow_candidate=False,validate_files=True):
+    def __init__(self,snapshot_id=None,allow_candidate=False,validate_files=True,*,root=None):
+        self.root=Path(root) if root is not None else None
+        data=DATA if self.root is None else self.root/'data'
         if snapshot_id is None:
-            p=DATA/('latest_candidate.json' if allow_candidate else 'current.json')
+            p=data/('latest_candidate.json' if allow_candidate else 'current.json')
             if not p.exists():raise ValidationError('NO_RELEASED_SNAPSHOT')
             snapshot_id=read(p)['snapshot_id']
         if not isinstance(snapshot_id,str) or len(snapshot_id)!=64 or any(c not in '0123456789abcdef' for c in snapshot_id):raise ValidationError('BAD_SNAPSHOT_ID')
-        self.directory=DATA/'snapshots'/snapshot_id;self.manifest=read(self.directory/'manifest.json');self.id=snapshot_id
+        self.directory=data/'snapshots'/snapshot_id;self.manifest=read(self.directory/'manifest.json');self.id=snapshot_id
         if self.manifest['snapshot_id']!=snapshot_id:raise ValidationError('SNAPSHOT_ID_MISMATCH')
         if self.manifest['release_status']!='released' and not allow_candidate:raise ValidationError('UNRELEASED_KNOWLEDGE')
         if 'migration_hash' in self.manifest:
@@ -175,13 +180,14 @@ class Snapshot:
             identity={'schema':SCHEMA,'graph':semantica_input(domain),'sources':domain['evidence'],'assets':domain['assets'],'adapter':'semantica-v3.1','review':release_review}
             if 'migration_hash' in self.manifest:identity['migration_hash']=self.manifest['migration_hash']
             if digest(identity)!=self.id:raise ValidationError('RELEASE_ID_MISMATCH')
-        if validate_files:
-            validate_evidence(domain['evidence'])
-            for a in domain['assets']:
-                if file_hash(ROOT/a['path'])!=a['sha256']:raise ValidationError('ASSET_CHANGED')
-            validate_region_files(domain)
+        if validate_files:self.validate_files()
         self.adj={}
         for r in domain['relations']:self.adj.setdefault(r['subject'],[]).append(r)
+    def validate_files(self):
+        validate_evidence(self.domain['evidence'],root=self.root)
+        for asset in self.domain['assets']:
+            if file_hash(_source_file(asset['path'],self.root))!=asset['sha256']:raise ValidationError('ASSET_CHANGED')
+        validate_region_files(self.domain,root=self.root)
     def find(self,subject,predicate):return [f for f in self.domain['facts'] if f['subject']==subject and f['predicate']==predicate]
     def roundtrip(self):
         from semantica.provenance import ProvenanceManager

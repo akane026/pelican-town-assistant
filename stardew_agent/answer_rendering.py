@@ -54,13 +54,22 @@ def calculation_answer(calculations,entities,evidence,*,candidate,display_aliase
         return '；'.join(pieces) or '已提供的库存列表为空'
     paragraphs=['候选诊断，知识与规则尚未完成人工审核。' if candidate else '以下结果来自当前任务绑定的已审核知识与规则。']
     comparisons=defaultdict(list)
+    rendered_plans=set()
     for calc in calculations.values():
         p=calc['user_inputs'];out=calc['outputs'];eid=p['entity_id'];label=name(eid);rule=calc['rule_id']
+        context=calc.get('plan_context') or {}
+        instruction=context.get('source',{})
+        if instruction.get('source')=='explicit_user_request' and context['plan_id'] not in rendered_plans:
+            rendered_plans.add(context['plan_id'])
+            reserved_label=name(instruction['entity_id'])
+            paragraphs.append(f"按你指定的数量，从 {instruction['observed_quantity']} 个{QUALITY[instruction['quality']]}{reserved_label}中留出 {instruction['reserved_quantity']} 个。本次计算使用计划剩余的 {context['available']} 个{QUALITY[p['quality']]}{label}。此处只做库存规划，未核验捐献条件，也未修改实际库存。")
         if rule=='sale_value':
             paragraphs.append(f"直接出售｜{label}，{QUALITY[p['quality']]}，{out['quantity']} 个：单价 {out['unit_value_g']}g，合计 {out['sales_g']}g。")
         elif rule=='processing_value':
             product=name(p['product_id'])
-            paragraphs.append(f"加工比较｜{p['quantity']} 个{QUALITY[p['quality']]}{label} → {product}：产物单价 {out['unit_value_g']}g，最终销售额 {out['sales_g']}g；直接出售原料为 {out['raw_opportunity_cost_g']}g，价值差额 {out['incremental_value_g']}g。不包含完成期限或排产承诺。")
+            delta=out['incremental_value_g']
+            conclusion='加工后出售的销售额更高' if delta>0 else '直接出售原料的销售额更高' if delta<0 else '两种方式的销售额相同'
+            paragraphs.append(f"加工比较｜{p['quantity']} 个{QUALITY[p['quality']]}{label} → {product}：产物单价 {out['unit_value_g']}g，最终销售额 {out['sales_g']}g；直接出售原料为 {out['raw_opportunity_cost_g']}g，价值差额 {delta}g。{conclusion}。不包含完成期限或排产承诺。")
             key=canonical([ {k:p.get(k) for k in ('entity_id','quantity','quality','profession','plan_option')},calc.get('plan_context'),calc.get('task_revision'),calc.get('snapshot_id')])
             comparisons[key].append((product,out['sales_g']))
         elif rule=='growth_timing':

@@ -5,6 +5,7 @@ is semantically exhaustive or mark a goal complete. Independent evaluation must
 provide its own expected goals, outside this runtime contract.
 """
 from __future__ import annotations
+import re
 from .core import ValidationError, canonical, digest
 
 GOAL_KINDS={'knowledge','explanation','calculation','comparison','identification','visual_candidates'}
@@ -153,6 +154,76 @@ def parameter_binding(task,rule_id,params,required,*,goal_id=None,identity_alias
     if missing:return {'status':'NEEDS_INPUT','missing_inputs':sorted(missing),'reason':'Record user-supplied operands and their source before execution.'}
     return {'status':'BOUND','goal_ids':[g['id'] for g in goals],'parameter_sources':bindings}
 
+def explicit_reservation(task, args, aliases):
+    """Build a planning copy from a bounded, literal user instruction."""
+    from .retrieval import alias_in_text, unique_identity_mention
+    from .state import INPUT_VALUE_WORDS, valid_source_excerpt
+    eid, quality, count = args['entity_id'], args['quality'], args['reserve_quantity']
+    turns = {turn['turn_id']: turn['text'] for turn in task.get('user_turns', [])}
+    current = turns.get(task.get('current_turn_id'), '')
+    quote = args['evidence_quote']
+    unresolved = {'status': 'NEEDS_INPUT', 'missing_inputs': ['reservation_instruction'],
+                  'reason': '需要能明确对应物品、数量和品质的预留原话。'}
+    if type(count) != int or count <= 0 or not valid_source_excerpt(quote, current):
+        return unresolved
+    inputs, sources = task.get('inputs', {}), task.get('input_sources', {})
+    stock = inputs.get('inventory', {})
+    item = eid.removeprefix('entity:')
+    if not stock and inputs.get('entity_id') == eid and all(sources.get(k) for k in ('entity_id','quality','quantity')):
+        stock = {item: {inputs['quality']: inputs['quantity']}}
+    elif not sources.get('inventory'):
+        stock = {}
+    qualities = INPUT_VALUE_WORDS['quality']
+    if not isinstance(stock,dict) or not all(isinstance(row,dict) and all(q in qualities and type(n)==int and n>=0 for q,n in row.items()) for row in stock.values()):
+        return {'status': 'INVALID_INPUT', 'detail': '库存需要明确的物品、品质和非负整数数量。'}
+    if item not in stock or quality not in stock[item]:
+        return {'status': 'NEEDS_INPUT', 'missing_inputs': ['inventory'], 'reason': '请先记录用户已提供的该物品分品质库存。'}
+    # Inspect complete clauses in the original turn so an excerpt cannot remove
+    # a negation, question, or select an earlier reservation after a correction.
+    verb = r'(?:预留|保留|留下|留出|留|set\s+aside|reserve|keep)'
+    sentences = re.findall(r'[^.。！？!?;；\n]+[.。！？!?;；\n]?', current)
+    relevant = [s for s in sentences if re.search(verb, s, re.I)]
+    if len(relevant) != 1 or re.search(r'[？?]|(?:如果|假如|假设|是否|要不要|改为|改成|而是|\bif\b|\binstead\b)', relevant[0], re.I):
+        return unresolved
+    clauses = re.split(r'[,，]', relevant[0].rstrip('.。！!;；\n'))
+    indices = [i for i,c in enumerate(clauses) if re.search(verb, c, re.I)]
+    if len(indices) != 1:
+        return unresolved
+    i = indices[0]
+    clause = clauses[i].strip()
+    match = re.fullmatch(r'(?:所以|因此)?\s*(?:(?:我|请|帮我|我要|请帮我|我会|I(?:\s+want\s+to)?|please)\s*)?(?:想|打算|要)?\s*(?:先)?\s*(' + verb + r'\s*([1-9]\d*))\s*(?:个|份|件|只)?\s*(.*)', clause, re.I)
+    if not match or int(match[2]) != count or match[1].casefold() not in quote.casefold():
+        return unresolved
+    suffix = match[3].strip()
+    quality_words = [quality, *qualities[quality]]
+    quality_words.sort(key=len, reverse=True)
+    quality_prefix = re.match('(?:' + '|'.join(map(re.escape,quality_words)) + r')(?:品质)?(?:的)?\s*', suffix, re.I)
+    if quality_prefix:
+        suffix = suffix[quality_prefix.end():].strip()
+    if suffix:
+        if suffix.casefold() not in {name.casefold() for name in aliases.get(eid,[])} or not unique_identity_mention(eid, suffix, aliases):
+            return unresolved
+    else:
+        # A bare “keep N” needs one unambiguous antecedent, even if the model
+        # happened to record inventory for just one of several named items.
+        previous = clauses[i-1] if i else ''
+        mentions = {subject for subject,names in aliases.items() if any(alias_in_text(n, previous) for n in names)
+                    and unique_identity_mention(subject, previous, aliases)}
+        if mentions != {eid}:
+            return unresolved
+    if not quality_prefix and len([n for n in stock[item].values() if n]) > 1:
+        return unresolved
+    available = stock[item][quality]
+    if count > available:
+        return {'status': 'INVENTORY_PLAN_INFEASIBLE', 'available': available, 'requested': count}
+    remaining = {k: dict(v) for k,v in stock.items()}
+    remaining[item][quality] -= count
+    source = {'source':'explicit_user_request','turn_id':task['current_turn_id'],'instruction':clause,
+              'entity_id':eid,'quality':quality,'reserved_quantity':count,'observed_quantity':available}
+    plan_id = 'plan:' + digest([task['task_id'], task['snapshot_id'], task['revision'], source, stock])[:24]
+    return {'status':'PLANNED','plan_id':plan_id,'task_revision':task['revision'],'snapshot_id':task['snapshot_id'],
+            'source':source,'options':[{'reserved':{item:{quality:count}},'remaining':remaining}]}
+
 def bind_plan(task,rule_id,params,goals,requested_plan_id=None):
     if rule_id not in ('sale_value','processing_value'):return None
     plan=task.get('inventory_plan_copy',{})
@@ -173,7 +244,8 @@ def bind_plan(task,rule_id,params,goals,requested_plan_id=None):
     available=stock.get(params.get('quality'),0);quantity=params.get('quantity')
     if type(quantity)!=int or quantity<0 or quantity>available or (remaining and quantity!=available):
         return {'status':'INVENTORY_PLAN_CONFLICT','available':available,'requested':quantity}
-    return {'status':'BOUND','plan_id':plan['plan_id'],'reservation_run_id':plan['reservation_run_id'],
+    return {'status':'BOUND','plan_id':plan['plan_id'],
+            **({'reservation_run_id':plan['reservation_run_id']} if 'reservation_run_id' in plan else {'source':plan['source']}),
             'plan_option':selection,'task_revision':task['revision'],'snapshot_id':task['snapshot_id'],
             'inventory_scope':'remaining','available':available}
 

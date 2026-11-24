@@ -7,7 +7,7 @@ export interface LibrarySource {
   revision: number;
   created_at: string;
   updated_at: string;
-  status: 'pending_build';
+  status: 'pending_build' | 'in_candidate' | 'changed_since_build' | 'snapshot_unavailable';
   characters?: number;
 }
 
@@ -21,6 +21,13 @@ export interface LibraryList {
   total: number;
   offset: number;
   limit: number;
+}
+
+export function buildStatus(status: LibrarySource['status']) {
+  if (status === 'snapshot_unavailable') return '候选快照校验失败';
+  if (status === 'in_candidate') return '已纳入当前候选';
+  if (status === 'changed_since_build') return '原文已修改 · 待重新构图';
+  return '待构图';
 }
 
 export const SOURCE_FORMATS = '.txt,.md,.markdown,.html,.htm,.json,.csv';

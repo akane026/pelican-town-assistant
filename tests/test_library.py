@@ -83,7 +83,7 @@ def test_web_import_saves_a_frozen_copy(tmp_path, monkeypatch):
     assert store.get(row['id'])['url'] == row['url']
 
 
-def test_http_library_works_without_snapshot_and_requires_csrf(tmp_path, monkeypatch):
+def test_http_library_works_without_snapshot_and_requires_csrf(tmp_path, monkeypatch, workbench_login):
     monkeypatch.setattr(server, 'TaskStore', lambda: TaskStore(tmp_path / 'tasks.sqlite3'))
     monkeypatch.setattr(server, 'LibraryStore', lambda: library.LibraryStore(tmp_path / 'library.sqlite3'))
     def no_snapshot(self):
@@ -95,8 +95,7 @@ def test_http_library_works_without_snapshot_and_requires_csrf(tmp_path, monkeyp
     url = f'http://127.0.0.1:{instance.server_port}'
     try:
         with httpx.Client(base_url=url, trust_env=False) as client:
-            boot = client.get('/api/bootstrap').json()
-            headers = {'Origin': url, 'X-CSRF-Token': boot['csrf']}
+            headers = workbench_login(client)
             assert client.post('/api/library/create', json=upload()).status_code == 403
             row = client.post('/api/library/create', headers=headers, json=upload()).json()
             assert client.get('/api/library').json()['total'] == 1

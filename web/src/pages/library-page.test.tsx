@@ -19,6 +19,8 @@ it('uploads, opens, edits, searches and deletes a source through the API', async
     const body = options?.body ? JSON.parse(String(options.body)) : {};
     let result: unknown;
     if (url === '/api/bootstrap') result = { csrf: 'test-csrf' };
+    else if (url === '/api/auth')
+      result = { csrf: 'test-csrf', user: { id: 'resident', role: 'user' } };
     else if (url === '/api/library/create') {
       expect(body.filename).toBe('notes.txt');
       expect(body.data).toBe(btoa('test original'));
@@ -100,4 +102,57 @@ it('uploads, opens, edits, searches and deletes a source through the API', async
   fireEvent.click(await screen.findByRole('button', { name: '删除' }));
   fireEvent.click(screen.getByRole('button', { name: '确认删除' }));
   expect(await screen.findByText('添加第一份农场资料')).toBeInTheDocument();
+});
+
+it('lets a maintainer build the displayed Wiki revision and refreshes its status', async () => {
+  let built = false;
+  const row = {
+    id: 'wiki-17',
+    title: 'Wiki article',
+    filename: 'article.html',
+    kind: 'file',
+    url: '',
+    updated_at: '2026-11-22',
+    revision: 3,
+    content: 'sample',
+    text_content: 'sample',
+  };
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (url: string, options?: RequestInit) => {
+      let result: unknown;
+      if (url === '/api/auth')
+        result = { csrf: 'build-token', user: { id: 'manager', role: 'admin' } };
+      else if (url.startsWith('/api/library/source?')) {
+        result = { ...row, status: built ? 'in_candidate' : 'changed_since_build' };
+      } else if (url === '/api/library/build') {
+        expect(options?.headers).toMatchObject({ 'X-CSRF-Token': 'build-token' });
+        expect(JSON.parse(String(options?.body))).toEqual({
+          sources: [{ id: row.id, revision: 3 }],
+        });
+        built = true;
+        result = {
+          snapshot_id: '1234567890abcdef',
+          sources: [{ unavailable_image_urls: ['one'] }],
+        };
+      } else throw new Error('Unexpected test request: ' + url);
+      return Response.json(result);
+    }),
+  );
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  render(
+    <QueryClientProvider client={client}>
+      <MemoryRouter initialEntries={['/library/wiki-17']}>
+        <FeedbackProvider>
+          <Routes>
+            <Route path="/library/:sourceId" element={<LibraryPage />} />
+          </Routes>
+        </FeedbackProvider>
+      </MemoryRouter>
+    </QueryClientProvider>,
+  );
+  fireEvent.click(await screen.findByRole('button', { name: '构图并启用候选' }));
+  expect(await screen.findByText('已纳入当前候选')).toBeInTheDocument();
+  expect(await screen.findByRole('status')).toHaveTextContent('1 个图片地址未取得');
+  expect(screen.queryByRole('button', { name: '构图并启用候选' })).not.toBeInTheDocument();
 });

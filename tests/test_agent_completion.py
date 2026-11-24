@@ -328,6 +328,28 @@ def test_runtime_never_accepts_hidden_or_changed_server_evidence_into_checker():
     assert visible_result_records(result,{visible['id']:visible})==([visible,hidden],[])
 
 
+def test_bundle_rule_reports_snapshot_candidates_for_an_item(tmp_path):
+    snapshot=Snapshot(allow_candidate=True)
+    store=TaskStore(tmp_path/'tasks.db')
+    task=store.create(snapshot.id)
+    agent=Agent(store,object(),retrieval_method='B')
+    stock='entity:Melon'
+    bundle=agent.dispatch('retrieve_knowledge',{'query':'甜瓜','entity_ids':[stock]},task['task_id'],snapshot,'甜瓜')
+    result=agent.dispatch('fetch_dependencies',{'rule_id':'bundle_reserve','params':{'entity_id':stock},
+                          'bundle_id':bundle['bundle_id']},task['task_id'],snapshot,'甜瓜')
+    assert result['status']=='WRONG_RULE_SUBJECT'
+    assert 'entity:Summer_Crops_Bundle' in result['candidate_entity_ids']
+    assert all(snapshot.records['entities'][eid]['type']=='Bundle' for eid in result['candidate_entity_ids'])
+
+def test_answer_validator_uses_only_quantities_from_cited_bound_plan():
+    from stardew_agent.agent import validate_answer
+    receipt={'outputs':{},'user_inputs':{'quantity':5},'plan_context':{'status':'BOUND','inventory_scope':'remaining',
+        'available':5,'task_revision':31,'source':{'source':'explicit_user_request','observed_quantity':7,'reserved_quantity':2}}}
+    text={'answer_text':'从7个中预留2个，剩余5个。','calculation_trace_refs':['calc:resolved']}
+    assert not validate_answer(text,{}, {'calc:resolved':receipt},{})['unsupported_numbers']
+    assert validate_answer({**text,'answer_text':'预留31个。'}, {},{'calc:resolved':receipt},{})['unsupported_numbers']==['31']
+    assert validate_answer({**text,'calculation_trace_refs':[]}, {},{'calc:resolved':receipt},{})['unsupported_numbers']==['2','5','7']
+
 def test_comparison_schema_feedback_and_new_goal_bundle_invalidation(tmp_path):
     from stardew_agent.agent import GOAL_SCHEMA,RECOVERY_HINTS
     from stardew_agent.evidence import BundleStore

@@ -78,7 +78,7 @@ def test_provider_budget_is_bounded_without_network(tmp_path, monkeypatch):
     assert read(tmp_path / 'logs/api_budget.json')['calls'] == 3
 
 
-def test_workbench_serves_frontend_without_snapshot(tmp_path, monkeypatch):
+def test_workbench_serves_frontend_without_snapshot(tmp_path, monkeypatch, workbench_login):
     import threading
     import httpx
     import stardew_agent.knowledge as knowledge
@@ -98,6 +98,8 @@ def test_workbench_serves_frontend_without_snapshot(tmp_path, monkeypatch):
         with httpx.Client(base_url=f'http://127.0.0.1:{app.server_port}', trust_env=False) as client:
             page = client.get('/')
             assert page.status_code == 200 and 'id="root"' in page.text
+            assert client.get('/api/bootstrap').status_code == 401
+            workbench_login(client, admin=True)
             result = client.get('/api/bootstrap')
             assert result.status_code == 200
             boot = result.json()

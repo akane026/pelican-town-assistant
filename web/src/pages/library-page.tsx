@@ -5,6 +5,8 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowLeft, Plus, Search, Pencil, Trash2 } from 'lucide-react';
 import { api, queryString, safeSourceUrl } from '@/lib/api';
 import type { LibraryDetail, LibraryList } from '@/lib/library';
+import { buildStatus } from '@/lib/library';
+import { useAuth } from '@/components/auth';
 import { ErrorState, Loading, EmptyState, useAction } from '@/components/feedback';
 import { Button } from '@/components/ui/button';
 import { LibraryImport } from '@/components/library-import';
@@ -117,7 +119,7 @@ function SourceList({ onImport }: { onImport: () => void }) {
                     </small>
                   </div>
                 </div>
-                <span className="library-badge">待构图</span>
+                <span className="library-badge">{buildStatus(source.status)}</span>
                 <time dateTime={source.updated_at}>{date(source.updated_at)}</time>
                 <span className="library-open">查看 →</span>
               </Link>
@@ -178,6 +180,7 @@ function SourceDetail({ sourceId }: { sourceId: string }) {
 }
 
 function SourceReader({ source }: { source: LibraryDetail }) {
+  const auth = useAuth();
   const [editing, setEditing] = useState(false);
   const [raw, setRaw] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
@@ -198,7 +201,11 @@ function SourceReader({ source }: { source: LibraryDetail }) {
       <section className="paper-panel library-reader">
         <div className="library-detail-heading">
           <div>
-            <span className="library-badge">待构图 · 尚未用于问答</span>
+            <span className="library-badge">
+              {source.status === 'pending_build'
+                ? '待构图 · 尚未用于问答'
+                : buildStatus(source.status)}
+            </span>
             <h2>{source.title}</h2>
             <p className="muted">
               {source.kind === 'web' ? '网页快照' : source.filename} · 第 {source.revision} 版 ·{' '}
@@ -207,6 +214,37 @@ function SourceReader({ source }: { source: LibraryDetail }) {
           </div>
           {!editing && (
             <div className="button-row">
+              {auth.data?.user?.role === 'admin' &&
+                /\.html?$/i.test(source.filename) &&
+                (source.status === 'pending_build' || source.status === 'changed_since_build') && (
+                  <Button
+                    className="town-button"
+                    disabled={pending}
+                    onClick={() => {
+                      void run(async () => {
+                        const result = await api<{
+                          snapshot_id: string;
+                          sources: { unavailable_image_urls: string[] }[];
+                        }>('/library/build', {
+                          sources: [{ id: source.id, revision: source.revision }],
+                        });
+                        await Promise.all([
+                          refresh(),
+                          ...['bootstrap', 'graph', 'entity-search', 'record', 'review'].map(
+                            (key) => client.invalidateQueries({ queryKey: [key] }),
+                          ),
+                        ]);
+                        const missing = result.sources[0]?.unavailable_image_urls.length || 0;
+                        const note = missing ? ` 页面中有 ${missing} 个图片地址未取得。` : '';
+                        notify(
+                          `已启用候选快照 ${result.snapshot_id.slice(0, 12)}，新建候选对话即可使用。${note}`,
+                        );
+                      });
+                    }}
+                  >
+                    {pending ? '处理中…' : '构图并启用候选'}
+                  </Button>
+                )}
               <Button className="town-button secondary" onClick={() => setEditing(true)}>
                 <Pencil size={16} /> 编辑
               </Button>

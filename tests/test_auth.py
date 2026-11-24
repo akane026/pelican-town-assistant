@@ -30,12 +30,13 @@ def test_http_authorization(tmp_path,monkeypatch):
     class Stub:
         token='test-csrf'
         def get(self,path,q):return {'ok':True}
+        def post(self,path,data,*,api_key=None):raise ValidationError('ROUTE_NOT_FOUND')
     monkeypatch.setattr(server,'Workbench',Stub)
     app=server.make_server(port=0)
     thread=threading.Thread(target=app.serve_forever,daemon=True);thread.start()
     try:
         url=f'http://127.0.0.1:{app.server_port}'
-        with httpx.Client(base_url=url,headers={'Origin':url,'X-CSRF-Token':'test-csrf'}) as client:
+        with httpx.Client(base_url=url,trust_env=False,headers={'Origin':url,'X-CSRF-Token':'test-csrf'}) as client:
             assert client.get('/api/review').status_code==401
             assert client.post('/api/auth/register',json={'username':'early_user','password':'test-password-123'}).status_code==200
             assert client.get('/api/auth').json()['user']['role']=='user'
@@ -49,7 +50,7 @@ def test_http_authorization(tmp_path,monkeypatch):
             assert client.get('/api/auth').json()['user']['role']=='user'
             for endpoint in ('review','evaluations'):
                 assert client.get('/api/'+endpoint).status_code==403
-            for endpoint in ('review','publish','rule-review'):
+            for endpoint in ('review','publish','rule-review','library/build'):
                 assert client.post('/api/'+endpoint,json={}).status_code==403
             assert client.get('/api/task?id=other').status_code==403
             assert client.post('/api/library/delete',json={'id':'other'}).status_code==403

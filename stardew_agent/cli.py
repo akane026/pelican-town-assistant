@@ -5,6 +5,17 @@ from .core import *
 def main(argv=None):
     p=argparse.ArgumentParser(prog='stardew_agent');sub=p.add_subparsers(dest='command',required=True)
     admin=sub.add_parser('create-admin');admin.add_argument('--username',required=True)
+    export = sub.add_parser('snapshot-export', help='导出候选图谱及其引用的原文和图片')
+    export.add_argument('archive', type=Path)
+    export.add_argument('--snapshot-id')
+    restore = sub.add_parser('snapshot-import', help='校验并安装候选图谱包')
+    restore.add_argument('archive', type=Path)
+    restore.add_argument('--no-activate', action='store_true', help='仅安装，保留当前候选指针')
+    library = sub.add_parser('library-build', help='把知识资料中的 Wiki 页面构建为候选快照')
+    library.add_argument('--source', action='append', required=True, help='资料 ID，可重复')
+    library.add_argument('--asset-manifest', type=Path, help='带 URL、路径和 SHA-256 的本地图片清单')
+    library.add_argument('--base-snapshot', help='指定要扩展的快照，默认当前候选')
+    library.add_argument('--activate', action='store_true', help='校验通过后用于新的候选对话')
     sub.add_parser('inspect');i=sub.add_parser('ingest');i.add_argument('--manifest',default='configs/corpus.json')
     b=sub.add_parser('build');b.add_argument('--batch',default='baseline');b.add_argument('--mode',choices=['structural','multimodal'],default='multimodal');b.add_argument('--online',action='store_true');b.add_argument('--offline',action='store_true');b.add_argument('--resume',action='store_true');b.add_argument('--visual-limit',type=int,default=4);b.add_argument('--text-limit',type=int,default=2);b.add_argument('--alignment-limit',type=int,default=2)
     for name in ('review-export','snapshot','publish'):
@@ -29,7 +40,17 @@ def main(argv=None):
         if a.command=='serve':
             from .server import serve
             serve(a.host,a.port);return 0
-        if a.command=='inspect':
+        if a.command=='snapshot-export':
+            from .snapshot_bundle import export_bundle
+            result = export_bundle(a.archive, snapshot_id=a.snapshot_id)
+        elif a.command=='snapshot-import':
+            from .snapshot_bundle import import_bundle
+            result = import_bundle(a.archive, activate=not a.no_activate)
+        elif a.command=='library-build':
+            from .library_build import build_library_sources
+            result = build_library_sources(a.source, base_snapshot=a.base_snapshot,
+                                          asset_manifest=a.asset_manifest, activate=a.activate)
+        elif a.command=='inspect':
             from importlib.metadata import version
             from .knowledge import Snapshot
             s=Snapshot(allow_candidate=True)

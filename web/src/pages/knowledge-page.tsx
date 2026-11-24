@@ -33,7 +33,10 @@ function Preparation() {
         <PixelBook size={48} />
         <div>
           <h2>准备可用于问答的知识</h2>
-          <p>当前尚无知识快照。上传原文后，还需构图、审核与发布。</p>
+          <p>
+            当前尚无知识快照。已有候选包时，在项目目录运行{' '}
+            <code>python -m stardew_agent snapshot-import candidate.zip</code>，然后刷新。
+          </p>
         </div>
       </div>
       <ol className="preparation-steps">
@@ -43,7 +46,7 @@ function Preparation() {
         </li>
         <li>
           <strong>校验资料并构建知识库</strong>
-          <p>由项目维护者将资料纳入建库清单，在终端构建知识快照。</p>
+          <p>管理员可在 Wiki HTML 资料详情中选择“构图并启用候选”。批量导入或指定配图使用命令行。</p>
         </li>
         <li>
           <strong>刷新并核对知识</strong>
@@ -53,8 +56,7 @@ function Preparation() {
       <details className="help-details">
         <summary>维护者建库说明</summary>
         <p className="muted">
-          按照项目 data/manifests 清单恢复资料，保留原始路径和哈希；新上传的资料需先转换到建库清单。
-          在终端执行 ingest、build 和 snapshot，完整步骤见项目根目录 README。
+          多页可用 library-build 一起构图。需要使用本地配图时可传入图片清单，示例见项目 README。
           在线问答还需在农场设置中填写个人 API 密钥，并由后端配置模型地址和大于 0 的调用上限。
         </p>
       </details>

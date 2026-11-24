@@ -12,6 +12,8 @@ from stardew_agent.state import TaskStore
 
 @pytest.fixture
 def isolated(tmp_path, monkeypatch):
+    from stardew_agent.library import LibraryStore
+    monkeypatch.setattr(server, 'LibraryStore', lambda: LibraryStore(tmp_path / 'library.sqlite3'))
     monkeypatch.setattr(server, 'ROOT', tmp_path)
     monkeypatch.setattr(server, 'ARTIFACTS', tmp_path / 'artifacts')
     monkeypatch.setattr(server, 'TaskStore', lambda: TaskStore(tmp_path / 'tasks.sqlite3'))
@@ -68,7 +70,7 @@ def test_concurrent_turns_do_not_share_or_persist_credentials(isolated, monkeypa
         assert key not in (isolated / '.env').read_text()
 
 
-def test_http_auth_and_error_logs_do_not_expose_key(isolated, monkeypatch):
+def test_http_auth_and_error_logs_do_not_expose_key(isolated, monkeypatch, workbench_login):
     class FailingAgent:
         def __init__(self, tasks, client):
             self.client = client
@@ -86,7 +88,7 @@ def test_http_auth_and_error_logs_do_not_expose_key(isolated, monkeypatch):
     key = 'synthetic-header-key'
     try:
         with httpx.Client(base_url=url, trust_env=False) as client:
-            headers = {'Origin': url, 'X-CSRF-Token': app.token}
+            headers = workbench_login(client, admin=True)
             body = {'task_id': task_id, 'message': '土豆多少钱？'}
             assert client.post('/api/chat', headers=headers, json=body).json()['error'] == 'API_KEY_REQUIRED'
             auth = {**headers, 'Authorization': 'Bearer ' + key}

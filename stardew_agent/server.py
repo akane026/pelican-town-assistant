@@ -76,9 +76,13 @@ class Workbench:
         return {'status':'ACCEPTED','task_id':task_id}
     def get(self,path,q):
         if path == '/api/library':
-            return self.library.list(q.get('q', ''), q.get('kind', ''), q.get('offset', 0))
+            result = self.library.list(q.get('q', ''), q.get('kind', ''), q.get('offset', 0))
+            self.add_build_status(result['items'])
+            return result
         if path == '/api/library/source':
-            return self.library.get(q['id'])
+            source = self.library.get(q['id'])
+            self.add_build_status([source])
+            return source
         if path=='/api/bootstrap':
             try:
                 manifest=self.snapshot().manifest
@@ -136,7 +140,36 @@ class Workbench:
                 return '\n'.join(lines)
             return content
         raise ValidationError('ROUTE_NOT_FOUND')
+    def add_build_status(self, sources):
+        if sources:
+            from .library_build import library_build_status
+            try:
+                by_id = library_build_status(source_rows=sources, library=self.library)['sources']
+            except (OSError, ValueError, KeyError):
+                # The editable library is still readable if a candidate needs repair.
+                for source in sources:
+                    source['status'] = 'snapshot_unavailable'
+            else:
+                for source in sources:
+                    source['status'] = by_id[source['id']]['status']
+
     def post(self,path,d,*,api_key=None):
+        if path == '/api/library/build':
+            from .library_build import build_library_sources
+            sources = d.get('sources')
+            if not isinstance(sources, list) or not 1 <= len(sources) <= 32:
+                raise ValidationError('LIBRARY_BUILD_SELECTION')
+            revisions = {}
+            for source in sources:
+                if not isinstance(source, dict):
+                    raise ValidationError('LIBRARY_BUILD_SELECTION')
+                key, revision = source.get('id'), source.get('revision')
+                if not isinstance(key, str) or not key or key in revisions or type(revision) is not int or revision < 1:
+                    raise ValidationError('LIBRARY_BUILD_SELECTION')
+                revisions[key] = revision
+            report = build_library_sources(list(revisions), library=self.library,
+                                          expected_revisions=revisions, activate=True)
+            return {key: report[key] for key in ('snapshot_id', 'sources', 'activated', 'idempotent_reuse')}
         if path == '/api/library/create':
             return self.library.create(d)
         if path == '/api/library/update':
@@ -208,7 +241,7 @@ def make_server(host='127.0.0.1',port=8765):
             user=auth.user(self.headers.get('Cookie'))
             if not user:
                 self.reply(401,{'error':'AUTH_REQUIRED'});return None
-            if path in {'/api/review','/api/publish','/api/rule-review','/api/evaluations'} and user['role']!='admin':
+            if path in {'/api/review','/api/publish','/api/rule-review','/api/evaluations','/api/library/build'} and user['role']!='admin':
                 self.reply(403,{'error':'ADMIN_REQUIRED'});return None
             tid=values.get('task_id') or (values.get('id') if path in {'/api/task','/api/export'} and not write else None)
             if tid and not auth.allowed('task',tid,user):

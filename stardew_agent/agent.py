@@ -11,7 +11,7 @@ from .calculations import execute
 from .state import TaskStore,FIELDS,registered_regions,valid_source_excerpt
 from .online_vision import VisualMatcher,ImageStore
 from .model import ModelClient
-from .task_contract import parameter_binding,matching_goals,bind_plan,coverage,goal_evidence_matches,current_visual_receipts
+from .task_contract import parameter_binding,matching_goals,bind_plan,coverage,goal_evidence_matches,current_visual_receipts,explicit_reservation
 from .answer_rendering import clarification_text,visual_candidate_sections
 
 def tool(name,description,properties,required=()):
@@ -31,6 +31,7 @@ TOOLS=[
  tool('fetch_fact_dependencies','为当前bundle已选事实补查单位/定义依据，不需要用户日期，不运行计算。解释growth_nights等规范单位时先补查；只有实际返回的定义依据可支持单位表述。',{'bundle_id':S,'fact_ids':A},['bundle_id','fact_ids']),
  tool('execute_rule','只使用已验证bundle和已登记目标、已记录用户输入计算。先update_task_state记录必要参数。剩余库存必须传当前plan_id。缺依赖先fetch_dependencies；不得输入价格替代知识。',{'rule_id':{'type':'string','enum':list(RULES)},'bundle_id':S,'params':PARAM_SCHEMA,'goal_id':S,'plan_id':S},['rule_id','bundle_id','params']),
  tool('read_task_state','读取已确认输入、区域、目标及状态',{}),
+ tool('plan_inventory_reservation','用户明确要求留出指定数量时，基于已记录库存创建计划副本并返回plan_id与剩余库存。先完成set_task_goals和update_task_state。用户指定的留存量是计划条件，无须建立bundle_reserve目标。此工具不核验收集包条件，不改变实际库存。',{'entity_id':S,'quality':{'type':'string','enum':['normal','silver','gold','iridium']},'reserve_quantity':{'type':'integer','minimum':1},'evidence_quote':S},['entity_id','quality','reserve_quantity','evidence_quote']),
  tool('update_task_state','只保存用户实际提供的输入，不能把检索到的事实当用户条件。evidence_quote逐字复制连续原话（可用整条用户消息），不能拼接改写。fields只用列出字段，不增source字段；inventory_plan_copy只由计算器写。更新后重新检索。',{'fields':STATE_FIELDS,'evidence_quote':S},['fields','evidence_quote']),
  tool('request_clarification','只追问会改变结论的缺失条件。调用后暂停本轮，等待用户回复。',{'question':S,'missing_fields':A},['question','missing_fields'])]
 
@@ -43,6 +44,7 @@ SYSTEM='''你是星露谷知识助手，使用一个动态工具循环。仅依�
 最终输出JSON：{answer_text:中文,claim_evidence_refs:[实际fact/relation/evidence ID],calculation_trace_refs:[实际run_id],knowledge_sections:[{goal_id:已登记知识或解释目标,text:仅解释该目标的中文,evidence_refs:[实际fact/relation ID]}],unsupported_parts:[],status:字符串}。混合问题中必须提交knowledge_sections，计算结果由服务端直接展示，不能用计算段替代所问解释。数字必须来自引用事实、计算outputs或已给用户输入；不得自行重算金额。没有充分依据时明确缺失范围。不要输出模型私有推理。'''
 SYSTEM+='\n可用计算能力（无需为已知能力重复发现）：'+canonical({k:{'description':v['description'],'inputs':v['inputs']} for k,v in RULES.items()})
 SYSTEM+='\n登记目标前可先resolve_entity；未知ID暂不填，不能用中文名或占位符冒充ID。predicates可省略；填写时只能复制实际返回的规范谓词标识，不能写中文解释。'
+SYSTEM+='\n用户已指定“留多少”时，这是输入条件，用 plan_inventory_reservation 建立计划，库存记录原有数量；随后只登记用户要求的剩余量输出目标（inventory_scope=remaining）。需要从游戏规则推断“应留多少”或核验献祭条件时，才登记 bundle_reserve；其 entity_id 应为收集包本身。单种加工物和直售对比注册一个 processing_value calculation，自动给出两种销售额与差额。'
 SYSTEM+='\n知识答案尽量只写所问属性，不展开未经请求的假设日期或阶段数字。knowledge_sections只写实质知识和引用ID；审核/版本状态由服务端统一展示，不要改写为网页自己的声明。若解释growth_nights（有效生长夜晚）等规范单位，使用fetch_fact_dependencies取得定义依据；不需要为静态周期擅造种植日。仅要求查看图像候选时目标用visual_candidates并绑定region_id，resolve_visual后由服务端展示真实候选；identification必须由用户在工作台确认，模型不能代确认。'
 
 RECOVERY_HINTS={
@@ -137,7 +139,14 @@ def validate_answer(answer,evidence,calculations,inputs,*,visual_receipts=None):
     for ref in refs:
         if ref in evidence:allowed|=numeric_values(evidence[ref].get('value'))
     for ref in calc:
-        if ref in calculations:allowed|=numeric_values(calculations[ref]['outputs'])|numeric_values(calculations[ref].get('user_inputs',{}))
+        if ref in calculations:
+            receipt=calculations[ref]
+            allowed|=numeric_values(receipt['outputs'])|numeric_values(receipt.get('user_inputs',{}))
+            plan=receipt.get('plan_context') or {}
+            source=plan.get('source',{})
+            if (plan.get('status')=='BOUND' and plan.get('inventory_scope')=='remaining'
+                    and source.get('source')=='explicit_user_request'):
+                allowed|=numeric_values([source.get('observed_quantity'),source.get('reserved_quantity'),plan.get('available')])
     for ref in visual:
         if ref in visual_receipts:allowed|=numeric_values(visual_receipts[ref]['candidates'])
     prose=str(answer.get('answer_text',''))
@@ -335,15 +344,20 @@ class Agent:
             except ValidationError as exc:
                 return {'status':'GOAL_SCHEMA_ERROR','error_code':str(exc),'task_revision':t['revision'],'state_changed':False,
                     'hint':RECOVERY_HINTS.get(str(exc),'Correct the goal fields using the tool schema and a literal user quote, then resubmit the full goal set; do not retry unchanged arguments.'),
-                    'schema_feedback':{'required_fields':GOAL_SCHEMA['required'],'allowed_kinds':GOAL_SCHEMA['properties']['kind']['enum'],
+                    'schema_feedback':{'required_fields':GOAL_SCHEMA['required'],'allowed_fields':list(GOAL_SCHEMA['properties']),'allowed_kinds':GOAL_SCHEMA['properties']['kind']['enum'],
                         'comparison':'One goal contains all alternatives: at least 2 distinct product_ids for one processing rule, or at least 2 distinct rule_ids.',
                         'single_processed_vs_raw':'Use calculation with processing_value; its outputs already include raw opportunity cost.',
-                        'received':[{'goal_id':g.get('id'),'kind':g.get('kind'),'product_ids':g.get('product_ids',[]),'rule_ids':g.get('rule_ids',[])} for g in args['goals']]}}
+                        'received':[{'goal_id':g.get('id'),'kind':g.get('kind'),'unsupported_fields':sorted(set(g)-set(GOAL_SCHEMA['properties'])),'product_ids':g.get('product_ids',[]),'rule_ids':g.get('rule_ids',[])} for g in args['goals']]}}
             return {**saved,'bundle_policy':{'previous_bundles':'INVALIDATED','previous_task_revision':t['revision'],
                     'before_dependency_fetch_or_execution':'Call retrieve_knowledge for this new revision; only use the new bundle_id.'},
                 'goal_execution_hints':[{'goal_id':g['id'],'next_requirement':'retrieve new evidence for this revision and emit a cited knowledge_sections entry; no invented user parameters' if g['kind'] in ('knowledge','explanation') else 'resolve_visual for the registered region; candidates do not confirm identity' if g['kind'] in ('visual_candidates','identification') else 'retrieve_knowledge again for this revision, then execute all registered alternatives using recorded inputs; do not reuse an older bundle_id'} for g in saved['goal_spec']['goals']]}
         if name=='resolve_entity':return {'candidates':retriever.resolve(args['query'])}
         if name=='read_task_state':return t
+        if name=='plan_inventory_reservation':
+            plan=explicit_reservation(t,args,retriever.identity_aliases)
+            if plan['status']=='PLANNED':
+                self.tasks.save_runtime(task_id,t['revision'],inventory_plan_copy=plan)
+            return plan
         if name=='update_task_state':
             if not valid_source_excerpt(args['evidence_quote'],latest_message):raise ValidationError('STATE_QUOTE_NOT_IN_USER_MESSAGE')
             if set(args['fields'])-MODEL_FIELDS:return {'status':'INVALID_STATE_FIELDS','allowed_fields':sorted(MODEL_FIELDS),'hint':'Human confirmations and image regions are read-only to the model. Use the workbench image/confirmation controls. Store observed inventory in inventory; plan copies are calculation-only.'}
@@ -394,11 +408,21 @@ class Agent:
             if name=='fetch_fact_dependencies':
                 contract=fact_unit_dependencies(bundle.data(),args['fact_ids'])
                 return retriever.supplement(bundle,contract['selectors'],candidate=candidate,payload_context={'unit_definitions':contract['unit_definitions']})
+            if args['rule_id']=='bundle_reserve':
+                subject=args['params'].get('entity_id','')
+                entity=snapshot.records['entities'].get(subject,{})
+                if entity and entity.get('type') not in ('Bundle','RuleSubject'):
+                    item=subject.removeprefix('entity:').replace('_',' ').casefold()
+                    candidates=sorted({row['subject'] for row in snapshot.records['facts'].values()
+                        if row.get('predicate')=='requirements' and answer_evidence_allowed(row,t['execution_mode'])
+                        and isinstance(row.get('value'),list) and any(isinstance(req,dict) and str(req.get('item','')).replace('_',' ').casefold()==item for req in row['value'])})
+                    return {'status':'WRONG_RULE_SUBJECT','received':subject,'required_type':'Bundle','candidate_entity_ids':candidates,
+                            'hint':'要核验献祭，请选择用户指的收集包，再检索其要求和完成状态。仅按用户指定数量留存时请用 plan_inventory_reservation。'}
             if name=='fetch_dependencies':
                 dep=dependencies(args['rule_id'],args['params'],bundle.data())
                 missing=missing_dependencies(bundle.data(),dep['selectors'])
                 if not missing:return {'bundle_id':args['bundle_id'],'missing_dependencies':[],'missing_inputs':dep['missing_inputs'],
-                    'status':'INCOMPLETE_DEPENDENCY_DISCOVERY' if dep.get('dependency_discovery_incomplete') else 'DEPENDENCIES_ALREADY_PRESENT'}
+                    'status':'NEEDS_INPUT' if dep['missing_inputs'] else 'INCOMPLETE_DEPENDENCY_DISCOVERY' if dep.get('dependency_discovery_incomplete') else 'DEPENDENCIES_ALREADY_PRESENT'}
                 if len(missing)>18:raise ValidationError('DEPENDENCY_BUDGET')
                 return retriever.supplement(bundle,missing,candidate=candidate)
             # Unresolved RuleSubject identities conservatively constrain choice
@@ -517,7 +541,8 @@ class Agent:
             # knowledge sections or an answer wording repair need checks.
             remaining=0 if any(c.get('format_retries',0) for c in grounding) else 1
             return grounding_check(*args,**kwargs,format_retry_budget=remaining)
-        calculations={k:v for k,v in calculations.items() if v.get('task_revision')==current_state['revision'] and v.get('snapshot_id')==snapshot.id}
+        calculations={k:v for k,v in calculations.items() if v.get('task_revision')==current_state['revision'] and v.get('snapshot_id')==snapshot.id
+                      and (not v.get('plan_context') or v['plan_context'].get('plan_id')==current_state.get('inventory_plan_copy',{}).get('plan_id'))}
         visual_receipts=current_visual_receipts(current_state,visual_receipts)
         if interrupted:evidence.clear();calculations.clear();visual_receipts.clear()
         proposed=answer.get('knowledge_sections',[])

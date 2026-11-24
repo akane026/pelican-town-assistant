@@ -3,7 +3,7 @@ import copy
 import pytest
 from stardew_agent.core import ValidationError
 from stardew_agent.state import TaskStore
-from stardew_agent.task_contract import normalize_goals,parameter_binding,matching_goals,bind_plan,coverage
+from stardew_agent.task_contract import normalize_goals,parameter_binding,matching_goals,bind_plan,coverage,explicit_reservation
 
 REQUEST='解释甜瓜，并比较3个普通甜瓜做果酒和果酱的价值；无职业。'
 PARAMS={'entity_id':'entity:Melon','quantity':3,'quality':'normal','profession':'none'}
@@ -27,6 +27,42 @@ def test_model_cannot_submit_completion_or_unanchored_goals(tmp_path):
     _,task=task_with_goals(tmp_path)
     with pytest.raises(ValidationError,match='FIELDS'):normalize_goals({'goals':[{**GOALS[0],'status':'SATISFIED'}]},task)
     with pytest.raises(ValidationError,match='QUOTE'):normalize_goals({'goals':[{**GOALS[0],'user_quote':'不存在的用户要求'}]},task)
+
+def reservation_inputs(tmp_path, text, *, stock=None):
+    store=TaskStore(tmp_path/'plan.db');task=store.create('snapshot:plan')
+    task=store.begin_turn(task['task_id'],text)
+    observed=stock or {'Melon':{'normal':7},'Kale':{'gold':2}}
+    task=store.update(task['task_id'],task['revision'],{'inventory':observed},source='user_ui')
+    args={'entity_id':'entity:Melon','quality':'normal','reserve_quantity':2,'evidence_quote':text}
+    return task,args,{'entity:Melon':['甜瓜','melon'],'entity:Kale':['甘蓝','kale']}
+
+def test_explicit_reservation_binds_same_remaining_batch(tmp_path):
+    task,args,catalog=reservation_inputs(tmp_path,'我手里有7个普通甜瓜，所以想先留2个。算剩余的收入。')
+    plan=explicit_reservation(task,args,catalog)
+    assert plan['source']['reserved_quantity']==2 and plan['options'][0]['remaining']=={'Melon':{'normal':5},'Kale':{'gold':2}}
+    assert task['inputs']['inventory']['Melon']['normal']==7 and 'reservation_run_id' not in plan
+    task['inventory_plan_copy']=plan
+    goal=[{'inventory_scope':'remaining'}]
+    assert bind_plan(task,'processing_value',{**PARAMS,'quantity':5},goal,plan['plan_id'])['available']==5
+    assert bind_plan(task,'processing_value',{**PARAMS,'quantity':7},goal,plan['plan_id'])['status']=='INVENTORY_PLAN_CONFLICT'
+
+@pytest.mark.parametrize('message,excerpt',[
+    ('我有7个甜瓜，请不要留2个甜瓜。','留2个甜瓜'),
+    ('我有7个甜瓜，要留2个甜瓜吗？','留2个甜瓜'),
+    ('我有7个甜瓜，留2个甘蓝。','留2个甘蓝'),
+    ('我有7个甜瓜和甘蓝，所以想先留2个。','先留2个'),
+    ('我有7个甜瓜，先留2个甜瓜。改为留1个。','先留2个甜瓜'),
+    ('如果有剩余，留2个甜瓜。','留2个甜瓜')])
+def test_explicit_reservation_does_not_strip_qualifiers_or_cross_identities(tmp_path,message,excerpt):
+    task,args,catalog=reservation_inputs(tmp_path,message)
+    assert explicit_reservation(task,{**args,'evidence_quote':excerpt},catalog)['status']=='NEEDS_INPUT'
+
+def test_explicit_reservation_requires_quality_selection_for_mixed_inventory(tmp_path):
+    task,args,catalog=reservation_inputs(tmp_path,'先留2个甜瓜。',stock={'Melon':{'normal':5,'gold':2}})
+    assert explicit_reservation(task,args,catalog)['status']=='NEEDS_INPUT'
+    task['user_turns'][0]['text']='先留2个普通品质的甜瓜。'
+    args['evidence_quote']=task['user_turns'][0]['text']
+    assert explicit_reservation(task,args,catalog)['options'][0]['remaining']=={'Melon':{'normal':3,'gold':2}}
 
 def test_missing_explanation_or_comparison_alternative_never_complete(tmp_path):
     _,task=task_with_goals(tmp_path);a=calc(task);b=calc(task,'Jelly');task['results']=[a['run_id'],b['run_id']]

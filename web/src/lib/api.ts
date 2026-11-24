@@ -3,7 +3,14 @@ import { requireApiKey } from './credentials';
 
 const errors: Record<string, string> = {
   AUTH_REQUIRED: '请先登录账号',
-  ADMIN_REQUIRED: '只有管理员可以审核与发布知识',
+  ADMIN_REQUIRED: '此操作需要管理员权限。',
+  LIBRARY_BUILD_SELECTION: '请选择要构图的资料及其当前版本。',
+  LIBRARY_BUILD_REQUIRES_WIKI_HTML: '请选择保存的英文 Wiki HTML 页面。',
+  LIBRARY_REQUIRES_ENGLISH_WIKI_ARTICLE: '未识别到英文 Wiki 正文，请检查上传的页面。',
+  LIBRARY_CANDIDATE_CHANGED: '当前候选已切换，请刷新后重新构图。',
+  AGGREGATE_SOURCE_REQUIRES_ORIGINAL_CONTRIBUTION:
+    '此页属于导入的基础快照。替换其修订需要原始逐页构建数据。',
+  LIBRARY_NO_SUPPORTED_KNOWLEDGE: '这份页面尚未抽取到受支持且有依据的事实或关系。',
   RESOURCE_DENIED: '你没有权限访问或修改这条记录',
   LIBRARY_NOT_FOUND: '这份资料不存在或已删除，请返回资料列表。',
   LIBRARY_STALE_REVISION: '资料已被其他页面修改或删除，请刷新后重试。',
@@ -59,8 +66,10 @@ export async function api<T>(path: string, data?: unknown, signal?: AbortSignal)
   }
   const result = await response.json();
   if (response.status === 401 && path !== '/auth') window.location.assign('/login');
-  if (!response.ok)
-    throw new Error(errors[result.error] || result.error || `请求失败（${response.status}）`);
+  if (!response.ok) {
+    const code = String(result.error || '').split(':')[0];
+    throw new Error(errors[code] || result.error || `请求失败（${response.status}）`);
+  }
   return result as T;
 }
 

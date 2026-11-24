@@ -109,8 +109,10 @@ def derive_graph(graphs):
         graph['alignments']=[r for r in graph.get('alignments',[]) if r.get('method')!='stage_sequence_illustration/v1']
     fused=merge_graphs(clean)
     # General category/formula join, with both source facts retained as evidence.
-    for category in [f for f in fused['facts'] if f['predicate']=='category']:
-        for formula in [f for f in fused['facts'] if f['predicate']=='value_formula']:
+    from .capabilities import quarantined_record_ids
+    blocked=quarantined_record_ids(fused)
+    for category in [f for f in fused['facts'] if f['predicate']=='category' and f['id'] not in blocked]:
+        for formula in [f for f in fused['facts'] if f['predicate']=='value_formula' and f['id'] not in blocked]:
             evs={e['id']:e for e in fused['evidence']}
             # Evidence ordering must not change semantic applicability. Collect
             # exclusively stated input classes across all supporting quotes;
@@ -128,10 +130,10 @@ def derive_graph(graphs):
                 if r['id'] not in {x['id'] for x in fused['relations']}:fused['relations'].append(r)
     states={}
     for a in fused['alignments']:
-        if a['target_kind']=='state' and a['status']=='matched':states.setdefault(a['target_id'],[]).append(a)
+        if a['target_kind']=='state' and a['status']=='matched' and a['id'] not in blocked:states.setdefault(a['target_id'],[]).append(a)
     additions=[]
     for r in fused['relations']:
-        if r['predicate']!='NEXT_STAGE':continue
+        if r['predicate']!='NEXT_STAGE' or r['id'] in blocked:continue
         for left in states.get(r['subject'],[]):
             right=next((x for x in states.get(r['object'],[]) if x['page_id']==left['page_id']),None)
             if not right:continue

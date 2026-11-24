@@ -83,6 +83,7 @@ export interface SearchEntity {
 }
 export interface RecordDetail {
   snapshot_id: string;
+  quarantined?: boolean;
   record: JsonObject & { id: string };
   evidence: { id: string; quote: string; url: string; page_id: string; locator: string }[];
   assets: { id: string; width: number; height: number }[];

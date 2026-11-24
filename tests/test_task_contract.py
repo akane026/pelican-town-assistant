@@ -180,13 +180,52 @@ def test_identification_requires_registered_pixels_and_human_origin(tmp_path):
     goals=[{'id':'identify','kind':'identification','user_quote':'解释甜瓜','entity_id':'entity:Melon','region_id':region['region_id']}]
     t=store.set_goals(t['task_id'],t['revision'],{'goals':goals})
     t=store.update(t['task_id'],t['revision'],{'confirmed_entities':{region['region_id']:{'entity_id':'entity:Melon'}}},source='user_ui')
-    assert coverage(t,{}, {})['complete']
+    report=coverage(t,{}, {})
+    assert report['complete'] and report['goals'][0]['confirmed_entity_id']=='entity:Melon'
+    from stardew_agent.answer_rendering import composite_answer
+    result=composite_answer({}, {'entity:Melon':{'name':'Melon'}}, {}, [], report, candidate=True,
+                            display_aliases={'Melon':['甜瓜']})
+    assert '甜瓜' in result['answer_text'] and '确认' in result['answer_text']
     bad=copy.deepcopy(t);bad['input_sources']['confirmed_entities']={'source':'user_text_extracted','human_confirmation':True}
     assert not coverage(bad,{}, {})['complete']
     bad=copy.deepcopy(t);bad['selected_regions'][0]['path']='.env'
     assert not coverage(bad,{}, {})['complete']
     bad=copy.deepcopy(t);bad['inputs']['confirmed_entities'][region['region_id']]='entity:Melon'
     assert not coverage(bad,{}, {})['complete']
+
+def test_shared_crop_identity_supports_separate_user_quoted_dates():
+    from stardew_agent.task_contract import planting_scenarios
+    question='比较夏22播和夏23播，能在夏28前收获吗？'
+    goals=[{'id':str(day),'kind':'calculation','rule_ids':['growth_timing'],'params':{'day':day},
+            'source_turn_id':'one','user_quote':question} for day in (22,23,28)]
+    task={'goal_spec':{'goals':goals},'user_turns':[{'turn_id':'one','text':question}],
+          'current_turn_id':'one','inputs':{'entity_id':'entity:Radish'},'input_sources':{'entity_id':{'source':'user_text_extracted'}}}
+    assert {k:(s['day'],s['entity_id']) for k,s in planting_scenarios(task).items()}=={
+        '22':(22,'entity:Radish'),'23':(23,'entity:Radish')}
+    task['input_sources']={}
+    assert planting_scenarios(task)=={}
+
+def test_general_watering_rule_needs_a_current_crop_anchor():
+    from stardew_agent.task_contract import crop_rule_refs,goal_evidence_matches
+    goal={'entity_id':'entity:Pumpkin','predicates':['unwatered_growth']}
+    rule={'id':'fact:water','subject':'entity:Calendar','predicate':'unwatered_growth'}
+    crop={'id':'fact:crop','subject':'entity:Pumpkin','predicate':'growth_days'}
+    evidence={r['id']:r for r in (crop,rule)}
+    refs=crop_rule_refs(goal,[rule['id']],evidence)
+    assert refs==['fact:water','fact:crop'] and goal_evidence_matches(goal,refs,evidence)
+    for target in ('entity:Keg','entity:Grape'):
+        other={**goal,'entity_id':target}
+        assert not goal_evidence_matches(other,crop_rule_refs(other,[rule['id']],evidence),evidence)
+
+def test_explicit_product_alternatives_do_not_become_shared_operands(tmp_path):
+    _,t=task_with_goals(tmp_path)
+    goal={**GOALS[1],'params':{'quantity':3,'product_id':'entity:Wine'}}
+    t['goal_spec']=normalize_goals({'goals':[goal]},t)
+    for eid in goal['product_ids']:
+        assert matching_goals(t,'processing_value',{**PARAMS,'product_id':eid},goal['id'])
+    assert not matching_goals(t,'processing_value',{**PARAMS,'product_id':'entity:Juice'},goal['id'])
+    with pytest.raises(ValidationError,match='PRODUCT_OUTSIDE_COMPARISON'):
+        normalize_goals({'goals':[{**goal,'params':{'product_id':'entity:Juice'}}]},t)
 
 def test_model_goal_identity_is_not_a_user_identity_source(tmp_path):
     store=TaskStore(tmp_path/'tasks.db');t=store.create('snapshot:test')

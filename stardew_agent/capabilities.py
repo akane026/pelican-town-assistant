@@ -1,6 +1,7 @@
 """Declarative capability dependencies and release audits; never grant approvals."""
 from __future__ import annotations
 import copy
+from collections import defaultdict
 from .core import digest
 
 GROUPS = ('entities','facts','relations','evidence','assets','occurrences','regions','observations','alignments')
@@ -10,9 +11,13 @@ CRITICAL = ('facts','relations','alignments')
 # Their basis must be explicitly retrieved into the active task before use.
 FACT_UNIT_CONTRACTS={
     'growth_nights':{
-        'definition':'一次有效生长夜晚是一次满足生长条件的夜间推进。基础生长时间的 days 可按这一计数解释，但不能保证任意经过的自然日数或推定具体收获日期；浇水条件必须由来源支持。',
+        'definition':'一次有效生长夜晚是一次满足生长条件的夜间推进。刚播种时已完成的夜晚数为零，播种当天满足条件并过夜才完成第一个夜晚。这个计数不能保证任意自然日数或具体收获日期，浇水条件须由来源支持。',
         'basis_selectors':[{'kind':'fact','subject':'entity:Calendar','predicate':'watered_growth','unit':'condition','value':True}],
-        'scope':'base_growth_progress_not_unconditional_calendar_dates'}}
+        'scope':'base_growth_progress_not_unconditional_calendar_dates'},
+    'planting_paths':{
+        'definition':'按指定种子和季节读取其中一条生长路径。growth_nights 计满足生长条件的夜晚数。野生种子可产出的具体物品还需查看该种子的收获来源。',
+        'basis_selectors':[{'kind':'fact','subject':'entity:Calendar','predicate':'watered_growth','unit':'condition','value':True}],
+        'scope':'seed_specific_growth_progress'}}
 
 def fact_unit_dependencies(body,fact_ids):
     from .core import ValidationError
@@ -47,6 +52,31 @@ def record_dependencies(row):
     if row.get('target_kind') in ('fact','relation'):
         ids.append(row['target_id'])
     return list(dict.fromkeys(ids))
+
+
+def quarantined_record_ids(domain):
+    """Exclude conflicted or rejected records and descendants from usable evidence."""
+    children=defaultdict(set)
+    blocked=set()
+    for group in CRITICAL:
+        for row in domain.get(group,[]):
+            for parent in record_dependencies(row):
+                children[parent].add(row['id'])
+            if row.get('review_status') in ('conflicted','rejected','rejected_human'):
+                blocked.add(row['id'])
+    pending=list(blocked)
+    while pending:
+        inherited=children[pending.pop()]-blocked
+        blocked.update(inherited)
+        pending.extend(inherited)
+    return frozenset(blocked)
+
+
+def snapshot_quarantined_ids(snapshot):
+    """Cache the closure on the immutable snapshot instance, never across revisions."""
+    if not hasattr(snapshot,'_quarantined_ids'):
+        snapshot._quarantined_ids=quarantined_record_ids(snapshot.domain)
+    return snapshot._quarantined_ids
 
 
 def _result(status, **kw):

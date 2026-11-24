@@ -5,6 +5,16 @@ from stardew_agent.answer_rendering import calculation_answer
 from stardew_agent.core import ValidationError
 from stardew_agent.state import TaskStore
 
+@pytest.mark.parametrize(('text','accepted'),[
+    ('没职业加成。',True),('没选任何职业加成。',True),('这批无职业能卖多少钱？',True),
+    ('没有职业加成吗？',False),('不确定是不是没选职业。',False),('没选工匠。',False)])
+def test_profession_must_be_a_stated_condition(text,accepted):
+    from stardew_agent.state import check_extracted_values
+    if accepted:check_extracted_values({'profession':'none'},text,text)
+    else:
+        with pytest.raises(ValidationError,match='STATE_VALUE_NOT_IN_QUOTE'):
+            check_extracted_values({'profession':'none'},text,text)
+
 
 @pytest.mark.parametrize('assertion', ['没有任何生长加速', '没用生长加速肥料', '无生长加成', 'no growth boosts'])
 def test_no_growth_boost_is_recorded_with_canonical_value(tmp_path, assertion):

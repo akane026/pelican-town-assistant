@@ -11,6 +11,20 @@ from .core import ValidationError, canonical, digest
 GOAL_KINDS={'knowledge','explanation','calculation','comparison','identification','visual_candidates'}
 GOAL_FIELDS={'id','kind','user_quote','source_turn_id','entity_id','params','rule_ids','product_ids','predicates','region_id','inventory_scope'}
 
+def unregistered_questions(spec):
+    """Only flag an explicit question when no current-turn goal anchors any part of it."""
+    text=spec.get('request_text','')
+    anchors=[]
+    for goal in spec.get('goals',[]):
+        quote=goal.get('user_quote')
+        if quote and goal.get('source_turn_id')==spec.get('turn_id'):
+            anchors.extend(m.span() for m in re.finditer(re.escape(quote.strip(' ？?')),text) if m.end()>m.start())
+    missing=[]
+    for question in re.finditer(r'[^。！？!?；;\n]+[？?]',text):
+        if not any(start<question.end()-1 and end>question.start() for start,end in anchors):
+            missing.append(question.group().strip())
+    return missing
+
 def normalize_goals(spec, task):
     if not isinstance(spec,dict) or set(spec)-{'goals'}:raise ValidationError('INVALID_GOAL_SPEC')
     goals=spec.get('goals')
@@ -31,6 +45,10 @@ def normalize_goals(spec, task):
             g[field]=list(dict.fromkeys(g.get(field,[])))
         if kind in ('calculation','comparison') and not g['rule_ids']:raise ValidationError('GOAL_RULE_REQUIRED')
         if kind=='comparison' and len(g['product_ids'])<2 and len(g['rule_ids'])<2:raise ValidationError('COMPARISON_ALTERNATIVES_REQUIRED')
+        if kind=='comparison' and len(g['product_ids'])>1 and 'product_id' in g.get('params',{}):
+            if g['params']['product_id'] not in g['product_ids']:raise ValidationError('PRODUCT_OUTSIDE_COMPARISON')
+            # One alternative cannot also be a shared condition of every run.
+            g['params']={k:v for k,v in g['params'].items() if k!='product_id'}
         if g.get('inventory_scope','observed') not in ('observed','remaining'):raise ValidationError('INVALID_INVENTORY_SCOPE')
         g.update(source_turn_id=turn,params=g.get('params',{}),inventory_scope=g.get('inventory_scope','observed'))
         normalized.append(g);seen.add(gid)
@@ -69,8 +87,8 @@ def planting_scenarios(task):
         full=turns[turn]
         # Require a planting verb adjacent to the date. A harvest deadline,
         # current inventory count or a day in another clause cannot license it.
-        plant=r'(?:播种|种下|种植|下种|种)'
-        date=rf'(?<![\d.]){day}\s*[号日]'
+        plant=r'(?:播种|种下|种植|下种|种|播)'
+        date=rf'(?:(?:春|夏|秋|冬)(?:季|天)?\s*{day}(?!\d)\s*[号日]?|(?<![\d.]){day}\s*[号日])'
         m=re.search(rf'{date}\s*(?:再|就|才)?{plant}|{plant}\s*(?:在)?\s*{date}',quote)
         direct=bool(m)
         if not m:
@@ -80,9 +98,12 @@ def planting_scenarios(task):
         starts=[p.start()+m.start() for p in re.finditer(re.escape(quote),full)]
         if len(starts)!=1 or re.search(r'(?:别|不是|不要|不在|没有|并非)\s*$',full[max(0,starts[0]-4):starts[0]]):
             continue
-        scenarios[goal['id']]={'source':'user_quoted_planting_option','quote':quote,'turn_id':turn,'day':day,'entity_id':goal.get('entity_id')}
+        entity=goal.get('entity_id')
+        if not entity and task.get('input_sources',{}).get('entity_id'):
+            entity=task.get('inputs',{}).get('entity_id')
+        scenarios[goal['id']]={'source':'user_quoted_planting_option','quote':quote,'turn_id':turn,'day':day,'entity_id':entity}
         if direct:
-            explicit_entities.add(goal.get('entity_id'))
+            explicit_entities.add(entity)
     comparable={eid for eid in explicit_entities if eid and len({s['day'] for s in scenarios.values() if s['entity_id']==eid})>1}
     return {gid:s for gid,s in scenarios.items() if s['entity_id'] in comparable}
 
@@ -139,7 +160,7 @@ def parameter_binding(task,rule_id,params,required,*,goal_id=None,identity_alias
         if key not in params:continue # calculator reports the missing operand
         if key=='day' and rule_id=='growth_timing' and len(goals)==1:
             scenario=planting_scenarios(task).get(goals[0]['id'])
-            if scenario and scenario['day']==params[key]:
+            if scenario and scenario['day']==params[key] and scenario['entity_id']==params.get('entity_id'):
                 bindings[key]=scenario
                 continue
         if key in ('entity_id','product_id'):
@@ -290,13 +311,26 @@ def bind_plan(task,rule_id,params,goals,requested_plan_id=None):
             'plan_option':selection,'task_revision':task['revision'],'snapshot_id':task['snapshot_id'],
             'inventory_scope':'remaining','available':available}
 
+def crop_rule_refs(goal,refs,evidence):
+    """Tie a cited calendar rule to a visible crop-specific growth record."""
+    target=goal.get('entity_id')
+    if not target or target=='entity:Calendar':return refs
+    rows=[evidence[r] for r in refs if r in evidence]
+    if not any(r.get('subject')=='entity:Calendar' and r.get('predicate') in ('watered_growth','unwatered_growth') for r in rows):
+        return refs
+    anchor=next((r['id'] for r in evidence.values() if r.get('subject')==target and r.get('predicate')=='growth_days'),None)
+    return [*refs,anchor] if anchor and anchor not in refs else refs
+
 def goal_evidence_matches(goal,refs,evidence):
     rows=[evidence[r] for r in refs if r in evidence]
     if not rows:return False
     entity=goal.get('entity_id')
     if entity:
-        rows=[r for r in rows if entity in (r.get('subject'),r.get('object'),r.get('entity_id')) or entity in r.get('entity_ids',[])]
-        if not rows:return False
+        scoped=[r for r in rows if entity in (r.get('subject'),r.get('object'),r.get('entity_id')) or entity in r.get('entity_ids',[])]
+        if not scoped:return False
+        if any(r.get('subject')==entity and r.get('predicate')=='growth_days' for r in scoped):
+            scoped.extend(r for r in rows if r.get('subject')=='entity:Calendar' and r.get('predicate') in ('watered_growth','unwatered_growth'))
+        rows=scoped
     return set(goal.get('predicates',[]))<={r.get('predicate') for r in rows}
 
 def current_visual_receipts(task,receipts):
@@ -337,7 +371,7 @@ def coverage(task,calculations,evidence,checked_sections=(),*,fingerprints=None,
                 from .state import registered_regions
                 try:region_ids=set(registered_regions(task))
                 except (ValueError,KeyError,TypeError,OSError):region_ids=set()
-            if human and isinstance(g.get('region_id'),str) and g['region_id'] in region_ids and isinstance(row,dict) and row and (not g.get('entity_id') or row.get('entity_id')==g['entity_id']):refs=['user-confirmed:'+g['region_id']]
+            if human and isinstance(g.get('region_id'),str) and g['region_id'] in region_ids and isinstance(row,dict) and isinstance(row.get('entity_id'),str) and (not g.get('entity_id') or row['entity_id']==g['entity_id']):refs=['user-confirmed:'+g['region_id']]
         else:
             matches=[]
             for c in current:
@@ -359,8 +393,11 @@ def coverage(task,calculations,evidence,checked_sections=(),*,fingerprints=None,
         statuses.append({'goal_id':g['id'],'kind':g['kind'],'user_quote':g['user_quote'],
                          'status':'SATISFIED' if refs else 'NEEDS_EVIDENCE','result_refs':sorted(set(refs)),
                          'reason':None if refs else reason})
-    complete=bool(statuses) and spec.get('task_revision')==task['revision'] and all(g['status']=='SATISFIED' for g in statuses)
+        if g['kind']=='identification' and refs:
+            statuses[-1].update(region_id=g['region_id'],confirmed_entity_id=row['entity_id'])
+    omitted=unregistered_questions(spec)
+    complete=bool(statuses) and not omitted and spec.get('task_revision')==task['revision'] and all(g['status']=='SATISFIED' for g in statuses)
     return {'status':'REGISTERED_GOALS_SATISFIED' if complete else 'PARTIAL' if goals else 'UNSPECIFIED',
             'complete':complete,'goals':statuses,'missing_goal_ids':[g['goal_id'] for g in statuses if g['status']!='SATISFIED'],
-            'completion_scope':'registered_user_anchored_goals','independently_verified':False,
+            'unregistered_questions':omitted,'completion_scope':'registered_user_anchored_goals','independently_verified':False,
             'semantic_exhaustiveness_verified':False,'task_revision':task['revision'],'snapshot_id':task['snapshot_id']}

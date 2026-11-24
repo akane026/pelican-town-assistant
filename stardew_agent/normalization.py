@@ -9,9 +9,10 @@ CANONICAL_TYPES = {'Crop','CropStage','Season','Category','Seed','Item','Equipme
 FACT_PREDICATES = {'growth_days','season','category','sell_normal','sell_silver','sell_gold','sell_iridium',
     'stage_durations','duration','grows_into','regrowth','base_yield','season_days','watered_growth','materials',
     'farming_level','processing_minutes','value_formula','equipment','machine_day','choose_k','quality_bundle','requirements',
-    'buy_price','requires_trellis','tile_passability','trellis_layout'}
+    'buy_price','requires_trellis','tile_passability','trellis_layout','growth_by_seed','possible_harvest',
+    'regrowth_by_seed','stage_durations_by_seed','processing_input','unwatered_growth'}
 RELATION_PREDICATES = {'GROWS_IN_SEASON','INSTANCE_OF','HAS_STAGE','NEXT_STAGE','GROWS_INTO','USES_EQUIPMENT',
-    'PRODUCES','CONSUMES','PRODUCED_BY','CAN_PROCESS','BUNDLE_REQUIREMENT'}
+    'PRODUCES','CONSUMES','PRODUCED_BY','CAN_PROCESS','BUNDLE_REQUIREMENT','POSSIBLE_HARVEST'}
 DEFAULT_POLICY = {'version':'conservative-case/v1','type_map':{t.lower():t for t in CANONICAL_TYPES},
                   'predicate_map':{},'entity_map':{}}
 

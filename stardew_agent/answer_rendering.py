@@ -9,7 +9,8 @@ INPUT_LABELS={'entity_id':'物品或作物身份','product_id':'希望比较的�
     'profession':'职业情况','day':'游戏日期','season':'季节','watered':'浇水情况','acceleration':'生长加速情况',
     'inventory':'实际库存','completed':'已经完成的收集要求','user_level':'相关技能等级','stage':'作物生长阶段',
     'elapsed_in_stage':'当前阶段已过的有效生长夜晚','plan_option':'要采用的预留方案',
-    'reservation_instruction':'要预留的物品、品质和数量'}
+    'reservation_instruction':'要预留的物品、品质和数量','observation_history':'相关对象逐次发生了什么，以及哪些情况有记录',
+    'watering_history':'早熟和晚熟植株各自的播种日及逐日浇水记录','equipment':'可用设备及数量'}
 
 def clarification_text(task,missing_fields):
     """Render the actual missing-input contract, never a model's invented default."""
@@ -23,20 +24,35 @@ def clarification_text(task,missing_fields):
     parts.append('仅在已覆盖的知识与计算范围内继续；不承诺未支持的模组规则、限时排产或全局最优方案。')
     return '\n\n'.join(parts)
 
+def append_open_questions(answer,goal_coverage):
+    """Surface each unresolved request after claim validation, quoting the player verbatim."""
+    reasons={'knowledge':'本轮证据尚不足以给出这一结论。',
+             'explanation':'已有资料不足以确定你问的这项原因或影响。',
+             'calculation':'缺少与本题条件匹配的有效计算结果。',
+             'comparison':'尚未取得所有备选在相同条件下的结果。',
+             'identification':'请在工作台确认框选对象的身份。',
+             'visual_candidates':'该区域尚无有效的图像检索结果。'}
+    notes=[f"你问「{g['user_quote']}」——{reasons[g['kind']]}" for g in goal_coverage['goals']
+           if g['status']!='SATISFIED' and g.get('user_quote')]
+    notes.extend(f'你问「{quote}」——本轮尚未单独处理这项问题。' for quote in goal_coverage.get('unregistered_questions',[]))
+    if notes:
+        answer['answer_text']+='\n\n'+'\n'.join(dict.fromkeys(notes))
+    return answer
+
+def visual_label(eid,entities,display_aliases=None):
+    node=entities.get(eid,{})
+    crop=node.get('crop_id',eid);base=entities.get(crop,node)
+    aliases=(display_aliases or {}).get(crop.split(':',1)[-1],[])+base.get('aliases',[])
+    label=next((a for a in aliases if re.search(r'[\u4e00-\u9fff]',a)),base.get('name',eid))
+    return f"{label}（阶段 {node['ordinal']}）" if node.get('type')=='CropStage' else label
+
 def visual_candidate_sections(receipts,entities,display_aliases=None):
     sections=[]
     for receipt in receipts.values():
         if receipt.get('status')=='UNKNOWN' or not receipt['candidates']:
             sections.append('当前框选区域没有可靠的匹配。请缩小到单个物品或一株作物后重试，也可以按名称搜索。数量和品质需要你另行提供。')
             continue
-        labels=[]
-        for candidate in receipt['candidates']:
-            eid=candidate['entity_id'];node=entities.get(eid,{})
-            crop=node.get('crop_id',eid);base=entities.get(crop,node)
-            aliases=(display_aliases or {}).get(crop.split(':',1)[-1],[])+base.get('aliases',[])
-            label=next((a for a in aliases if re.search(r'[\u4e00-\u9fff]',a)),base.get('name',eid))
-            if node.get('type')=='CropStage':label+=f"（阶段 {node['ordinal']} 候选）"
-            labels.append(label)
+        labels=[visual_label(candidate['entity_id'],entities,display_aliases) for candidate in receipt['candidates']]
         text='框选区域的候选为：'+'、'.join(labels)+'。'
         text+='这些是图像匹配候选，身份尚未确认；请在工作台确认或搜索其他物品。匹配距离不是概率，数量和品质没有从图片推断。'
         sections.append(text)
@@ -48,7 +64,7 @@ def calculation_answer(calculations,entities,evidence,*,candidate,display_aliase
         node=entities.get(eid,{})
         aliases=node.get('aliases',[])
         preferred=(display_aliases or {}).get(eid.split(':',1)[-1],[])
-        aliases=[a for a in preferred if a in aliases]+aliases
+        aliases=preferred+aliases
         return next((x for x in aliases if re.search(r'[\u4e00-\u9fff]',x)),node.get('name',eid.split(':',1)[-1]))
     def stock_text(stock):
         pieces=[]
@@ -119,7 +135,10 @@ def composite_answer(calculations,entities,evidence,checked_sections,goal_covera
         answer={'claim_evidence_refs':[],'calculation_trace_refs':[],'human_approval':False}
         paragraphs=['候选诊断，知识与规则尚未完成人工审核。' if candidate else '以下说明依据当前任务的已审核证据。']
     visual_receipts=visual_receipts or {}
-    paragraphs.extend(visual_candidate_sections(visual_receipts,entities,display_aliases))
+    confirmed={g['region_id']:g['confirmed_entity_id'] for g in goal_coverage['goals'] if g.get('confirmed_entity_id')}
+    paragraphs.extend(f"你在工作台确认的物品是{visual_label(eid,entities,display_aliases)}。" for eid in confirmed.values())
+    pending={key:value for key,value in visual_receipts.items() if value.get('region_id') not in confirmed}
+    paragraphs.extend(visual_candidate_sections(pending,entities,display_aliases))
     for section in checked_sections:paragraphs.append(section['text'])
     refs=set(answer['claim_evidence_refs'])|{r for s in checked_sections for r in s['evidence_refs']}
     missing=[g for g in goal_coverage['goals'] if g['status']!='SATISFIED']

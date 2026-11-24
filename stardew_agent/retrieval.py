@@ -2,6 +2,7 @@ from __future__ import annotations
 import re,time
 from collections import defaultdict
 from .alignment_labels import eligible_alignment
+from .capabilities import snapshot_quarantined_ids
 from .core import *
 from .evidence import BundleStore
 from .evidence_payload import graph_payload, chars, BUDGET_DEFINITION_HASH
@@ -18,13 +19,21 @@ FACETS={
 # Specific player intents outrank incidental context such as the season name.
 FOCUSED_FACETS = {
  'buy_price': ('皮埃尔','杂货店','买种','种子价格','种子单价','pierre','seed price'),
- 'regrowth': ('再长','继续产','每收一轮','再生','复收','每隔','第二次收','重买种子','重新买种子','regrow'),
+ 'regrowth': ('再长','继续产','每收一轮','再生','复收','每隔','收获后','采收后','多次收获','多次采收','第二次收','重买种子','重新买种子','regrow'),
  'tile_passability': ('走过去','走进','走过','穿过','穿行','通行','挡路','通道','walk through','walkthrough'),
  'requires_trellis': ('支架','架子','搭架','豆架','棚架','trellis'),
  'trellis_layout': ('梯架','支架','棚架','豆架','留路','布局','通道','能走','走进去','trellis','layout'),
  'base_yield': ('一次能掉','每次至少','收获数量','掉几个','挖几个','会不会多','一次至少','产量','per harvest','extra crops'),
  'season_days': ('季末','本季','换季','季节结束','季节最后','season ends','end of season'),
+ 'growth_by_seed': ('成熟','天数','第一次收','生长时间','多久','grow time','maturity'),
+ 'possible_harvest': ('夏季种子','随机','一定能种出','会种出','wild seeds','random'),
+ 'unwatered_growth': ('没浇','漏浇','不浇','少浇','未浇','缺水','枯萎','枯死','浇水记录','忘了浇','unwatered','missed watering','wilt','not watered'),
+ 'processing_input': ('吞吐','周转','一批','机器数量','几台','几个小桶','同时加工','每批','加工产速','处理速度','capacity','throughput','per batch'),
+ 'processing_minutes': ('加工时间','加工时长','处理时间','耗时','processing time'),
+ 'value_formula': ('单价','售价公式','每件','单位售价','unit price','per unit'),
 }
+FOCUSED_FACETS['regrowth_by_seed']=FOCUSED_FACETS['regrowth']
+FOCUSED_FACETS['processing_minutes']+=FOCUSED_FACETS['processing_input']
 
 def tokens(s):
     words=re.findall(r'[a-z0-9_]+|[\u4e00-\u9fff]',s.lower());return set(words)|{a+b for a,b in zip(words,words[1:]) if len(a)==len(b)==1}
@@ -76,8 +85,10 @@ class Retriever:
     def __init__(self,snapshot):
         self.s=snapshot;self.budgets=read(ROOT/'evaluation/protocols/v3.json')['budgets'];self.bundles=BundleStore()
         self.identity_aliases,self.alias_catalog_sha256=identity_alias_catalog(snapshot)
+        self.quarantined=snapshot_quarantined_ids(snapshot)
         self.incoming=defaultdict(list)
-        for r in snapshot.domain['relations']:self.incoming[r['object']].append(r)
+        for r in snapshot.domain['relations']:
+            if r['id'] not in self.quarantined:self.incoming[r['object']].append(r)
     def resolve(self,query):
         ranked=[]
         for e in self.s.domain['entities']:
@@ -89,7 +100,16 @@ class Retriever:
         if method not in ('A','A+','B','BQ','C','D'):raise ValidationError('UNKNOWN_RETRIEVAL_METHOD')
         start=time.perf_counter();conditions=conditions or {};seeds=list(entity_ids)
         if not seeds:
-            seeds=[r['entity_id'] for r in self.resolve(query)[:3]]
+            mentions=[r['entity_id'] for r in self.resolve(query)]
+            seeds=mentions[:3]
+            if any(word in query.lower() for word in FOCUSED_FACETS['processing_input']):
+                # A machine can make unrelated products. Intersect its outputs
+                # with the named ingredient's grounded processing edges.
+                crop_products={e['object'] for subject in mentions for e in self.s.adj.get(subject,[])
+                               if e['predicate']=='CAN_PROCESS' and e['id'] not in self.quarantined}
+                device_products={e['subject'] for device in mentions for e in self.incoming[device]
+                                 if e['predicate']=='PRODUCED_BY'}
+                seeds=list(dict.fromkeys(mentions+sorted(crop_products & device_products)))
             if any(word in query.lower() for word in FOCUSED_FACETS['buy_price']):
                 # A player may name the crop when shopping for its seeds. Use
                 # the directed seed-to-crop relationship to find the seed SKU.
@@ -99,12 +119,12 @@ class Retriever:
         # The calendar rule lives on its own node, disconnected from a crop.
         # A graph walk from a crop alone can never reach that global limit.
         if (method in ('C','D') and 'entity:Calendar' in self.s.records['entities']
-                and any(word in query.lower() for word in FOCUSED_FACETS['season_days'])
+                and any(word in query.lower() for word in FOCUSED_FACETS['season_days']+FOCUSED_FACETS['unwatered_growth'])
                 and 'entity:Calendar' not in seeds):
             seeds.append('entity:Calendar')
         if any(e not in self.s.records['entities'] for e in seeds):raise ValidationError('UNKNOWN_ENTITY')
         budget=self.budgets;page_scores=defaultdict(float);access={'index_records_scored':0,'edge_reads':0,'node_visits':0,'candidate_records':0,'outside_page_edges':0}
-        all_rows=self.s.domain['facts']+self.s.domain['relations']
+        all_rows=[r for group in ('facts','relations') for r in self.s.domain[group] if r['id'] not in self.quarantined]
         base_scores={}
         for r in all_rows:
             access['index_records_scored']+=1;score=relevance(query,r,seeds if method!='A' else ())
@@ -122,6 +142,7 @@ class Retriever:
                 if depth>=budget['hops']:continue
                 # Inverse lookup is explicit; stored relation direction is never changed.
                 for r,direction in [(r,'forward') for r in self.s.adj.get(current,[])]+[(r,'inverse_lookup') for r in self.incoming[current]]:
+                    if r['id'] in self.quarantined:continue
                     if access['edge_reads']>=budget['edge_reads']:break
                     access['edge_reads']+=1
                     if not any(self.s.records['evidence'][e]['page_id'] in pages for e in r['evidence_ids']):access['outside_page_edges']+=1;continue
@@ -161,6 +182,7 @@ class Retriever:
         body=preview(selected,alignment_ids)
         targets={r['id'] for r in body['facts']+body['relations']+body['entities']}
         for alignment in self.s.domain['alignments']:
+            if alignment['id'] in self.quarantined:continue
             if alignment['target_id'] not in targets or alignment['status']!='matched':continue
             if not candidate and (not alignment.get('answer_allowed') or alignment.get('review_status')!='approved_human'):continue
             if not eligible_alignment(self.s,alignment):continue
@@ -192,16 +214,28 @@ class Retriever:
              'entities':b['entities'],'relations':b['relations'],'facts':b['facts'],'task_subgraph':b['selected_subgraph'],
              'image_evidence':b['assets'],'evidence_refs':b['evidence_refs'],'trace':trace,'model_payload':payload,'budget_receipt':receipt}
 
-    def supplement(self,bundle,selectors,*,candidate=False,payload_context=None):
-        from .rules import matches_selector,missing_dependencies
+    def supplement(self,bundle,selectors,*,candidate=False,payload_context=None,rule_request=None):
+        from .rules import dependencies,matches_selector,missing_dependencies
         b=bundle.data();start=time.perf_counter();facts={f['id'] for f in b['facts']};rels={r['id'] for r in b['relations']};reads=0
         payload_context=payload_context or {}
         existing=facts|rels;pending={}
-        for sel in selectors:
+        # A rule may discover another requirement from the first fact it
+        # requests, e.g. the equipment identifies which directed edge to get.
+        # Collect those selectors in this explicit retrieval, then apply the
+        # same visible-character limit to every candidate record.
+        selectors=list(selectors)
+        for index,sel in enumerate(selectors):
             group=self.s.domain['facts'] if sel['kind']=='fact' else self.s.domain['relations']
             for r in group:
                 reads+=1
-                if matches_selector(r,sel) and r['id'] not in existing:pending[r['id']]=r
+                if r['id'] not in self.quarantined and matches_selector(r,sel) and r['id'] not in existing:pending[r['id']]=r
+            if rule_request and index==len(selectors)-1 and pending:
+                proposed={**b,'facts':b['facts']+[v for k,v in pending.items() if k in self.s.records['facts']]}
+                contract=dependencies(rule_request[0],rule_request[1],proposed)
+                # Selectors for prerequisites already present in the starting
+                # bundle need no further index scan.
+                for extra in missing_dependencies(b,contract['selectors']):
+                    if extra not in selectors:selectors.append(extra)
         trace={'trace_id':ident('supplement',b['bundle_id'],selectors,time.time_ns()),'operation':'fetch_dependencies','selectors':selectors,
                'records_examined':reads,'missing_dependencies':[],'total_seconds':0,'explicit':True,
                'budget_definition_hash':BUDGET_DEFINITION_HASH,'parent_bundle_id':b['bundle_id']}

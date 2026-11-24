@@ -20,6 +20,7 @@ export function Evidence({ data, taskId }: { data: RecordPayload; taskId?: strin
     <div className="evidence-content">
       <div className="tag">来源版本 {data.snapshot_id.slice(0, 10)}</div>
       <h3>{recordTitle(data.record)}</h3>
+      {data.quarantined && <p role="status">这条记录已隔离，仅供核对来源。</p>}
       {data.record.predicate ? (
         <p>
           {readable(data.record.predicate)} · {readable(data.record.object ?? data.record.value)}

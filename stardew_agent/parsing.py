@@ -97,7 +97,8 @@ def parse_page(source,assets):
         for row in infobox.find_all('tr'):
             cs=cells(row)
             if len(cs)==2 and cs[0].get('id')=='infoboxsection':
-                info[tx(cs[0]).rstrip(':').strip()]= {'value':tx(cs[1]),'quote':tx(row),'locator':'#infoboxtable/field['+tx(cs[0])+']'}
+                info[tx(cs[0]).rstrip(':').strip()]= {'value':tx(cs[1]),'quote':tx(row),'locator':'#infoboxtable/field['+tx(cs[0])+']',
+                    'links':list(dict.fromkeys(n for a in cs[1].find_all('a') if (n:=linked_name(a))))}
         description = infobox.select_one('#infoboxdetail[colspan]')
         if description:
             info['Description'] = {'value':tx(description),'quote':tx(description),'locator':'#infoboxtable/description'}
@@ -128,15 +129,47 @@ def extract_structural(bundle,assets,aliases=None):
     def edge(s,p,o,ev,conditions=None):
         r=relation(s,p,o,[ev],conditions);rels[r['id']]=r;return r['id']
     main=node(page,{'crop':'Crop','seed':'Seed','equipment':'Equipment'}.get(bundle['type'],'Item'))
+    seed_names=info.get('Seed',{}).get('links',[])
+    timing=info.get('Growth Time',{}).get('value','')
+    # Older saved parse bundles have infobox text but no link list. Ambiguous
+    # timings must not fall back to a single unconditional crop or stage rule.
+    mixed=bundle['type']=='crop' and (len(re.findall(r'\d+\s+days?',timing,re.I))>1 or
+                                     len(seed_names)>1 and '(' in timing)
+    paths={}
+    if mixed:
+        # Match the source's explicit parenthesis labels, never row positions.
+        for name in seed_names:
+            label=re.escape(name.replace('_',' '))
+            growth=re.search(r'(\d+)\s+days?\s*\('+label+r'\)',info['Growth Time']['value'],re.I)
+            season=re.search(label+r'\s*\((Spring|Summer|Fall|Winter)\)',info['Seed']['value'])
+            if growth and season:paths[node(name,'Seed')]={'growth_nights':int(growth[1]),'season':season[1]}
+        if seed_names and len(paths)==len(seed_names):
+            evs_path=[evidence(info[k]['quote'],info[k]['locator']) for k in ('Growth Time','Seed')]
+            fid=fact(main,'growth_by_seed',paths,'planting_paths',evs_path[0]);facts[fid]['evidence_ids']=evs_path
+        else:paths={}
+    crop_outputs=info.get('Crop',{}).get('links',[])
+    multiple_outputs=len(crop_outputs)>1 or bool(re.search(r',?\s+or\s+',info.get('Crop',{}).get('value',''),re.I))
     for label,pred,unit in [('Growth Time','growth_days','growth_nights'),('Season','season','season'),('Crop','grows_into','entity'),('General Store','buy_price','g')]:
         if label not in info:continue
+        if mixed and pred in ('growth_days','season'):continue
         row=info[label];val=row['value'];ev=evidence(row['quote'],row['locator'])
         if pred=='growth_days':
-            m=re.search(r'(\d+)\s*days?',val,re.I)
+            m=re.fullmatch(r'(\d+)\s*days?',val,re.I)
             if not m:continue
             val=int(m.group(1))
         elif pred=='season':val=re.findall(r'Spring|Summer|Fall|Winter',val)
-        elif pred=='grows_into':val=node(val,'Crop');edge(main,'GROWS_INTO',val,ev)
+        elif pred=='grows_into':
+            if multiple_outputs:
+                block=next((b for b in bundle['text_blocks'] if 'yield, at random,' in b['text'].lower()
+                            and set(crop_outputs)<=set(b['links'])),None)
+                if block and crop_outputs:
+                    excerpt=evidence(block['text'],block['locator'])
+                    choices=[node(name) for name in crop_outputs]
+                    fid=fact(main,'possible_harvest',choices,'random_alternatives',excerpt)
+                    facts[fid]['evidence_ids'].append(ev)
+                    for choice in choices:edge(main,'POSSIBLE_HARVEST',choice,excerpt,{'outcome':'random'})
+                continue
+            val=node(val,'Crop');edge(main,'GROWS_INTO',val,ev)
         elif pred=='buy_price':
             values=re.findall(r'([\d,]+)g',val)
             if len(values)!=1 or '–' in val or re.search(r'\d\s*[-–]\s*\d',val):continue
@@ -145,17 +178,17 @@ def extract_structural(bundle,assets,aliases=None):
         if pred=='season':
             for season in val:edge(main,'GROWS_IN_SEASON',node(season,'Season'),ev)
     intro=' '.join(b['text'] for b in bundle['text_blocks'] if not b['heading'])
-    cat=re.search(r'\bis a (fruit|vegetable) crop\b',intro,re.I)
+    cat=re.search(r'\bis a (fruit|vegetable) (?:crop\b|that is both a forageable item and a standard crop\b)',intro,re.I)
     if cat:
         ev=evidence(cat.group(), 'intro/category');fact(main,'category',cat.group(1).lower(),'category',ev,'text' if False else None,method='text_pattern')
         edge(main,'INSTANCE_OF',node(cat.group(1).title(),'Category'),ev)
-    if bundle['type'] in ('crop','seed'):
+    if bundle['type'] in ('crop','seed') and not multiple_outputs:
         crop_name = info['Crop']['value'] if bundle['type']=='seed' else page.replace('_',' ')
         crop = node(crop_name.replace(' ','_'),'Crop')
         description = info.get('Description',{})
         if re.search(r'\bgrows on a trellis\b', description.get('value',''), re.I):
             ev = evidence(description['quote'],description['locator'])
-            fact(crop,'requires_trellis',True,'boolean',ev,method='text_pattern')
+            fact(crop,'requires_trellis',True,'boolean',ev,{'seed':main} if bundle['type']=='seed' else None,method='text_pattern')
         crop_pattern = re.escape(crop_name) + 's?'
         crop_forms = {crop_name, crop_name + 's', crop_name + 'es'}
         if crop_name.lower().endswith('y'):
@@ -165,6 +198,13 @@ def extract_structural(bundle,assets,aliases=None):
             # Bind both clauses to this crop. A paragraph discussing another
             # plant or only one state cannot authorize a two-state rule.
             text = block['text']
+            if mixed:
+                for seed in paths:
+                    label=re.escape(seed.removeprefix('entity:').replace('_',' '))
+                    if (re.search(r'cannot walk through '+crop_pattern+r' plants grown from (?:a |an )?'+label+r' at any stage of growth',text,re.I)
+                            and re.search(r'can walk through dead '+crop_pattern+r' plants',text,re.I)):
+                        ev=evidence(text,block['locator'])
+                        fact(crop,'tile_passability',{'growing':False,'dead':True},'condition',ev,{'seed':seed},method='text_pattern')
             if (re.search(r'cannot walk through ' + crop_pattern + r' at any stage of growth\b',text,re.I)
                     and re.search(r'can walk through dead ' + crop_pattern + r' plants\b',text,re.I)):
                 ev = evidence(text,block['locator'])
@@ -175,6 +215,12 @@ def extract_structural(bundle,assets,aliases=None):
             if quantity:
                 ev = evidence(text, block['locator'])
                 fact(crop,'base_yield',int(quantity[1]),'items_per_harvest',ev,method='text_pattern')
+    for block in bundle['text_blocks']:
+        if ('if unwatered for a day, a crop will not grow' in block['text'].lower()
+                and 'unwatered crops do not die' in block['text'].lower()):
+            ev=evidence(block['text'],block['locator'])
+            fact(node('Calendar','RuleSubject'),'unwatered_growth',{'growth_progress':False,'dies_from_missing_water':False},
+                 'condition',ev,{'unwatered_days':1},method='text_pattern')
     for rule, members in zip(bundle['text_blocks'],bundle['text_blocks'][1:]):
         if (rule['heading'] != members['heading']
                 or not members['text'].lower().startswith('the available trellis crops are ')
@@ -219,6 +265,7 @@ def extract_structural(bundle,assets,aliases=None):
                         ev=evidence(cell['text'],cell['locator'])
                         for q,v in zip(('normal','silver','gold','iridium'),prices):fact(main,'sell_'+q,v,'g',ev,{'quality':q,'profession':'none'})
         if headers and headers[0]=='Stage 1':
+            if multiple_outputs:continue
             owner_name=info['Crop']['value'].replace(' ','_') if bundle['type']=='seed' else page
             owner=node(owner_name,'Crop')
             seq=[];dur=[]
@@ -227,29 +274,44 @@ def extract_structural(bundle,assets,aliases=None):
                 if values and all(re.fullmatch(r'\d+ days?',v,re.I) for v in values[:sum(h.startswith('Stage') for h in headers)]):
                     dur=[int(re.match(r'\d+',v).group()) for v in values if re.fullmatch(r'\d+ days?',v,re.I)];break
             if not dur:continue
-            ev=evidence(t['text'],t['locator']);rule_version=digest(dur)[:8]
-            fact(owner,'stage_durations',dur,'growth_nights',ev)
+            ev=evidence(t['text'],t['locator']);scope={}
+            if mixed:
+                total=re.search(r'Total:\s*(\d+)\s+Days?',t['text'],re.I)
+                matched=[k for k,v in paths.items() if total and v['growth_nights']==int(total[1])==sum(dur)]
+                if len(matched)!=1:continue
+                scope={'seed':matched[0]}
+            rule_version=digest([dur,scope] if scope else dur)[:8]
+            fid=fact(owner,'stage_durations_by_seed' if scope else 'stage_durations',dur,'growth_nights',ev,scope)
+            if scope:facts[fid]['evidence_ids'].extend(evs_path)
             for k,h in enumerate(headers):
                 if not (h.startswith('Stage') or h=='Harvest'):continue
                 duration=dur[k] if k<len(dur) else 0
                 stage=node(owner_name+'@'+rule_version+':stage:'+str(k+1),'CropStage',crop_id=owner,ordinal=k+1)
-                seq.append(stage);edge(owner,'HAS_STAGE',stage,ev,{'ordinal':k+1});fact(stage,'duration',duration,'growth_nights',ev)
+                seq.append(stage);edge(owner,'HAS_STAGE',stage,ev,{'ordinal':k+1,**scope});fact(stage,'duration',duration,'growth_nights',ev,scope)
                 if len(seq)>1:edge(seq[-2],'NEXT_STAGE',stage,ev,{'sequence_basis':'explicit_stage_headers','rule_version':rule_version})
                 for occ in bundle['occurrences']:
                     if occ['table_index']==t['index'] and occ['cell_index']==k and occ.get('asset_id'):
                         anchors.append({'occurrence_id':occ['id'],'target_id':stage,'target_kind':'state','evidence_id':ev,'role':'state_depiction'})
             reg=re.search(r'Regrowth:\s*(\d+)',t['text'])
-            if reg:fact(owner,'regrowth',int(reg.group(1)),'growth_nights',ev)
+            if reg:
+                fid=fact(owner,'regrowth_by_seed' if scope else 'regrowth',int(reg.group(1)),'growth_nights',ev,scope)
+                if scope:facts[fid]['evidence_ids'].extend(evs_path)
         # Equipment input/product tables: preserve typed, directed recipe semantics.
-        if 'Ingredient' in headers and 'Name' in headers:
+        ingredient_header=next((h for h in ('Ingredient','Ingredients') if h in headers),None)
+        if ingredient_header and 'Name' in headers:
             for row in rr[1:]:
                 if len(row)<len(headers):continue
-                prod=row[headers.index('Name')];ing=row[headers.index('Ingredient')]
+                prod=row[headers.index('Name')];ing=row[headers.index(ingredient_header)]
                 if not prod['text'] or not ing['text']:continue
                 ev=evidence(' '.join(c['text'] for c in row),t['locator']+'/'+prod['locator'].split('/')[-2])
                 product=node(re.sub(r'\s*\(\d+\)$','',prod['text']).replace(' ','_'),'Product')
                 recipe=node(page+':recipe:'+prod['text'],'Recipe')
                 edge(recipe,'USES_EQUIPMENT',main,ev);edge(recipe,'PRODUCES',product,ev)
+                single=re.fullmatch(r'(?:Any )?([^()]+?)\s*\((\d+)\)',ing['text'],re.I)
+                if single and len(ing['links'])==1:
+                    link=ing['links'][0]
+                    if link['text'].casefold()==single[1].strip().casefold():
+                        fact(product,'processing_input',{'input':link['name'],'quantity':int(single[2])},'per_machine_cycle',ev,{'equipment':main})
                 for link in ing['links']:
                     input_id=node(link['name'],'Category' if link['name'] in ('Fruit','Vegetables') else 'Item')
                     rid=edge(recipe,'CONSUMES',input_id,ev)

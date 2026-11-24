@@ -14,6 +14,8 @@ from .library import LibraryStore
 from .auth import AuthStore
 from .online_vision import ImageStore,VisualMatcher
 from .retrieval import Retriever
+from .alignment_labels import eligible_alignment
+from .capabilities import snapshot_quarantined_ids
 from .rules import RULES,rule_audit,record_rule_review,rule_fingerprint,dependencies
 
 FRONTEND_DIST = ROOT / 'web' / 'dist'
@@ -111,19 +113,24 @@ class Workbench:
             return assess_capabilities(s.domain,specs,rule_reviews={rid:rule_audit(rid) for rid in RULES},params=params,snapshot_id=s.id,task_revision=t['revision'])
         if path=='/api/search':return {'entities':Retriever(s).resolve(q.get('q',''))}
         if path=='/api/graph':
-            eid=q.get('id');rels=[r for r in s.domain['relations'] if not eid or eid in (r['subject'],r['object'])][:45]
+            eid=q.get('id');blocked=snapshot_quarantined_ids(s)
+            rels=[r for r in s.domain['relations'] if r['id'] not in blocked and (not eid or eid in (r['subject'],r['object']))][:46]
+            truncated=len(rels)>45
+            rels=rels[:45]
             ids={x for r in rels for x in (r['subject'],r['object'])}
             if eid in s.records['entities']:ids.add(eid)
-            return {'nodes':[s.records['entities'][x] for x in ids],'edges':rels,'snapshot_id':s.id,'truncated':len(rels)==45}
+            return {'nodes':[s.records['entities'][x] for x in ids],'edges':rels,'snapshot_id':s.id,'truncated':truncated}
         if path=='/api/record':
             rid=q['id'];record=next((s.records[k][rid] for k in s.records if rid in s.records[k]),None)
             if not record:raise ValidationError('UNKNOWN_RECORD')
-            aligns=[a for a in s.domain['alignments'] if a['target_id']==rid or a['id']==rid]
+            quarantined=rid in snapshot_quarantined_ids(s) or (rid in s.records['alignments'] and not eligible_alignment(s,record))
+            aligns=[a for a in s.domain['alignments'] if a['id']==rid or (a['target_id']==rid and eligible_alignment(s,a))]
             region_ids={i for a in aligns for i in a['region_ids']}
             regions=[s.records['regions'][i] for i in region_ids]
             assets=[s.records['assets'][i] for i in {r['asset_id'] for r in regions}]
             obsids={a['observation_id'] for a in aligns if a.get('observation_id')}
-            return {'snapshot_id':s.id,'record':record,'evidence':[s.records['evidence'][i] for i in record.get('evidence_ids',[])],
+            sources=([record] if rid in s.records['evidence'] else [s.records['evidence'][i] for i in record.get('evidence_ids',[])])
+            return {'snapshot_id':s.id,'record':record,'evidence':sources,'quarantined':quarantined,
                     'alignments':aligns,'regions':regions,'assets':assets,'observations':[s.records['observations'][i] for i in obsids]}
         if path=='/api/review':
             decisions={x['id']:x for x in self.reviews(s)['decisions']};kind=q.get('kind','alignments');kind=kind if kind in ('facts','relations','alignments') else 'alignments'

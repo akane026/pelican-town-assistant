@@ -67,11 +67,15 @@ export function ImageInspector({ task, busy }: { task: Task; busy: boolean }) {
             }}
           >
             <option value="item">物品</option>
-            <option value="stage">生长阶段</option>
+            <option value="stage">生长阶段（实验）</option>
           </select>
         </label>
       </div>
-      <p className="muted">拖动框选物品，或识别整张图片。候选结果需要你确认。</p>
+      <p className="muted">
+        {kind === 'stage'
+          ? '请框选一株作物。田间截图容易受土壤和周围植物干扰，阶段候选需要你核对。'
+          : '拖动框选物品，或识别整张图片。候选结果需要你确认。'}
+      </p>
       <div
         className="crop-area"
         onPointerDown={(event) => {

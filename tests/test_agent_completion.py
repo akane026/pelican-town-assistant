@@ -601,3 +601,81 @@ def test_exhaustion_mixed_visual_and_calculation_delivers_both_without_confirmin
     assert answer['goal_coverage']['complete']==(visual_kind=='visual_candidates')
     assert answer['budget_finalization']['applied'] and answer['budget']['grounding_calls']==0
     assert model.calls==5 and answer['budget_finalization']['additional_model_calls']==0
+
+
+def test_explicit_unregistered_question_remains_open():
+    from stardew_agent.task_contract import unregistered_questions
+    first='这样会成功吗？'; second='换个条件还能成功吗？'
+    spec={'request_text':first+second,'turn_id':'now',
+          'goals':[{'source_turn_id':'now','user_quote':'这样会成功'},{'source_turn_id':'previous','user_quote':second}]}
+    assert unregistered_questions(spec)==[second]
+    spec['goals'].append({'source_turn_id':'now','user_quote':'换个条件'})
+    assert unregistered_questions(spec)==[]
+
+def test_chinese_equipment_counts_bind_to_the_named_device(tmp_path):
+    store=TaskStore(tmp_path/'task.db')
+    task=store.create(Snapshot(allow_candidate=True).id)
+    quote='秋末我有两台罐头瓶和三个小桶。'
+    task=store.begin_turn(task['task_id'],quote)
+    with pytest.raises(ValidationError,match='STATE_NUMBER_NOT_IN_QUOTE'):
+        store.update(task['task_id'],task['revision'],{'equipment':{'Keg':2,'Preserves Jar':3}},source='user_text_extracted',quote=quote)
+    fields={'equipment':{'Keg':3,'Preserves Jar':2},'season':'Fall'}
+    updated=store.update(task['task_id'],task['revision'],fields,source='user_text_extracted',quote=quote)
+    assert updated['inputs']['equipment']==fields['equipment'] and updated['inputs']['season']=='Fall'
+    assert 'day' not in updated['inputs']
+
+
+@pytest.mark.parametrize('evidence_present,quantity',[(True,3),(False,3),(True,3),(True,2)],
+                         ids=['original','evidence_removed','evidence_restored','quantity_changed'])
+def test_retained_explanation_on_last_round_requires_its_source(tmp_path,monkeypatch,evidence_present,quantity):
+    """Removing an explanatory fact still leaves a genuine, independently priced sale."""
+    import stardew_agent.agent as runtime
+    snapshot=Snapshot(allow_candidate=True)
+    fact=next(r for r in snapshot.domain['facts'] if r['subject']=='entity:Kale' and r['predicate']=='category')
+    quote='甘蓝属于哪类作物？';request=f'算{quantity}个普通甘蓝的直接售价，无职业。'+quote
+    params={**P,'quantity':quantity}
+    section={'goal_id':'kind','text':'甘蓝属于蔬菜。','evidence_refs':[fact['id']]}
+    class Model:
+        def __init__(self):self.calls=0
+        def call(self,messages,**kwargs):
+            self.calls+=1
+            if self.calls==1:return call('set_task_goals',{'goals':[
+                {'id':'sale','kind':'calculation','user_quote':request.split('。')[0],'entity_id':'entity:Kale','rule_ids':['sale_value']},
+                {'id':'kind','kind':'knowledge','user_quote':quote,'entity_id':'entity:Kale','predicates':['category']}]})
+            if self.calls==2:return call('update_task_state',{'fields':params,'evidence_quote':request})
+            if self.calls==3:return call('retrieve_knowledge',{'query':'甘蓝售价和类别','entity_ids':['entity:Kale']})
+            if self.calls==4:
+                bundle=json.loads(messages[-1]['content'])['bundle_id']
+                result=call('get_evidence',{'record_id':fact['id']})
+                result['tool_calls'].extend(call('fetch_dependencies',{'rule_id':'sale_value','bundle_id':bundle,'params':params})['tool_calls'])
+                return result
+            if self.calls==5:
+                bundle=json.loads(messages[-1]['content'])['bundle_id']
+                result=call('save_explanations',{'knowledge_sections':[section]})
+                result['tool_calls'].extend(call('execute_rule',{'rule_id':'sale_value','bundle_id':bundle,'params':params,'goal_id':'sale'})['tool_calls'])
+                return result
+            raise AssertionError('extra call after exhaustion')
+        def structured(self,prompt,**kwargs):
+            assert evidence_present and fact['id'] in [r['id'] for r in kwargs['context']['cited_evidence']]
+            return {'status':'OK','parsed':{'section_verdicts':[{'goal_id':'kind','verdict':'supported','issues':[]}]},'execution_mode':'synthetic_fixture'}
+    if not evidence_present:
+        # Suppress this fact at both the search and direct-read boundaries.
+        visible=runtime.visible_result_records
+        def without_fact(*args,**kwargs):
+            rows,rejected=visible(*args,**kwargs)
+            return [r for r in rows if r['id']!=fact['id']],rejected
+        monkeypatch.setattr(runtime,'visible_result_records',without_fact)
+    class MaskedAgent(Agent):
+        def dispatch(self,name,args,*rest):
+            if not evidence_present and name=='get_evidence' and args['record_id']==fact['id']:
+                return {'status':'NOT_FOUND'}
+            return super().dispatch(name,args,*rest)
+    store=TaskStore(tmp_path/'tasks.db');task=store.create(snapshot.id)
+    answer=MaskedAgent(store,Model(),max_rounds=5,retrieval_method='B').run(task['task_id'],request)
+    assert f'{110*quantity}g' in answer['answer_text']
+    assert answer['goal_coverage']['complete']==evidence_present
+    assert ('甘蓝属于蔬菜。' in answer['answer_text'])==evidence_present
+    assert (fact['id'] in answer['claim_evidence_refs'])==evidence_present
+    assert (f'你问「{quote}」' in answer['answer_text'])!=evidence_present
+    assert answer['budget_finalization']['additional_model_calls']==0
+    assert answer['budget_finalization']['included_section_goal_ids']==(['kind'] if evidence_present else [])

@@ -15,6 +15,9 @@ _NO_GROWTH_BOOST = re.compile(
     r'(?:(?:生长|生長)?加速(?:效果|肥料)?|(?:生长|生長)加成)'
     r'|\b(?:without|no)\s+(?:any\s+)?(?:growth\s+boosts?|acceleration)\b',
     re.IGNORECASE)
+_NO_PROFESSION = re.compile(
+    r'(?:无|没(?:有)?(?:选(?:择)?)?)(?:任何)?(?:职业(?:加成)?|加成职业|加成)'
+    r'|\b(?:no|without)\s+(?:any\s+)?profession(?:\s+bonus(?:es)?)?\b',re.I)
 
 def counted_chinese_integers(text, units):
     """Read explicit, exact Chinese integers below 1,000 with a field-appropriate unit."""
@@ -39,12 +42,14 @@ def counted_chinese_integers(text, units):
         values.add(total+(digits.index(numeral) if numeral else 0))
     return values
 
-def explicit_no_growth_boost(quote, full):
+def explicit_condition(pattern,quote,full):
     """Require the same affirmative statement in the excerpt and the original clause."""
     for clause in re.split(r'[,，。.;；!！\n]', full):
-        if re.search(r'\?|？|不确定|不清楚|是否|有没有|有无|是不是|并非|不是|并不是|不代表|如果|假如|\b(?:if|whether|unsure|not)\b', clause, re.I):
+        if re.search(r'不确定|不清楚|是否|有没有|有无|是不是|并非|不是|不代表|如果|假如|\b(?:if|whether|unsure|not)\b', clause, re.I):
             continue
-        for match in _NO_GROWTH_BOOST.finditer(clause):
+        if pattern is _NO_GROWTH_BOOST and re.search(r'[?？]',clause):continue
+        for match in pattern.finditer(clause):
+            if pattern is _NO_PROFESSION and re.match(r'\s*(吗|么|[?？])',clause[match.end():]):continue
             if match.group().casefold() in quote.casefold():
                 return True
     return False
@@ -55,8 +60,9 @@ def check_extracted_values(fields,quote,full=None):
         if key in INPUT_VALUE_WORDS:
             terms=[str(value)]+INPUT_VALUE_WORDS[key].get(value,[])
             shorthand=False
-            if key=='acceleration' and value=='none' and 'none' not in quote.casefold():
-                if not explicit_no_growth_boost(quote, full or quote):
+            if key in ('acceleration','profession') and value=='none' and 'none' not in quote.casefold():
+                pattern=_NO_GROWTH_BOOST if key=='acceleration' else _NO_PROFESSION
+                if not explicit_condition(pattern,quote,full or quote):
                     raise ValidationError('STATE_VALUE_NOT_IN_QUOTE:'+key)
                 continue
             if key=='season' and value in ('Spring','Summer','Fall','Winter'):
@@ -65,6 +71,10 @@ def check_extracted_values(fields,quote,full=None):
                 # inside a plant name or an unrelated word such as 春卷.
                 dates=re.findall(re.escape(symbol)+r'(?:季)?\s*(?:第\s*)?([1-9]|1\d|2[0-8])\s*(?:日|天|号)(?!\d)',quote)
                 shorthand=any('day' not in fields or int(d)==fields['day'] for d in dates)
+                if not shorthand:
+                    # A season segment can establish the season, never a precise
+                    # planting date. Numeric fields still require separate binding.
+                    shorthand=bool(re.search(r'(?:^|[，,。！？；：\s]|在|于|从|到|年|的)'+re.escape(symbol)+r'(?:初|末)',quote))
             if not shorthand and not any(term.casefold() in quote.casefold() for term in terms):raise ValidationError('STATE_VALUE_NOT_IN_QUOTE:'+key)
         if key=='entity_inputs' and isinstance(value,dict):
             for scoped in value.values():
@@ -206,6 +216,15 @@ class TaskStore:
                         operands=[(k,v) for scoped in value.values() if isinstance(scoped,dict) for k,v in scoped.items()]
                     for field,operand in operands:
                         licensed=set(supplied)
+                        if field=='equipment' and isinstance(operand,dict):
+                            aliases=read(ROOT/'configs/aliases.json')
+                            for name,count in operand.items():
+                                canonical_name=name.removeprefix('entity:').replace(' ','_')
+                                names=[name,canonical_name.replace('_',' '),*aliases.get(canonical_name,[])]
+                                unit=r'(?:个|台|套|只)?\s*(?:'+'|'.join(re.escape(n) for n in names)+')'
+                                if any(n not in supplied|counted_chinese_integers(quote,unit) for n in extracted_numbers(count)):
+                                    raise ValidationError('STATE_NUMBER_NOT_IN_QUOTE')
+                            continue
                         if field in ('quantity','inventory'):
                             licensed.update(counted_chinese_integers(quote,'个|颗|份|株|枚|件|粒|根|袋|瓶|桶'))
                         elif field=='day':

@@ -30,6 +30,130 @@ class ImageStore:
             p=DATA/'uploads'/task_id/(rid.split(':')[1]+'.png');im.crop(xy).save(p)
         return {'region_id':rid,'image_id':image_id,'bbox':box,'path':str(p.relative_to(ROOT)),'sha256':file_hash(p),'task_id':task_id}
 
+class _RegionSearch:
+    """Score every valid translation using masked foreground statistics, in RGB [0, 1]."""
+
+    def __init__(self, path):
+        with Image.open(path) as opened:
+            image = opened.convert('RGB')
+        image.thumbnail((48, 48), Image.Resampling.LANCZOS)
+        rgb = np.asarray(image, dtype=np.float32) / 255
+        self.shape = rgb.shape[:2]
+        self.pixels = rgb
+        # Valid circular correlation equals linear correlation on these
+        # positions. The query transforms are shared by all gallery hypotheses.
+        self.rgb = np.fft.rfft2(rgb, axes=(0, 1))
+        self.energy = np.fft.rfft2(np.square(rgb).sum(axis=2))
+
+    def unexplained_color(self, template):
+        # A seed-sized green fragment may fit one corner of a fruiting plant.
+        # Compare the rest of the selected center to the template's colors as
+        # a second, global check. Normalized RGB tolerates neutral brightness.
+        rgba = np.asarray(template.resize((16, 16), Image.Resampling.NEAREST), dtype=np.float32) / 255
+        colors = rgba[:, :, :3][rgba[:, :, 3] > .8]
+        if not len(colors):
+            return 0.
+        def chroma(rgb):
+            return rgb / (rgb.sum(axis=-1, keepdims=True) + .06)
+        colors = np.unique(chroma(colors), axis=0)
+        h, w = self.shape
+        center = self.pixels[h//6 : h-h//6, w//6 : w-w//6]
+        sample = chroma(center[::3, ::3].reshape(-1, 3))
+        nearest = np.sqrt(np.square(sample[:, None] - colors).sum(axis=2)).min(axis=1)
+        return float(np.quantile(nearest, .72))
+
+    def supports_sparse_stage(self, template, scales):
+        """A few seed pixels alone can match bark. Check the gaps between them too."""
+        alpha=np.asarray(template.getchannel('A')) > 204
+        if alpha.mean() >= .35:
+            return True
+        h,w=self.shape
+        for scale in scales:
+            fit=min(w/template.width,h/template.height)*scale
+            tw,th=round(template.width*fit),round(template.height*fit)
+            if min(tw,th)<4 or tw>w or th>h:continue
+            raw=np.asarray(template.resize((tw,th),Image.Resampling.NEAREST))
+            inside=raw[:,:,3]>204
+            if inside.sum()<5 or (~inside).sum()<5:continue
+            expected=raw[:,:,:3].astype(np.float32)/255
+            # Compare the full outline in each plausible position. Nearby
+            # background should not fit the same foreground palette as well.
+            palette=np.unique(expected[inside],axis=0)
+            for y in range(h-th+1):
+                for x in range(w-tw+1):
+                    patch=self.pixels[y:y+th,x:x+tw]
+                    error=np.abs(patch[inside]-expected[inside]).mean()
+                    if error>.055:continue
+                    gap=patch[~inside][::3]
+                    separation=np.abs(gap[:,None]-palette).mean(axis=2).min(axis=1)
+                    if np.median(separation)>error+.035:return True
+        return False
+
+    def distance(self, template, scales, kind):
+        h, w = self.shape
+        best = float('inf')
+        visited = set()
+        for scale in scales:
+            fit = min(w / template.width, h / template.height) * scale
+            tw, th = max(3, round(template.width * fit)), max(3, round(template.height * fit))
+            if tw > w or th > h or (tw, th) in visited:
+                continue
+            visited.add((tw, th))
+            resized = template.resize((tw, th), Image.Resampling.BILINEAR)
+            rgba = np.asarray(resized, dtype=np.float32) / 255
+            mask = (rgba[:, :, 3] > .80).astype(np.float32)
+            best = min(best, self._score(rgba, mask))
+            # Inventory quality badges and stack counts overlay the two lower
+            # corners; the central body must still furnish enough evidence.
+            if kind == 'item':
+                keep = mask.copy()
+                keep[int(.63*th):, :int(.38*tw)] = 0
+                keep[int(.68*th):, int(.68*tw):] = 0
+                if keep.sum() >= .65*mask.sum():
+                    best = min(best, self._score(rgba, keep) + .012)
+        return 0.0 if best < .0005 else best
+
+    def _score(self, rgba, mask):
+        th, tw = mask.shape
+        h, w = self.shape
+        count = mask.sum()
+        if count < 5:
+            return float('inf')
+        rgb = rgba[:, :, :3]
+        template_mean = (rgb * mask[:, :, None]).sum(axis=(0, 1)) / count
+        centered = (rgb - template_mean) * mask[:, :, None]
+        variance = np.square(centered).sum() / count
+        valid = np.s_[:h-th+1, :w-tw+1]
+        kernel = np.fft.rfft2(mask, s=self.shape, axes=(0, 1)).conj() / count
+        mean = np.fft.irfft2(self.rgb * kernel[:, :, None], s=self.shape, axes=(0, 1))[valid]
+        energy = np.fft.irfft2(self.energy * kernel, s=self.shape, axes=(0, 1))[valid]
+        local_variance = np.maximum(0, energy - np.square(mean).sum(axis=2))
+        color_delta = mean - template_mean
+        if variance < .001:
+            # A flat patch has no shape to support illumination correction.
+            mse = (local_variance + np.square(color_delta).sum(axis=2)) / 3
+            score = np.sqrt(np.maximum(0, mse))
+        else:
+            kernel_rgb = np.fft.rfft2(centered, s=self.shape, axes=(0, 1)).conj() / count
+            covariance = np.fft.irfft2((self.rgb * kernel_rgb).sum(axis=2),
+                                       s=self.shape, axes=(0, 1))[valid]
+            gain = np.clip(covariance / variance, .55, 1.45)
+            residual = np.maximum(0, local_variance + gain * gain * variance - 2 * gain * covariance)
+            # Correct common lighting changes but retain chroma differences
+            # and penalize incorrect structure even on a low-contrast photo.
+            offset = mean - gain[:, :, None] * template_mean
+            brightness = np.clip(offset.mean(axis=2, keepdims=True), -.22, .22)
+            color_error = np.square(offset - brightness).mean(axis=2)
+            correlation = np.clip(covariance / np.sqrt(np.maximum(local_variance * variance, 1e-8)), -1, 1)
+            score = np.sqrt(residual / 3 + color_error) + .10*(1-correlation)
+            # Keep a direct color match as independent support when a native
+            # sprite has almost flat shading and its correlation is unstable.
+            raw = np.sqrt(np.maximum(0, local_variance + variance - 2*covariance
+                                     + np.square(color_delta).sum(axis=2)) / 3)
+            score = np.minimum(score, 1.15*raw)
+        return float(np.min(score))
+
+
 class VisualMatcher:
     def __init__(self,snapshot,config=None):
         self.s=snapshot;self.config=dict(config or DEFAULT_CONFIG);self.gallery={}
@@ -60,18 +184,29 @@ class VisualMatcher:
                 if previous is None or entry['review_status']=='approved_human':row['targets'][target['id']]=entry
     def match(self,path,kind='item',*,diagnostics=False):
         if kind not in ('item','stage'):raise ValidationError('UNKNOWN_VISION_KIND')
-        t=time.perf_counter();im=Image.open(path).convert('RGB');im.thumbnail((72,72));arr=np.asarray(im,dtype=np.float32);h,w=arr.shape[:2];rank=[]
+        t=time.perf_counter()
+        search = _RegionSearch(path)
+        # Intermediate scales bridge the gaps left by integer display zoom,
+        # UI scaling and a player's hand-selected region.
+        scales = sorted(set(self.config['scales']) | {
+            (left+right)/2 for left,right in zip(self.config['scales'],self.config['scales'][1:])
+        })
+        rank=[]
         for template_key,row in self.gallery.items():
             targets=[x for x in row['targets'].values() if (x['entity']['type']=='CropStage')==(kind=='stage')]
             if not targets:continue
-            template=row['template'];best=float('inf')
-            for scale in self.config['scales']:
-                factor=min(w/template.width,h/template.height)*scale;tw=max(3,round(template.width*factor));th=max(3,round(template.height*factor))
-                if tw>w or th>h:continue
-                target=np.asarray(template.resize((tw,th),Image.Resampling.NEAREST),dtype=np.float32);mask=target[:,:,3]>128
-                if mask.sum()<5:continue
-                for y in range(0,h-th+1,2):
-                    for x in range(0,w-tw+1,2):best=min(best,float(np.abs(arr[y:y+th,x:x+tw][mask]-target[:,:,:3][mask]).mean()/255))
+            template = row['template']
+            best = search.distance(template, scales, kind)
+            if kind == 'stage':
+                # Neighboring plants often conceal the top of the sprite. A
+                # clipped hypothesis uses the remaining pixels at near-full
+                # region scale and pays a penalty for its missing evidence.
+                width, height = template.size
+                for box in ((0, height//5, width, height),
+                            (width//9, height//8, width-width//9, height-height//9)):
+                    partial = template.crop(box)
+                    best = min(best, search.distance(partial, (.82, .91, 1.), kind) + .018)
+                best += .30 * search.unexplained_color(template)
             if not np.isfinite(best):
                 continue
             for target in targets:rank.append({'entity_id':target['entity']['id'],'name':target['entity']['name'],'distance':round(best,6),'template_key':template_key,
@@ -88,8 +223,18 @@ class VisualMatcher:
             # it to the next distinct visual hypothesis, then retain all ties.
             other=next((r for r in ordered if r['template_key']!=first['template_key']),None)
             gap=other['distance']-first['distance'] if other else 0
-            if first['distance']<=self.config['accepted_error_max'] and (gap>=self.config['minimum_gap'] or first['distance']==0):
-                candidates=[r for r in ordered if r['template_key']==first['template_key'] or r['distance']==first['distance']]
+            error_limit = self.config['accepted_error_max']
+            gap_limit = self.config['minimum_gap']
+            # A noisy inventory icon can still be distinctive when every
+            # competing template is considerably worse. State hypotheses
+            # share foliage across crops and use the conservative gate.
+            if kind == 'item' and gap >= 2 * gap_limit:
+                error_limit *= 1.4
+            if first['distance'] <= error_limit and (gap >= gap_limit or first['distance'] == 0):
+                tied=[r for r in ordered if r['template_key']==first['template_key'] or r['distance']==first['distance']]
+                if kind!='stage' or all(search.supports_sparse_stage(self.gallery[key]['template'],scales)
+                                        for key in {r['template_key'] for r in tied}):
+                    candidates=tied
         for r in ordered:
             del r['template_key']
         threshold_pass=bool(kind=='item' and len(candidates)==1 and not candidates[0]['shared_pixels'])
@@ -97,5 +242,5 @@ class VisualMatcher:
                 **({'diagnostic_neighbors':ordered[:3]} if diagnostics else {}),
                 'threshold_pass':threshold_pass,'automatic_identity_confirmation':False,'calibration_status':'PENDING_INDEPENDENT_REVIEW',
                 'gallery_pixels':len(self.gallery),'gap':round(gap,6),
-                'snapshot_id':self.s.id,'method':'region_aware_masked_template/v3.4','score_is_probability':False,
-                'quantity':'not_inferred','quality':'not_inferred','elapsed_seconds':time.perf_counter()-t,'limitations':['Thresholds are inherited diagnostics, not probabilities or formal calibration.','Identity requires user confirmation; shared pixels do not determine a unique entity.']}
+                'snapshot_id':self.s.id,'method':'masked_spatial_correlation/v3.6','score_is_probability':False,
+                'quantity':'not_inferred','quality':'not_inferred','elapsed_seconds':time.perf_counter()-t,'limitations':['Thresholds are experimental and require independent review.','Identity requires user confirmation; shared pixels do not determine a unique entity.']}

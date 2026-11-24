@@ -3,6 +3,19 @@ from PIL import Image
 from stardew_agent.core import file_hash
 from stardew_agent.online_vision import VisualMatcher
 
+def test_sparse_stage_requires_distinct_background(tmp_path):
+    from stardew_agent.online_vision import _RegionSearch
+    template=Image.new('RGBA',(10,10))
+    seed=(140,80,35)
+    for x,y in ((2,2),(2,3),(5,4),(5,5),(7,6),(7,7)):
+        template.putpixel((x,y),(*seed,255))
+    for name,background,expected in [('soil',(40,45,25),True),('uniform',seed,False)]:
+        patch=Image.new('RGB',template.size,background)
+        patch.paste(template,mask=template.getchannel('A'))
+        path=tmp_path/(name+'.png')
+        patch.save(path)
+        assert _RegionSearch(path).supports_sparse_stage(template,[1.0])==expected
+
 def test_neighbouring_recipe_links_do_not_change_icon_identity(tmp_path,monkeypatch):
     from stardew_agent import online_vision
     from stardew_agent.alignment_labels import eligible_alignment
@@ -90,3 +103,34 @@ def test_weak_margin_is_not_a_visible_identity(tmp_path):
     assert result['diagnostic_neighbors'][0]['distance'] < matcher.config['accepted_error_max']
     assert result['gap'] < matcher.config['minimum_gap']
     assert result['status']=='UNKNOWN' and result['candidates']==[]
+
+
+def test_noisy_slot_uses_visible_shape_and_keeps_confirmation(tmp_path):
+    """Screen lighting and a slot badge need not hide the underlying icon."""
+    from PIL import ImageDraw, ImageEnhance
+    matcher = VisualMatcher(SimpleNamespace(id='fixture', domain={'alignments': []}))
+    query_template = None
+    for name, shape in [('pear', 'ellipse'), ('box', 'rectangle')]:
+        sprite = Image.new('RGBA', (20, 20))
+        draw = ImageDraw.Draw(sprite)
+        getattr(draw, shape)((2, 3, 17, 18), fill='#8db541', outline='#314e28', width=2)
+        draw.rectangle((8, 0, 11, 5), fill='#805038')
+        draw.rectangle((5, 7, 8, 10), fill='#b8dc68')
+        sprite = sprite.crop(sprite.getchannel('A').getbbox())
+        eid = 'entity:' + name
+        matcher.gallery[name] = {'template':sprite, 'targets':{eid:{
+            'entity':{'type':'Item','name':name,'id':eid},'alignment_id':'a','asset_id':'i',
+            'region_id':'r','confirmation_level':'candidate','review_status':'pending'}}}
+        if name == 'pear':
+            query_template = sprite
+    photo = Image.new('RGB', (51, 57), '#d5a465')
+    icon = query_template.resize((35, 42), Image.Resampling.NEAREST)
+    photo.paste(icon, (8, 7), icon)
+    ImageDraw.Draw(photo).polygon([(7,47),(14,36),(21,46),(14,50)], fill='#c7cce4')
+    photo = ImageEnhance.Brightness(photo).enhance(.78)
+    path = tmp_path / 'upload.png'
+    photo.save(path)
+    result = matcher.match(path)
+    assert [r['name'] for r in result['candidates']] == ['pear']
+    assert result['status'] == 'NEEDS_CONFIRMATION' and not result['automatic_identity_confirmation']
+    assert result['quantity'] == result['quality'] == 'not_inferred'

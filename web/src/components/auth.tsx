@@ -1,3 +1,4 @@
+import './auth.css';
 import { setAccountScope } from '@/lib/account';
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -29,7 +30,13 @@ export function LoginPage() {
   return (
     <main className="login-page">
       <section className="login-landscape" aria-label="星露谷春季场景">
-        <img src="/images/stardew-valley-spring.png" alt="星露谷春季的乡间小路、树木与木屋" />
+        <img
+          src="/images/stardew-valley-spring.png"
+          alt="星露谷春季的乡间小路、树木与木屋"
+          width="1920"
+          height="1080"
+          fetchPriority="high"
+        />
       </section>
       <section className="login-panel">
         <div className="login-form-wrap">
@@ -68,6 +75,7 @@ export function LoginPage() {
               <input
                 name="username"
                 autoComplete="username"
+                spellCheck={false}
                 required
                 minLength={3}
                 maxLength={32}

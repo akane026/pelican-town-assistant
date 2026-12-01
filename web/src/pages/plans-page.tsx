@@ -1,3 +1,4 @@
+import './plans-page.css';
 import { PixelCalendar } from '@/components/pixel-icons';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';

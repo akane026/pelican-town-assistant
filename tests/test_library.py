@@ -1,4 +1,5 @@
 import base64
+import socket
 import threading
 
 import httpx
@@ -6,6 +7,7 @@ import pytest
 
 import stardew_agent.library as library
 import stardew_agent.server as server
+from stardew_agent.auth import AuthStore
 from stardew_agent.core import ValidationError
 from stardew_agent.state import TaskStore
 
@@ -65,10 +67,10 @@ def test_url_scheme_and_authority(url):
 
 @pytest.mark.parametrize('ip', ['127.0.0.1', '10.1.2.3', '169.254.169.254', '::1', '192.168.0.1'])
 def test_private_dns_cannot_be_fetched(monkeypatch, ip):
-    monkeypatch.setattr(library.socket, 'getaddrinfo', lambda *a, **k: [(None, None, None, None, (ip, 443))])
+    monkeypatch.setattr(socket, 'getaddrinfo', lambda *a, **k: [(None, None, None, None, (ip, 443))])
     def forbidden(*args, **kwargs):
         pytest.fail('Must reject before connecting')
-    monkeypatch.setattr(library.socket, 'create_connection', forbidden)
+    monkeypatch.setattr(socket, 'create_connection', forbidden)
     with pytest.raises(ValidationError, match='PRIVATE_URL'):
         library.fetch_webpage('https://example.org')
 
@@ -86,6 +88,7 @@ def test_web_import_saves_a_frozen_copy(tmp_path, monkeypatch):
 def test_http_library_works_without_snapshot_and_requires_csrf(tmp_path, monkeypatch):
     monkeypatch.setattr(server, 'TaskStore', lambda: TaskStore(tmp_path / 'tasks.sqlite3'))
     monkeypatch.setattr(server, 'LibraryStore', lambda: library.LibraryStore(tmp_path / 'library.sqlite3'))
+    monkeypatch.setattr(server, 'AuthStore', lambda: AuthStore(tmp_path / 'auth.sqlite3'))
     def no_snapshot(self):
         raise ValidationError('NO_RELEASED_SNAPSHOT')
     monkeypatch.setattr(server.Workbench, 'snapshot', no_snapshot)
@@ -95,12 +98,26 @@ def test_http_library_works_without_snapshot_and_requires_csrf(tmp_path, monkeyp
     url = f'http://127.0.0.1:{instance.server_port}'
     try:
         with httpx.Client(base_url=url, trust_env=False) as client:
-            boot = client.get('/api/bootstrap').json()
-            headers = {'Origin': url, 'X-CSRF-Token': boot['csrf']}
+            headers = {'Origin': url, 'X-CSRF-Token': client.get('/api/auth').json()['csrf']}
+            assert client.post('/api/auth/register', headers=headers, json={
+                'username': 'tester', 'password': 'synthetic-password',
+            }).status_code == 200
+            assert client.get('/api/bootstrap').json()['snapshot'] is None
             assert client.post('/api/library/create', json=upload()).status_code == 403
             row = client.post('/api/library/create', headers=headers, json=upload()).json()
             assert client.get('/api/library').json()['total'] == 1
-            assert client.get('/api/library/source', params={'id': row['id']}).json()['content'] == '土豆种植笔记'
+            detail_url = f"/api/library/source?id={row['id']}"
+            detail = client.get(detail_url).json()
+            assert detail['content'] == '土豆种植笔记'
+            assert detail['can_edit'] is True
+            with httpx.Client(base_url=url, trust_env=False) as viewer:
+                assert viewer.post('/api/auth/register', headers=headers, json={
+                    'username': 'viewer', 'password': 'synthetic-password',
+                }).status_code == 200
+                assert viewer.get(detail_url).json()['can_edit'] is False
+                assert viewer.post('/api/library/delete', headers=headers, json={
+                    'id': row['id'], 'revision': 1,
+                }).status_code == 403
             assert client.post('/api/library/delete', headers=headers, json={'id': row['id'], 'revision': 1}).status_code == 200
             assert client.get('/api/library').json()['total'] == 0
     finally:

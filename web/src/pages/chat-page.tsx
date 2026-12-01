@@ -1,3 +1,4 @@
+import './chat-page.css';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
@@ -14,14 +15,14 @@ import {
   Sprout as SproutIcon,
 } from 'lucide-react';
 import { api, queryString } from '@/lib/api';
-import { requireApiKey } from '@/lib/credentials';
+import { useHasApiKey } from '@/lib/credentials';
 import type { ExecutionMode, Task } from '@/lib/types';
 import { useBootstrap, useTask, useRefreshTask } from '@/hooks/use-workbench';
 import { ErrorState, Loading, useAction } from '@/components/feedback';
 import { Sprout } from '@/components/pixel-art';
 import { Button } from '@/components/ui/button';
 import { RecordDrawer, JsonDetails } from '@/components/record-detail';
-import { TaskConditions } from '@/components/settings';
+import { TaskConditions } from '@/components/task-conditions';
 import { ImageInspector } from '@/components/image-inspector';
 import { statusLabels } from '@/lib/format';
 import { savePlan } from '@/lib/plans';
@@ -33,20 +34,32 @@ const prompts = [
   { label: '献祭准备', icon: Star, text: '帮我看看春季作物收集包还需要准备哪些东西。' },
 ];
 
-export default function ChatPage({ mode }: { mode: ExecutionMode }) {
+type ChatPageProps = {
+  mode: ExecutionMode;
+  canReview?: boolean;
+  onModelSettings?: () => void;
+};
+
+export default function ChatPage(props: ChatPageProps) {
   const { taskId } = useParams();
   // Reset drafts and selected image candidates when navigating between conversations.
-  return <Conversation key={taskId || 'new'} taskId={taskId} mode={mode} />;
+  return <Conversation key={taskId || 'new'} taskId={taskId} {...props} />;
 }
 
-function Conversation({ taskId, mode }: { taskId?: string; mode: ExecutionMode }) {
+function Conversation({
+  taskId,
+  mode,
+  canReview,
+  onModelSettings,
+}: ChatPageProps & { taskId?: string }) {
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const [draft, setDraft] = useState(params.get('q') || '');
   const [recordId, setRecordId] = useState<string | null>(null);
   const [showConditions, setShowConditions] = useState(false);
   const [showTrace, setShowTrace] = useState(false);
-  const { data: boot } = useBootstrap();
+  const boot = useBootstrap();
+  const configured = useHasApiKey();
   const detail = useTask(taskId);
   const refresh = useRefreshTask();
   const { run, pending, notify } = useAction();
@@ -57,6 +70,11 @@ function Conversation({ taskId, mode }: { taskId?: string; mode: ExecutionMode }
   const messages = detail.data?.messages || [];
   const running = Boolean(detail.data?.running);
   const welcome = !taskId;
+  const knowledgeReady = Boolean(
+    task || (mode === 'released' ? boot.data?.released : boot.data?.snapshot),
+  );
+  const missingKnowledge = !knowledgeReady && Boolean(boot.data);
+  const canSend = knowledgeReady && configured;
   const capabilities = useQuery({
     queryKey: ['capabilities', taskId, task?.revision],
     enabled: Boolean(taskId && showTrace),
@@ -69,15 +87,14 @@ function Conversation({ taskId, mode }: { taskId?: string; mode: ExecutionMode }
 
   async function ensureTask(): Promise<Task> {
     if (task) return task;
-    if (!boot?.snapshot) throw new Error('还没有导入知识库，请先到「审核与发布」查看准备步骤。');
+    if (!knowledgeReady) throw new Error('当前知识版本尚未就绪');
     return api<Task>('/task', { mode });
   }
 
   function send(event: FormEvent) {
     event.preventDefault();
-    if (!draft.trim() || pending || running) return;
+    if (!draft.trim() || pending || running || !canSend) return;
     void run(async () => {
-      requireApiKey();
       const current = await ensureTask();
       await api('/chat', { task_id: current.task_id, message: draft.trim() });
       setDraft('');
@@ -237,6 +254,14 @@ function Conversation({ taskId, mode }: { taskId?: string; mode: ExecutionMode }
               </summary>
               <JsonDetails title="本轮目标覆盖情况" value={task.goal_coverage || {}} />
               <JsonDetails title="已执行工具与证据记录" value={detail.data?.events || []} />
+              <JsonDetails
+                title="当前任务版本"
+                value={{
+                  snapshot: task.snapshot_id,
+                  revision: task.revision,
+                  mode: task.execution_mode,
+                }}
+              />
               {capabilities.error && <ErrorState error={capabilities.error} />}
               {capabilities.data ? (
                 <JsonDetails title="当前能力与缺失条件" value={capabilities.data} />
@@ -247,6 +272,38 @@ function Conversation({ taskId, mode }: { taskId?: string; mode: ExecutionMode }
         </div>
       )}
       <div className="composer-area">
+        {welcome && boot.error && (
+          <ErrorState error={boot.error} retry={() => void boot.refetch()} />
+        )}
+        {(!configured || missingKnowledge || (!knowledgeReady && boot.isLoading)) && (
+          <div className="composer-status" role="status">
+            {!configured && (
+              <div>
+                <span>尚未配置 API 密钥</span>
+                {onModelSettings && (
+                  <button type="button" className="text-link" onClick={onModelSettings}>
+                    打开模型设置
+                  </button>
+                )}
+              </div>
+            )}
+            {missingKnowledge && (
+              <div>
+                <span>{mode === 'released' ? '暂无已审核知识' : '知识库尚未就绪'}</span>
+                {canReview ? (
+                  <Link className="text-link" to="/knowledge">
+                    准备知识库
+                  </Link>
+                ) : (
+                  <Link className="text-link" to="/graph?example=1">
+                    查看图谱示例
+                  </Link>
+                )}
+              </div>
+            )}
+            {!knowledgeReady && boot.isLoading && <div>正在检查知识版本…</div>}
+          </div>
+        )}
         <form className="composer" onSubmit={send}>
           <label className="sr-only" htmlFor="farm-question">
             你的农场问题
@@ -275,7 +332,7 @@ function Conversation({ taskId, mode }: { taskId?: string; mode: ExecutionMode }
             <Button
               type="button"
               className="town-button secondary upload-button"
-              disabled={pending || running}
+              disabled={pending || running || !knowledgeReady}
               onClick={() => upload.current?.click()}
             >
               <ImagePlus size={19} />
@@ -314,7 +371,7 @@ function Conversation({ taskId, mode }: { taskId?: string; mode: ExecutionMode }
               <Button
                 className="town-button send-button"
                 type="submit"
-                disabled={pending || !draft.trim()}
+                disabled={pending || !draft.trim() || !canSend}
               >
                 {pending ? '正在发送…' : '发送'}
                 <Send size={17} />

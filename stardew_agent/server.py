@@ -9,7 +9,7 @@ from .knowledge import Snapshot,review_export,publish
 from .state import TaskStore
 from .agent import Agent
 from .model import ModelClient
-from .providers import ChatECNU
+from .providers import CHATECNU_BASE_URL, OPENAI_BASE_URL, ChatCompletions, custom_api_base
 from .library import LibraryStore
 from .auth import AuthStore
 from .online_vision import ImageStore,VisualMatcher
@@ -19,17 +19,43 @@ from .rules import RULES,rule_audit,record_rule_review,rule_fingerprint,dependen
 FRONTEND_DIST = ROOT / 'web' / 'dist'
 
 
-def browser_model_client(api_key):
+def browser_model_client(api_key, connection=None):
     """Isolate each turn's browser credential; never fall back to the disk key."""
     if not api_key:
         raise ValidationError('API_KEY_REQUIRED')
     if not isinstance(api_key, str) or len(api_key) > 512 or any(not 33 <= ord(c) <= 126 for c in api_key):
         raise ValidationError('INVALID_API_KEY')
     config = {**dotenv_values(ROOT / '.env.example'), **dotenv_values(ROOT / '.env')}
+    config['CHATECNU_BASE_URL'] = CHATECNU_BASE_URL
+    if connection is not None:
+        if not isinstance(connection, dict):
+            raise ValidationError('INVALID_MODEL_CONNECTION')
+        provider = connection.get('provider')
+        if provider == 'chatecnu':
+            config['CHATECNU_BASE_URL'] = CHATECNU_BASE_URL
+        elif provider == 'openai':
+            config['CHATECNU_BASE_URL'] = OPENAI_BASE_URL
+        elif provider == 'custom':
+            config['CHATECNU_BASE_URL'] = custom_api_base(connection.get('baseUrl'))
+        else:
+            raise ValidationError('INVALID_MODEL_CONNECTION')
+
+        model = connection.get('model', '')
+        vision_model = connection.get('visionModel', '')
+        for value in (model, vision_model):
+            if (not isinstance(value, str) or len(value) > 200
+                    or any(not 33 <= ord(ch) <= 126 for ch in value)):
+                raise ValidationError('INVALID_MODEL_NAME')
+        if provider != 'chatecnu' and not model:
+            raise ValidationError('MODEL_NAME_REQUIRED')
+        if model:
+            config['CHATECNU_MODEL'] = model
+        if vision_model or model:
+            config['CHATECNU_VISION_MODEL'] = vision_model or model
     config['CHATECNU_API_KEY'] = api_key
     legacy_ledger = ROOT / 'verification/logs/api_budget.json'
     initial = read(legacy_ledger).get('calls', 0) if legacy_ledger.exists() else 0
-    return ModelClient(provider=ChatECNU(config=config, initial_calls=initial))
+    return ModelClient(provider=ChatCompletions(config=config, initial_calls=initial))
 
 
 def frontend_file(request_path):
@@ -57,9 +83,9 @@ class Workbench:
         p=DATA/'reviews'/(s.id+'.json')
         return read(p) if p.exists() else {'snapshot_id':s.id,'decisions':[]}
     def task_snapshot(self,t):return Snapshot(t['snapshot_id'],allow_candidate=t['execution_mode']!='released')
-    def chat(self,task_id,message,*,api_key=None):
+    def chat(self,task_id,message,*,api_key=None,model_connection=None):
         if not isinstance(message,str) or not message.strip() or len(message)>12000:raise ValidationError('MESSAGE_LIMIT')
-        client = browser_model_client(api_key)
+        client = browser_model_client(api_key, model_connection)
         self.tasks.get(task_id)
         with self.lock:
             if task_id in self.jobs and self.jobs[task_id].is_alive():raise ValidationError('TASK_BUSY')
@@ -147,7 +173,9 @@ class Workbench:
             mode=d.get('mode','candidate_diagnostic')
             if mode not in ('candidate_diagnostic','released'):raise ValidationError('INVALID_MODE')
             s=Snapshot(allow_candidate=mode!='released');return self.tasks.create(s.id,mode)
-        if path=='/api/chat':return self.chat(d['task_id'],d['message'],api_key=api_key)
+        if path=='/api/chat':
+            return self.chat(d['task_id'], d['message'], api_key=api_key,
+                             model_connection=d.get('model_connection'))
         if path=='/api/cancel':
             t=self.tasks.get(d['task_id']);return self.tasks.cancel(t['task_id'],d.get('revision',t['revision']))
         if path=='/api/state':return self.tasks.update(d['task_id'],d['revision'],d['fields'],source='user_ui',quote=d.get('quote','explicit workbench input'))
@@ -230,6 +258,8 @@ def make_server(host='127.0.0.1',port=8765):
                     f=app.image(q);return self.reply(200,f.read_bytes(),mimetypes.guess_type(f.name)[0] or 'image/png')
                 if p.path.startswith('/api/'):
                     r=app.get(p.path,q)
+                    if p.path == '/api/library/source':
+                        r['can_edit'] = auth.allowed('source', r['id'], user)
                     if p.path=='/api/bootstrap':
                         r['tasks']=[t for t in r['tasks'] if auth.allowed('task',t['task_id'],user)]
                         if user['role']!='admin':r['rules']=[]

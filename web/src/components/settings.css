@@ -1,0 +1,81 @@
+.town-dialog.settings-dialog {
+  width: min(620px, calc(100vw - 32px));
+  max-width: 620px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.settings-dialog > * {
+  flex-shrink: 0;
+}
+.settings-dialog p {
+  font-size: 0.875rem;
+  line-height: 1.65;
+}
+.settings-dialog [data-slot='dialog-header'] {
+  text-align: left;
+}
+.settings-section {
+  display: grid;
+  gap: 12px;
+}
+.settings-tabs {
+  width: fit-content;
+  height: auto;
+  position: sticky;
+  top: 0;
+  z-index: 1;
+}
+.settings-tabs button {
+  min-height: 40px;
+}
+.settings-tabs button[data-state='active'] {
+  background: var(--leaf);
+  color: #fffbee;
+}
+.settings-dialog [data-slot='tabs-content'][data-state='inactive'] {
+  display: none;
+}
+.settings-dialog [data-slot='tabs-content'] {
+  padding-top: 12px;
+}
+.settings-dialog .connection-settings > h3 {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.connection-settings,
+.connection-settings form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+@media (max-width: 560px) {
+  .credential-visibility {
+    width: 44px;
+    height: 44px;
+  }
+}
+
+.credential-input {
+  position: relative;
+}
+.credential-input input {
+  width: 100%;
+  padding-right: 48px;
+}
+.credential-visibility {
+  position: absolute;
+  right: 7px;
+  top: 50%;
+  transform: translateY(-50%);
+}
+.settings-dialog .connection-settings {
+  gap: 16px;
+}
+.settings-dialog .connection-settings label {
+  font-size: 14px;
+}

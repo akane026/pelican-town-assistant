@@ -45,13 +45,15 @@ function renderChat() {
   );
 }
 describe('chat without a knowledge snapshot', () => {
-  it('asks for a key before creating any task and keeps the draft', async () => {
+  it('shows both prerequisites before creating any task and keeps the draft', async () => {
     setApiKey('');
     renderChat();
     const input = screen.getByRole('textbox', { name: '你的农场问题' });
     fireEvent.change(input, { target: { value: '土豆多少钱？' } });
     fireEvent.click(screen.getByRole('button', { name: /^发送$/ }));
-    expect(await screen.findByRole('status')).toHaveTextContent('连接与隐私');
+    expect(await screen.findByText('尚未配置 API 密钥')).toBeInTheDocument();
+    expect(await screen.findByText('知识库尚未就绪')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^发送$/ })).toBeDisabled();
     expect(input).toHaveValue('土豆多少钱？');
     expect(vi.mocked(fetch).mock.calls.every(([, options]) => options?.method !== 'POST')).toBe(
       true,
@@ -62,7 +64,11 @@ describe('chat without a knowledge snapshot', () => {
     const input = screen.getByRole('textbox', { name: '你的农场问题' });
     fireEvent.change(input, { target: { value: '土豆多少钱？' } });
     fireEvent.click(screen.getByRole('button', { name: /^发送$/ }));
-    expect(await screen.findByRole('status')).toHaveTextContent('还没有导入知识库');
+    expect(await screen.findByRole('link', { name: '查看图谱示例' })).toHaveAttribute(
+      'href',
+      '/graph?example=1',
+    );
+    expect(screen.getByRole('button', { name: /^发送$/ })).toBeDisabled();
     expect(input).toHaveValue('土豆多少钱？');
     expect(vi.mocked(fetch).mock.calls.every(([, options]) => options?.method !== 'POST')).toBe(
       true,
@@ -74,9 +80,9 @@ describe('chat without a knowledge snapshot', () => {
     fireEvent.change(input, { target: { value: '土豆' } });
     fireEvent.keyDown(input, { key: 'Enter', isComposing: true });
     await waitFor(() => expect(fetch).toHaveBeenCalled());
-    expect(
-      screen.queryByText('还没有导入知识库，请先到「审核与发布」查看准备步骤。'),
-    ).not.toBeInTheDocument();
+    expect(vi.mocked(fetch).mock.calls.every(([, options]) => options?.method !== 'POST')).toBe(
+      true,
+    );
     expect(input).toHaveValue('土豆');
   });
 });

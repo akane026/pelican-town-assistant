@@ -4,20 +4,16 @@ from __future__ import annotations
 import base64
 import binascii
 import http.client
-import ipaddress
 import json
-import socket
 import sqlite3
-import ssl
 import uuid
 from contextlib import closing
 from pathlib import Path
 from urllib.parse import urljoin, urlsplit
 
 from bs4 import BeautifulSoup
-import certifi
-
 from .core import DATA, ValidationError, database, digest, now
+from .public_https import NonPublicAddress, public_https_connection
 
 MAX_BYTES = 2 * 1024 * 1024
 EXTENSIONS = {'.txt', '.md', '.markdown', '.html', '.htm', '.json', '.csv'}
@@ -42,20 +38,7 @@ def fetch_webpage(url):
         parsed = validate_url(url)
         host = parsed.hostname.encode('idna').decode('ascii')
         try:
-            addresses = socket.getaddrinfo(host, 443, type=socket.SOCK_STREAM)
-            ips = [row[4][0] for row in addresses]
-            if not ips or any(not ipaddress.ip_address(ip).is_global for ip in ips):
-                raise ValidationError('LIBRARY_PRIVATE_URL')
-            # Connect to the validated address, while TLS still verifies the original host.
-            with closing(http.client.HTTPSConnection(host, timeout=15)) as connection:
-                raw = socket.create_connection((ips[0], 443), timeout=15)
-                try:
-                    context = ssl.create_default_context()
-                    context.load_verify_locations(cafile=certifi.where())
-                    connection.sock = context.wrap_socket(raw, server_hostname=host)
-                except Exception:
-                    raw.close()
-                    raise
+            with public_https_connection(host, timeout=15) as connection:
                 connection.request('GET', (parsed.path or '/') + ('?' + parsed.query if parsed.query else ''),
                                    headers={'User-Agent': 'PelicanTownLibrary/1.0', 'Accept': 'text/html,text/plain',
                                             'Accept-Encoding': 'identity'})
@@ -79,6 +62,8 @@ def fetch_webpage(url):
                 encoding = response.headers.get_content_charset() or 'utf-8'
                 content = payload.decode(encoding)
                 return {'url': url, 'content': content, 'filename': 'webpage.html' if mime != 'text/plain' else 'webpage.txt'}
+        except NonPublicAddress:
+            raise ValidationError('LIBRARY_PRIVATE_URL') from None
         except (OSError, UnicodeError, LookupError, http.client.HTTPException):
             raise ValidationError('LIBRARY_FETCH_FAILED') from None
     raise ValidationError('LIBRARY_REDIRECT_LIMIT')

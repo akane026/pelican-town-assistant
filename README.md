@@ -111,15 +111,23 @@ if [ ! -f .env ]; then cp .env.example .env; fi
 | 配置项 | 用途 |
 | --- | --- |
 | `CHATECNU_BASE_URL` | ChatECNU 接口地址 |
-| `CHATECNU_MODEL` | 文本与 Agent 使用的模型名称 |
-| `CHATECNU_VISION_MODEL` | 视觉模型名称 |
+| `CHATECNU_MODEL` | ChatECNU 默认文本模型 |
+| `CHATECNU_VISION_MODEL` | ChatECNU 默认视觉模型 |
 | `CHATECNU_MAX_CALLS` | 模型累计调用上限；模板为 `0`，默认禁止调用 |
 | `CHATECNU_MAX_OUTPUT_TOKENS` | 模型输出预算，调用时可能按具体任务覆盖 |
 | `SDV_GAME_VERSION`、`SDV_PLATFORM`、`SDV_MODDED` | 已确认的游戏版本、平台及模组信息 |
 
 模型名称与地址以你实际可用的服务为准。自行设置允许的调用上限；一次问答可能多次调用模型，上限不是每个问题都重新计算的次数。
 
-**网页使用的 `CHATECNU_API_KEY` 保持为空。** 启动并登录后，在侧栏底部点击头像，选择「设置 → 模型连接」，填写自己的 API 密钥。CLI 在线建库使用独立的本地模型配置，不会自动取得浏览器里的密钥。
+**网页使用的 `CHATECNU_API_KEY` 保持为空。** 登录后点击侧栏头像，进入「设置 → 模型连接」，选择服务并填写对应的 API 密钥。
+
+| API 服务 | 设置方式 |
+| --- | --- |
+| ChatECNU（默认） | 填写密钥。模型留空时使用服务端配置 |
+| OpenAI | 填写密钥和账号可用的文本模型 |
+| 自定义（OpenAI 兼容） | 填写服务商的公开 HTTPS API 地址、文本模型和密钥，例如地址格式 `https://api.example.com/v1` |
+
+模型需支持 Chat Completions 格式和工具调用。其他服务的视觉模型留空时沿用文本模型。切换服务或修改自定义地址后，请填入对应的密钥。配置保存在当前浏览器的登录账号下，保存后从下一次提问起生效。CLI 在线建库继续读取独立的本地 ChatECNU 配置。
 
 ## 3. 日常启动与登录
 

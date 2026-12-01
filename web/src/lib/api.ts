@@ -1,5 +1,5 @@
 import type { Bootstrap } from './types';
-import { requireApiKey } from './credentials';
+import { requireModelSettings } from './credentials';
 
 const errors: Record<string, string> = {
   AUTH_REQUIRED: '请先登录账号',
@@ -19,8 +19,12 @@ const errors: Record<string, string> = {
   LIBRARY_INVALID_JSON: 'JSON 文件内容格式不正确，请检查后重新保存。',
   LIBRARY_TITLE_REQUIRED: '请填写 1–160 字的资料名称。',
   LIBRARY_INVALID_FILENAME: '文件名称不合法，请重命名后上传。',
-  API_KEY_REQUIRED: '请先在「设置 → 模型连接」中填写你的 ChatECNU API 密钥。',
+  API_KEY_REQUIRED: '请先在「设置 → 模型连接」中填写 API 密钥。',
   INVALID_API_KEY: '密钥格式不正确，请在设置中重新填写。',
+  INVALID_MODEL_CONNECTION: '模型连接配置无效，请在设置中重新保存。',
+  INVALID_MODEL_BASE_URL: '请输入公开的 HTTPS API 地址。',
+  INVALID_MODEL_NAME: '模型名称不能包含空格，且最多 200 个字符。',
+  MODEL_NAME_REQUIRED: '请在设置中填写文本模型名称。',
   NO_RELEASED_SNAPSHOT: '还没有可用的知识库。请先在审核与发布中查看准备步骤。',
   ORIGIN_OR_CSRF_DENIED: '连接会话已过期，请刷新页面后重试。',
   STALE_TASK_REVISION: '任务条件已更新。请刷新任务，再提交你的修改。',
@@ -40,6 +44,7 @@ export function errorMessage(error: unknown): string {
 
 export async function api<T>(path: string, data?: unknown, signal?: AbortSignal): Promise<T> {
   if (data !== undefined && !csrf) throw new Error('工作台尚未连接，请稍后重试。');
+  const model = data !== undefined && path === '/chat' ? requireModelSettings() : null;
   const response = await fetch(`/api${path}`, {
     signal,
     ...(data === undefined
@@ -49,9 +54,11 @@ export async function api<T>(path: string, data?: unknown, signal?: AbortSignal)
           headers: {
             'Content-Type': 'application/json',
             'X-CSRF-Token': csrf,
-            ...(path === '/chat' ? { Authorization: `Bearer ${requireApiKey()}` } : {}),
+            ...(model ? { Authorization: `Bearer ${model.apiKey}` } : {}),
           },
-          body: JSON.stringify(data),
+          body: JSON.stringify(
+            model ? { ...(data as object), model_connection: model.connection } : data,
+          ),
         }),
   });
   if (!response.headers.get('content-type')?.includes('application/json')) {

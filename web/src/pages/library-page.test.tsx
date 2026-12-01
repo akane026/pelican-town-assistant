@@ -33,6 +33,7 @@ it('uploads, opens, edits, searches and deletes a source through the API', async
         url: '',
         revision: 1,
         status: 'pending_build',
+        can_edit: true,
         created_at: '2026-11-22',
         updated_at: '2026-11-22',
       };
@@ -52,7 +53,11 @@ it('uploads, opens, edits, searches and deletes a source through the API', async
       row = null;
       result = { status: 'DELETED' };
     } else if (url.startsWith('/api/library/source')) result = row;
-    else result = { items: row ? [row] : [], total: row ? 1 : 0, offset: 0, limit: 20 };
+    else {
+      const query = new URLSearchParams(url.split('?')[1]).get('q') || '';
+      const items = row && row.text_content.includes(query) ? [row] : [];
+      result = { items, total: items.length, offset: 0, limit: 20 };
+    }
     return new Response(JSON.stringify(result), {
       headers: { 'content-type': 'application/json' },
     });
@@ -73,7 +78,10 @@ it('uploads, opens, edits, searches and deletes a source through the API', async
     </QueryClientProvider>,
   );
   expect(await screen.findByText('添加第一份农场资料')).toBeInTheDocument();
-  fireEvent.click(screen.getAllByRole('button', { name: '添加资料' })[0]);
+  expect(screen.getAllByRole('button', { name: '添加资料' })).toHaveLength(1);
+  expect(screen.queryByRole('textbox', { name: '搜索知识资料' })).not.toBeInTheDocument();
+  expect(screen.queryByRole('link', { name: /审核与发布/ })).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: '添加资料' }));
   fireEvent.change(screen.getByLabelText('资料名称（选填）'), { target: { value: '春季笔记' } });
   fireEvent.change(screen.getByLabelText(/选择知识文件/), {
     target: { files: [new File(['test original'], 'notes.txt', { type: 'text/plain' })] },
@@ -96,6 +104,14 @@ it('uploads, opens, edits, searches and deletes a source through the API', async
   await waitFor(() =>
     expect(fetcher.mock.calls.some(([url]) => url.includes('q=updated'))).toBe(true),
   );
+  await screen.findByRole('link', { name: /新的笔记/ });
+  fireEvent.change(screen.getByRole('textbox', { name: '搜索知识资料' }), {
+    target: { value: 'no matching text' },
+  });
+  fireEvent.click(screen.getByRole('button', { name: '搜索' }));
+  expect(await screen.findByText('没有找到符合条件的资料')).toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: '清除筛选' }));
+  expect(screen.getByRole('textbox', { name: '搜索知识资料' })).toHaveValue('');
   fireEvent.click(await screen.findByRole('link', { name: /新的笔记/ }));
   fireEvent.click(await screen.findByRole('button', { name: '删除' }));
   fireEvent.click(screen.getByRole('button', { name: '确认删除' }));

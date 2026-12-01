@@ -1,3 +1,4 @@
+import './knowledge-page.css';
 import { PixelBook, PixelScroll, PixelCalendar } from '@/components/pixel-icons';
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
@@ -330,6 +331,8 @@ export default function KnowledgePage() {
   const [publishResult, setPublishResult] = useState<unknown>(null);
   const { run, pending, notify } = useAction();
   const snapshot = boot.data?.snapshot;
+  if (boot.isLoading) return <Loading text="正在读取知识版本…" />;
+  if (boot.error) return <ErrorState error={boot.error} retry={() => void boot.refetch()} />;
   return (
     <div className="page knowledge-page">
       <div className="page-heading">

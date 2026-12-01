@@ -1,6 +1,7 @@
 """Provider boundaries tested with local HTTP transports, never a live API."""
 import json
 import threading
+from contextlib import contextmanager
 from concurrent.futures import ThreadPoolExecutor
 
 import httpx
@@ -111,6 +112,49 @@ def test_provider_injection_model_selection_and_offline_mode(config):
     assert fake.models == ['text-test', 'vision-test']
     client = model.ModelClient(offline=True, provider=fake)
     assert client.call([])['reason'] == 'OFFLINE' and len(fake.models) == 2
+
+
+def test_openai_chat_completions_uses_model_and_compatible_token_limit(tmp_path, config, monkeypatch):
+    def respond(request):
+        assert str(request.url) == 'https://api.openai.com/v1/chat/completions'
+        assert request.headers['Authorization'] == 'Bearer synthetic-secret'
+        body = json.loads(request.content)
+        assert body['model'] == 'text-test'
+        assert body['max_completion_tokens'] == 120 and 'max_tokens' not in body
+        assert 'temperature' not in body and body['tool_choice'] == 'required'
+        return httpx.Response(200, json={'choices': [{'message': {'tool_calls': [{'id': 'tool-1'}]}}]})
+
+    install_transport(monkeypatch, respond)
+    client = model.ModelClient(provider=providers.ChatCompletions(
+        config={**config, 'CHATECNU_BASE_URL': providers.OPENAI_BASE_URL}, logbase=tmp_path))
+    assert client.call([], temperature=0, max_tokens=120, tool_choice='required')['tool_calls']
+
+
+def test_custom_provider_posts_to_configured_base_without_following_redirects(tmp_path, config, monkeypatch):
+    class Connection:
+        def request(self, method, path, body, headers):
+            assert (method, path) == ('POST', '/compatible/v1/chat/completions')
+            assert headers['Authorization'] == 'Bearer synthetic-secret'
+            assert json.loads(body)['model'] == 'text-test'
+
+        def getresponse(self):
+            class Redirect:
+                status = 302
+            return Redirect()
+
+    calls = []
+
+    @contextmanager
+    def connect(host, timeout):
+        calls.append(host)
+        yield Connection()
+
+    monkeypatch.setattr(providers, 'public_https_connection', connect)
+    transport = providers.ChatCompletions(config={
+        **config, 'CHATECNU_BASE_URL': 'https://custom.example/compatible/v1/chat/completions/',
+    }, logbase=tmp_path)
+    assert transport.call('text-test', [], label='custom')['reason'] == 'HTTP_302'
+    assert calls == ['custom.example']
 
 
 def test_cache_isolated_by_endpoint_and_context(tmp_path, config, monkeypatch):

@@ -1,3 +1,4 @@
+import './record-detail.css';
 import { useQuery } from '@tanstack/react-query';
 import { BookOpen, ExternalLink } from 'lucide-react';
 import { api, imageUrl, queryString, safeSourceUrl } from '@/lib/api';

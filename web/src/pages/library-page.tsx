@@ -1,3 +1,4 @@
+import './library-page.css';
 import { PixelBook, PixelScroll, PixelGlobe } from '@/components/pixel-icons';
 import { useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
@@ -20,32 +21,40 @@ function date(value: string) {
   return new Date(value).toLocaleString('zh-CN', { dateStyle: 'short', timeStyle: 'short' });
 }
 
-export default function LibraryPage() {
+export default function LibraryPage({ canReview = false }: { canReview?: boolean }) {
   const { sourceId } = useParams();
   const [importOpen, setImportOpen] = useState(false);
   return (
     <div className="page library-page">
-      <div className="page-heading">
-        <div>
-          <h1>
-            <PixelBook /> 知识资料
-          </h1>
-        </div>
-        <Button className="town-button library-add-button" onClick={() => setImportOpen(true)}>
-          <Plus size={18} /> 添加资料
-        </Button>
-      </div>
       {sourceId ? (
-        <SourceDetail key={sourceId} sourceId={sourceId} />
+        <>
+          <LibraryHeading />
+          <SourceDetail key={sourceId} sourceId={sourceId} />
+        </>
       ) : (
-        <SourceList onImport={() => setImportOpen(true)} />
+        <SourceList canReview={canReview} onImport={() => setImportOpen(true)} />
       )}
       {importOpen && <LibraryImport onClose={() => setImportOpen(false)} />}
     </div>
   );
 }
 
-function SourceList({ onImport }: { onImport: () => void }) {
+function LibraryHeading({ onImport }: { onImport?: () => void }) {
+  return (
+    <div className="page-heading">
+      <h1>
+        <PixelBook /> 知识资料
+      </h1>
+      {onImport && (
+        <Button className="town-button" onClick={onImport}>
+          <Plus size={18} /> 添加资料
+        </Button>
+      )}
+    </div>
+  );
+}
+
+function SourceList({ onImport, canReview }: { onImport: () => void; canReview: boolean }) {
   const [params, setParams] = useSearchParams();
   const query = params.get('q') || '';
   const kind = params.get('kind') || '';
@@ -55,41 +64,54 @@ function SourceList({ onImport }: { onImport: () => void }) {
     queryFn: ({ signal }) =>
       api<LibraryList>(`/library?${queryString({ q: query, kind, offset })}`, undefined, signal),
   });
+  const hasFilters = Boolean(query || kind);
+  const hasSources = Boolean(result.data?.total);
+  const showFilters = hasFilters || hasSources;
   return (
     <>
-      <div className="library-notice">
-        资料变更后需重新构图，才会用于回答
-        <Link to="/knowledge">构图、审核与发布 →</Link>
-      </div>
-      <form
-        className="library-toolbar"
-        key={`${query}:${kind}`}
-        onSubmit={(event) => {
-          event.preventDefault();
-          const form = new FormData(event.currentTarget);
-          setParams({
-            q: String(form.get('q') || '').trim(),
-            kind: String(form.get('kind') || ''),
-          });
-        }}
-      >
-        <label className="library-search">
-          <Search size={18} />
-          <input
-            name="q"
-            aria-label="搜索知识资料"
-            maxLength={200}
-            defaultValue={query}
-            placeholder="搜索资料名称或正文…"
-          />
-        </label>
-        <select name="kind" aria-label="资料类型" defaultValue={kind}>
-          <option value="">全部类型</option>
-          <option value="file">本地文件</option>
-          <option value="web">网页</option>
-        </select>
-        <Button className="town-button secondary">搜索</Button>
-      </form>
+      <LibraryHeading onImport={showFilters ? onImport : undefined} />
+      {(showFilters || (result.data && canReview)) && (
+        <div className="library-notice">
+          {canReview ? (
+            <>
+              资料变更后需重新构图，才会用于回答<Link to="/knowledge">审核与发布 →</Link>
+            </>
+          ) : (
+            '上传的资料由管理员处理，待构图的资料暂不用于问答'
+          )}
+        </div>
+      )}
+      {showFilters && (
+        <form
+          className="library-toolbar"
+          key={`${query}:${kind}`}
+          onSubmit={(event) => {
+            event.preventDefault();
+            const form = new FormData(event.currentTarget);
+            setParams({
+              q: String(form.get('q') || '').trim(),
+              kind: String(form.get('kind') || ''),
+            });
+          }}
+        >
+          <label className="library-search">
+            <Search size={18} />
+            <input
+              name="q"
+              aria-label="搜索知识资料"
+              maxLength={200}
+              defaultValue={query}
+              placeholder="搜索资料名称或正文…"
+            />
+          </label>
+          <select name="kind" aria-label="资料类型" defaultValue={kind}>
+            <option value="">全部类型</option>
+            <option value="file">本地文件</option>
+            <option value="web">网页</option>
+          </select>
+          <Button className="town-button secondary">搜索</Button>
+        </form>
+      )}
       {result.isLoading ? (
         <Loading text="正在打开知识书架…" />
       ) : result.error ? (
@@ -148,16 +170,20 @@ function SourceList({ onImport }: { onImport: () => void }) {
       ) : (
         <EmptyState
           icon={<PixelBook size={64} />}
-          title={query || kind ? '没有找到符合条件的资料' : '添加第一份农场资料'}
+          title={showFilters ? '没有找到符合条件的资料' : '添加第一份农场资料'}
           action={
-            <Button className="town-button" onClick={onImport}>
-              添加资料
-            </Button>
+            showFilters ? (
+              <Button className="town-button secondary" onClick={() => setParams({})}>
+                {hasFilters ? '清除筛选' : '返回第一页'}
+              </Button>
+            ) : (
+              <Button className="town-button" onClick={onImport}>
+                添加资料
+              </Button>
+            )
           }
         >
-          {query || kind
-            ? '试试其他关键词或资料类型。'
-            : '上传文件或导入网页，保留完整原文，方便之后构图和核对证据。'}
+          {showFilters ? '可以重新搜索或查看全部资料。' : '上传文件或导入网页。资料待管理员处理。'}
         </EmptyState>
       )}
     </>
@@ -205,7 +231,7 @@ function SourceReader({ source }: { source: LibraryDetail }) {
               {date(source.updated_at)}
             </p>
           </div>
-          {!editing && (
+          {source.can_edit && !editing && (
             <div className="button-row">
               <Button className="town-button secondary" onClick={() => setEditing(true)}>
                 <Pencil size={16} /> 编辑

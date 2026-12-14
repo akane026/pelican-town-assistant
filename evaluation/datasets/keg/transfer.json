@@ -1,0 +1,11 @@
+{
+  "id": "M1",
+  "role": "post_implementation_cross_crop_transfer",
+  "origin": "author-composed combined task, expected raw and fresh prices cross-checked against the separate Keg Productivity table",
+  "question": "我有2个金星小麦和3个银星啤酒花，没有职业加成。小麦用小桶酿普通啤酒，啤酒花用小桶酿淡啤酒。请分开算，两种原料直接卖各多少钱，全部酿完各卖多少钱？",
+  "stock": {"Wheat": {"gold": 2}, "Hops": {"silver": 3}},
+  "goals": [
+    {"id": "grain", "item": "Wheat", "product": "Beer", "expected_direct_g": 74, "expected_products_g": 400},
+    {"id": "vine", "item": "Hops", "product": "Pale_Ale", "expected_direct_g": 93, "expected_products_g": 900}
+  ]
+}

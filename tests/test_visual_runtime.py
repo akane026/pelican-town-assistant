@@ -90,6 +90,17 @@ def test_actual_roi_pixels_and_cross_asset_ambiguity(tmp_path,monkeypatch):
     assert tiny['status']=='UNKNOWN' and tiny['diagnostic_neighbors']==[]
 
 
+def test_inventory_cannot_identify_a_collection_bundle_badge(tmp_path):
+    matcher=VisualMatcher(SimpleNamespace(id='fixture',domain={'alignments':[]}))
+    tile=Image.new('RGBA',(16,16),'tan')
+    matcher.gallery['badge']={'template':tile,'targets':{'entity:collection':{
+        'entity':{'type':'Bundle','name':'Collection','id':'entity:collection'},'alignment_id':'a','asset_id':'i',
+        'region_id':'r','confirmation_level':'candidate','review_status':'candidate'}}}
+    image=tmp_path/'cell.png'
+    tile.save(image)
+    result=matcher.match(image,kind='item',diagnostics=True)
+    assert result['status']=='UNKNOWN' and not result['diagnostic_neighbors']
+
 def test_weak_margin_is_not_a_visible_identity(tmp_path):
     matcher=VisualMatcher(SimpleNamespace(id='fixture',domain={'alignments':[]}))
     for i,colour in enumerate(((74,74,74),(78,78,78))):
@@ -134,3 +145,21 @@ def test_noisy_slot_uses_visible_shape_and_keeps_confirmation(tmp_path):
     assert [r['name'] for r in result['candidates']] == ['pear']
     assert result['status'] == 'NEEDS_CONFIRMATION' and not result['automatic_identity_confirmation']
     assert result['quantity'] == result['quality'] == 'not_inferred'
+
+
+def test_texture_uses_spatial_shape_and_rejects_flat_light(tmp_path):
+    from PIL import ImageDraw
+    import numpy as np
+    from stardew_agent.online_vision import _ItemTexture
+    sprite=Image.new('RGBA',(18,18))
+    draw=ImageDraw.Draw(sprite)
+    draw.polygon([(0,8),(5,0),(17,3),(15,8),(8,17),(1,15)],fill=(45,60,30,255))
+    draw.rectangle((4,4,9,8),fill='white')
+    patch=Image.new('RGB',(30,30),(150,150,150))
+    icon=sprite.resize((25,25),Image.Resampling.BILINEAR)
+    patch.paste(icon,(3,2),icon)
+    photo=np.asarray(patch,dtype=np.float32)/255
+    texture=_ItemTexture(photo*np.array([.63,.80,.71])+np.array([.09,.03,.05]))
+    assert texture.score(sprite)>.85
+    assert texture.score(sprite)-texture.score(sprite.transpose(Image.Transpose.FLIP_LEFT_RIGHT))>.10
+    assert _ItemTexture(np.full((30,30,3),.5,dtype=np.float32)).score(sprite)==0

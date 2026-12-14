@@ -10,9 +10,11 @@ FACT_PREDICATES = {'growth_days','season','category','sell_normal','sell_silver'
     'stage_durations','duration','grows_into','regrowth','base_yield','season_days','watered_growth','materials',
     'farming_level','processing_minutes','value_formula','equipment','machine_day','choose_k','quality_bundle','requirements',
     'buy_price','requires_trellis','tile_passability','trellis_layout','growth_by_seed','possible_harvest',
-    'regrowth_by_seed','stage_durations_by_seed','processing_input','unwatered_growth'}
+    'regrowth_by_seed','stage_durations_by_seed','processing_input','processing_category_rule','unwatered_growth','buy_price_range','shop_stock',
+    'fresh_sale_price','batch_recipe','batch_quality','harvest_window','maturity_days','preparation_method','cooking_ingredients','cooking_stations',
+    'recipe_sources','recipe_purchase_price','recipe_broadcast','broadcast_schedule','recipe_mail','buff_profile','buff_stacking','festival_buff','special_buffs','request_sequence','request_conditions'}
 RELATION_PREDICATES = {'GROWS_IN_SEASON','INSTANCE_OF','HAS_STAGE','NEXT_STAGE','GROWS_INTO','USES_EQUIPMENT',
-    'PRODUCES','CONSUMES','PRODUCED_BY','CAN_PROCESS','BUNDLE_REQUIREMENT','POSSIBLE_HARVEST'}
+    'PRODUCES','CONSUMES','PRODUCED_BY','CAN_PROCESS','BUNDLE_REQUIREMENT','POSSIBLE_HARVEST','RECIPE_MAILED_BY','TEACHES_RECIPE'}
 DEFAULT_POLICY = {'version':'conservative-case/v1','type_map':{t.lower():t for t in CANONICAL_TYPES},
                   'predicate_map':{},'entity_map':{}}
 

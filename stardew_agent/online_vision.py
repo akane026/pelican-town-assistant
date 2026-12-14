@@ -154,6 +154,113 @@ class _RegionSearch:
         return float(np.min(score))
 
 
+class _ItemTexture:
+    """Compare an inventory sprite's luminance and silhouette under local screen lighting."""
+
+    def __init__(self, pixels, channels=None):
+        self.weights=np.array([.299,.587,.114],dtype=np.float32)
+        self.channels=channels
+        signal=pixels @ self.weights if channels is None else pixels[:,:,channels]
+        self.shape=signal.shape[:2]
+        self.spectrum=np.fft.rfft2(signal, axes=(0,1))
+        rim=np.concatenate((signal[1],signal[-2],signal[:,1],signal[:,-2]))
+        self.background=float(np.median(rim))
+        padding=((1,0),(1,0)) if channels is None else ((1,0),(1,0),(0,0))
+        self.integrals=[np.pad(a.cumsum(axis=0).cumsum(axis=1),padding)
+                        for a in (signal,np.square(signal))]
+        self.variances={}
+
+    def window_variance(self,height,width):
+        key=height,width
+        if key not in self.variances:
+            total,squares=[a[height:,width:]-a[height:,:-width]-a[:-height,width:]+a[:-height,:-width]
+                           for a in self.integrals]
+            self.variances[key]=np.maximum(0,squares-total*total/(height*width))
+        return self.variances[key]
+
+    def correlation(self, part, minimum_variance):
+        h,w=self.shape
+        th,tw=part.shape[:2]
+        centered=part-part.mean(axis=(0,1))
+        energy=np.square(centered).sum(axis=(0,1))
+        variance=self.window_variance(th,tw)
+        kernel=np.fft.rfft2(centered,s=self.shape,axes=(0,1)).conj()
+        cov=np.fft.irfft2(self.spectrum*kernel,s=self.shape,axes=(0,1))[:h-th+1,:w-tw+1]
+        floor=minimum_variance*th*tw
+        return np.where((energy>=floor)&(variance>=floor),
+                        cov/np.sqrt(np.maximum(variance*energy,1e-8)),0)
+
+    def score(self,template):
+        h,w=self.shape
+        best=0.
+        fit=min(w/template.width,h/template.height)
+        sizes={(round(template.width*fit*scale/100),round(template.height*fit*scale/100))
+               for scale in range(48,101,6)}
+        for tw,th in sizes:
+            if min(tw,th)<7:continue
+            rgba=np.asarray(template.resize((tw,th),Image.Resampling.BILINEAR),dtype=np.float32)/255
+            alpha=rgba[:,:,3]
+            sprite=(rgba[:,:,:3] @ self.weights)*alpha+self.background*(1-alpha)
+            # A stack count may cover the bottom of the sprite. The entire
+            # hypothesized item must still fit within the player's selection.
+            for height in {th,max(6,round(.76*th))}:
+                corr=self.correlation(sprite[:height],.0025)
+                best=max(best,float(corr[:h-th+1].max())-(.02 if height<th else 0))
+        return min(1.,best)
+
+    def panel_score(self, template):
+        """Compare the selected channels at the same scale and position."""
+        h,w=self.shape
+        fit=min(w/template.width,h/template.height)
+        best=(0.,0.)
+        for scale in range(48,93,4):
+            tw=round(template.width*fit*scale/100)
+            th=round(template.height*fit*scale/100)
+            if min(tw,th)<7:continue
+            rgba=np.asarray(template.resize((tw,th),Image.Resampling.BILINEAR),dtype=np.float32)/255
+            alpha=rgba[:,:,3:]
+            sprite=rgba[:,:,self.channels]*alpha+.9*(1-alpha)
+            corr=self.correlation(sprite,.001)
+            score=corr.mean(axis=2)
+            y,x=np.ogrid[:score.shape[0],:score.shape[1]]
+            score[(abs(y-(h-th)/2)>.18*h)|(abs(x-(w-tw)/2)>.18*w)]=-1
+            pos=np.unravel_index(score.argmax(),score.shape)
+            best=max(best,(float(score[pos]),float(corr[pos].min())))
+        return best
+
+
+def _panel_match(pixels, templates):
+    """A screen photo can have a tilted light panel and a lost color channel."""
+    means=pixels.mean(axis=(0,1))
+    tinted=means.min()<.65*means.max() and means.max()-means.min()>=.25
+    if len(templates)<2 or min(pixels.shape[:2])<16 or np.quantile(pixels[:,:,means.argmax()],.9)<.6:
+        return None
+    channels=np.argsort(means)[1:] if tinted else np.arange(3)
+    # Reduce high-frequency screen/moire noise before testing the shared shape.
+    panel=Image.fromarray((pixels*255).round().astype(np.uint8))
+    panel.thumbnail((40,40),Image.Resampling.BILINEAR)
+    texture=_ItemTexture(np.asarray(panel,dtype=np.float32)/255,channels)
+    scores=sorted(((texture.panel_score(icon),key) for key,icon in templates.items()),reverse=True)
+    (initial,_),leader=scores[0]
+    if initial<.60 or initial-scores[1][0][0]<.05:return None
+    refined=[]
+    for score,key in scores[:8]:
+        for angle in (-10,-5,5,10):
+            rotated=templates[key].rotate(angle,Image.Resampling.BILINEAR,expand=True)
+            cropped=rotated.crop(rotated.getchannel('A').getbbox())
+            score=max(score,texture.panel_score(cropped))
+        refined.append((score,key))
+    refined.sort(reverse=True)
+    (score,weakest),key=refined[0]
+    margin=score-refined[1][0][0]
+    # Losing a channel removes color evidence. Require a wider lead and
+    # stronger agreement from each remaining channel in that case.
+    min_channel,min_lead=(.65,.12) if tinted else (.60,.10)
+    if key==leader and score>=.75 and weakest>=min_channel and margin>=min_lead:
+        return key,min(score,1.),margin,channels.tolist()
+    return None
+
+
 class VisualMatcher:
     def __init__(self,snapshot,config=None):
         self.s=snapshot;self.config=dict(config or DEFAULT_CONFIG);self.gallery={}
@@ -192,8 +299,11 @@ class VisualMatcher:
             (left+right)/2 for left,right in zip(self.config['scales'],self.config['scales'][1:])
         })
         rank=[]
+        # Collection-bundle badges, seasons and abstract recipe nodes can
+        # illustrate the graph but cannot occupy an inventory slot.
+        allowed={'CropStage'} if kind=='stage' else {'Item','Crop','Seed','Equipment','Product'}
         for template_key,row in self.gallery.items():
-            targets=[x for x in row['targets'].values() if (x['entity']['type']=='CropStage')==(kind=='stage')]
+            targets=[x for x in row['targets'].values() if x['entity']['type'] in allowed]
             if not targets:continue
             template = row['template']
             best = search.distance(template, scales, kind)
@@ -235,12 +345,36 @@ class VisualMatcher:
                 if kind!='stage' or all(search.supports_sparse_stage(self.gallery[key]['template'],scales)
                                         for key in {r['template_key'] for r in tied}):
                     candidates=tied
-        for r in ordered:
+        basis='rgb' if candidates else None
+        if not candidates and kind=='item' and ordered and min(search.shape)>=8 and ordered[0]['distance']<=.24:
+            texture=_ItemTexture(search.pixels)
+            keys={r['template_key'] for r in rank}
+            scores=sorted(((texture.score(self.gallery[key]['template']),key) for key in keys),reverse=True)
+            if len(scores)>1:
+                (score,key),(runner_up,_)=scores[:2]
+                margin=score-runner_up
+                winners=[r for r in rank if r['template_key']==key]
+                if score>=.80 and margin>=.10 and winners[0]['distance']<=min(.24,ordered[0]['distance']+.04):
+                    candidates=winners
+                    basis='rgb_and_luminance_shape'
+                    for row in winners:
+                        row.update(texture_correlation=round(score,6),texture_margin=round(margin,6))
+        if not candidates and kind=='item' and rank:
+            templates={r['template_key']:self.gallery[r['template_key']]['template'] for r in rank}
+            match=_panel_match(search.pixels,templates)
+            if match:
+                key,score,margin,channels=match
+                candidates=[r for r in rank if r['template_key']==key]
+                basis='panel_spatial_correlation'
+                for row in candidates:
+                    row.update(texture_correlation=round(score,6),texture_margin=round(margin,6),
+                               panel_channels=['RGB'[i] for i in channels])
+        for r in rank:
             del r['template_key']
         threshold_pass=bool(kind=='item' and len(candidates)==1 and not candidates[0]['shared_pixels'])
         return {'candidates':candidates,'status':'NEEDS_CONFIRMATION' if candidates else 'UNKNOWN',
                 **({'diagnostic_neighbors':ordered[:3]} if diagnostics else {}),
                 'threshold_pass':threshold_pass,'automatic_identity_confirmation':False,'calibration_status':'PENDING_INDEPENDENT_REVIEW',
                 'gallery_pixels':len(self.gallery),'gap':round(gap,6),
-                'snapshot_id':self.s.id,'method':'masked_spatial_correlation/v3.6','score_is_probability':False,
+                'snapshot_id':self.s.id,'method':'masked_spatial_correlation/v3.10','match_basis':basis,'score_is_probability':False,
                 'quantity':'not_inferred','quality':'not_inferred','elapsed_seconds':time.perf_counter()-t,'limitations':['Thresholds are experimental and require independent review.','Identity requires user confirmation; shared pixels do not determine a unique entity.']}

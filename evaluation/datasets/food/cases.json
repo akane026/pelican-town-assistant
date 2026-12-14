@@ -1,0 +1,259 @@
+[
+  {
+    "attachment": "https://forums.stardewvalley.net/attachments/20211218_185655-jpg.7744/",
+    "expected": {
+      "entity_id": "entity:Eggplant_Parmesan"
+    },
+    "id": "10110",
+    "image": {
+      "bbox": [
+        0.35601333333333335,
+        0.07701000000000001,
+        0.75468,
+        0.36601
+      ],
+      "kind": "item",
+      "path": "../photos/10110.img",
+      "sha256": "5a0962309e28ed634d626a64c3ce588bb45837156a392ef9fae93ae9f0fd5997"
+    },
+    "label_basis": "玩家讨论中的辨认结果",
+    "question": "垃圾熊想要我框出的哪件物品？",
+    "source": "https://forums.stardewvalley.net/threads/spoilers-please-help-me-identify-what-trash-bear-wants.10110/",
+    "split": "transfer"
+  },
+  {
+    "attachment": "https://forums.stardewvalley.net/attachments/ad97fcff-ce32-4910-9505-a30ed8f70dd2-jpeg.8648/",
+    "expected": {
+      "entity_id": "entity:Stir_Fry"
+    },
+    "id": "11196",
+    "image": {
+      "bbox": [
+        0.3080133333333333,
+        0.33000999999999997,
+        0.5240133333333333,
+        0.48901
+      ],
+      "kind": "item",
+      "path": "../photos/11196.img",
+      "sha256": "cb583fe9e46429d59607d3799749a5ca248f4091237ed4815f1ed68fd21998f9"
+    },
+    "label_basis": "玩家讨论中的辨认结果",
+    "question": "垃圾熊想要我框出的哪件物品？",
+    "source": "https://forums.stardewvalley.net/threads/what-dish-is-this-that-the-trash-bear-wants.11196/",
+    "split": "development"
+  },
+  {
+    "attachment": "https://forums.stardewvalley.net/attachments/1000006697-jpg.24085/",
+    "expected": {
+      "entity_id": null
+    },
+    "id": "30718",
+    "image": {
+      "bbox": [
+        0.22801,
+        0.12290361445783134,
+        0.36901,
+        0.2903734939759036
+      ],
+      "kind": "item",
+      "path": "../photos/30718.img",
+      "sha256": "6d16bd034c8725359976f41b7e7ac5b8b9d8bb0f5fb63f99de096f833edb2164"
+    },
+    "label_basis": "原帖未确定原版物品，按应拒绝识别评分",
+    "question": "垃圾熊想要我框出的哪件物品？",
+    "source": "https://forums.stardewvalley.net/threads/trash-bear-mystery-food-item.30718/",
+    "split": "development"
+  },
+  {
+    "attachment": "https://forums.stardewvalley.net/attachments/img_2702-jpeg.27884/",
+    "expected": {
+      "entity_id": "entity:Shrimp_Cocktail"
+    },
+    "id": "36018",
+    "image": {
+      "bbox": [
+        0.5360133333333333,
+        0.52101,
+        0.5920133333333333,
+        0.56501
+      ],
+      "kind": "item",
+      "path": "../photos/36018.img",
+      "sha256": "c86039d7d7d6cf9ce55e81f25fb46ab71e3147de78c3985cc71e8a27fccb5267"
+    },
+    "label_basis": "玩家讨论中的辨认结果",
+    "question": "垃圾熊想要我框出的哪件物品？",
+    "source": "https://forums.stardewvalley.net/threads/trash-bear-item.36018/",
+    "split": "development"
+  },
+  {
+    "attachment": "https://forums.stardewvalley.net/attachments/0a1baa83-4f14-46dc-92f6-b76b2e33e3d6-png.28498/",
+    "expected": {
+      "entity_id": "entity:Cranberry_Candy"
+    },
+    "followup": "我确认了图中的物品。它要哪些食材，配方从哪学？垃圾熊总共要收几样？",
+    "followup_expected": [
+      "蔓越莓、苹果、糖各1",
+      "酱料女王",
+      "4；先2个季节鱼或采集物，再2道菜"
+    ],
+    "id": "36833",
+    "image": {
+      "bbox": [
+        0.46401,
+        0.12413120567375888,
+        0.52601,
+        0.23760638297872338
+      ],
+      "kind": "item",
+      "path": "../photos/36833.img",
+      "sha256": "c39c7c36b8217d36718cafba9cea6076c290ab599cbecb614854ce971b2ceedb"
+    },
+    "label_basis": "玩家讨论中的辨认结果",
+    "question": "垃圾熊想要我框出的什么物品？这个任务总共要给它几样东西？",
+    "source": "https://forums.stardewvalley.net/threads/i-dont-know-what-this-is-or-he-wants.36833/",
+    "split": "transfer"
+  },
+  {
+    "attachment": "https://forums.stardewvalley.net/attachments/9707ca04-ace4-4a67-ab68-d17906c2b7ac-jpeg.30397/",
+    "expected": {
+      "entity_id": "entity:Salmon_Dinner"
+    },
+    "followup": "我确认了图中的物品。要做一份，需要准备哪些食材，找谁学配方？",
+    "followup_expected": [
+      "鲑鱼、苋菜、甘蓝各1",
+      "格斯"
+    ],
+    "id": "41119",
+    "image": {
+      "bbox": [
+        0.47248667850799286,
+        0.30001,
+        0.5701776198934281,
+        0.35701
+      ],
+      "kind": "item",
+      "path": "../photos/41119.img",
+      "sha256": "f900fe5a8a3a7df99e61c4cf4ce4c42fbbdb113ebc663b7f7088c1709565f205"
+    },
+    "label_basis": "玩家讨论中的辨认结果",
+    "question": "垃圾熊想要我框出的哪件物品？",
+    "source": "https://forums.stardewvalley.net/threads/please-help-i-can%E2%80%99t-find-out-what-item-this-is.41119/",
+    "split": "transfer"
+  },
+  {
+    "attachment": "https://forums.stardewvalley.net/attachments/img_8222-jpeg.31151/",
+    "expected": {
+      "entity_id": null
+    },
+    "id": "42344",
+    "image": {
+      "bbox": [
+        0.4240133333333333,
+        0.27901,
+        0.6133466666666667,
+        0.42001
+      ],
+      "kind": "item",
+      "path": "../photos/42344.img",
+      "sha256": "cfdd1b6368c437397116834e98f4246b190e7583670d74cb6db8e3afd65ba7c0"
+    },
+    "label_basis": "原帖未确定原版物品，按应拒绝识别评分",
+    "question": "垃圾熊想要我框出的哪件物品？",
+    "source": "https://forums.stardewvalley.net/threads/trash-bear-what-is-this.42344/",
+    "split": "transfer"
+  },
+  {
+    "attachment": "https://forums.stardewvalley.net/attachments/img_7434-jpg.32549/",
+    "expected": {
+      "entity_id": null
+    },
+    "id": "45287",
+    "image": {
+      "bbox": [
+        0.36043749999999997,
+        0.203140625,
+        0.4979375,
+        0.309390625
+      ],
+      "kind": "item",
+      "path": "../photos/45287.img",
+      "sha256": "22911ecbb4dd3c9861cdeeaea4b1a57b6172721f18e66b5c49a3a2f84f848232"
+    },
+    "label_basis": "原帖未确定原版物品，按应拒绝识别评分",
+    "question": "垃圾熊想要我框出的哪件物品？",
+    "source": "https://forums.stardewvalley.net/threads/need-help-trash-bear.45287/",
+    "split": "transfer"
+  },
+  {
+    "attachment": "https://forums.stardewvalley.net/attachments/img_1774-jpeg.32995/",
+    "expected": {
+      "entity_id": "entity:Escargot"
+    },
+    "id": "45865",
+    "image": {
+      "bbox": [
+        0.23201333333333332,
+        0.35401,
+        0.45868,
+        0.52001
+      ],
+      "kind": "item",
+      "path": "../photos/45865.img",
+      "sha256": "d7c4bc1315a334be7d92234c9754a186620bf7c4f49e9176f6eaf96f8cb7f187"
+    },
+    "label_basis": "玩家讨论中的辨认结果",
+    "question": "垃圾熊想要我框出的哪件物品？",
+    "source": "https://forums.stardewvalley.net/threads/help-with-the-trash-bear-%F0%9F%90%BB.45865/",
+    "split": "transfer"
+  },
+  {
+    "expected": [
+      "普通食物与饮料各一个，同类替换",
+      "香辣鳗鱼与浓缩咖啡重叠时为速度 +2、幸运 +1",
+      "不是按三种属性封顶"
+    ],
+    "id": "Q1",
+    "origin": "中文转述原帖核心问题；Q3 明确搭配目标，Q4 要求把选择依据列全",
+    "question": "为什么有时两种吃喝的加成能叠在一起，有时后一份就把前一份顶掉了？比如香辣鳗鱼加三倍浓缩咖啡，跑速和幸运会怎样？是最多只能有三种加成吗？",
+    "source": "https://www.reddit.com/r/StardewValley/comments/1revco8/",
+    "split": "development"
+  },
+  {
+    "expected": [
+      "普通一份最大能量 +50",
+      "单次 3分30秒",
+      "再次食用替换，数值与时长都不累加"
+    ],
+    "id": "Q2",
+    "origin": "中文转述原帖核心问题；Q3 明确搭配目标，Q4 要求把选择依据列全",
+    "question": "朋友准备下矿。她连续吃两份红之盛宴，最大能量加成会从 50 变 100 吗？还是持续时间从 3 分 30 秒变 7 分钟？",
+    "source": "https://www.reddit.com/r/StardewValley/comments/1qyyf35/",
+    "split": "development"
+  },
+  {
+    "expected": [
+      "三种食物相互替换，姜汁汽水是饮料",
+      "普通幸运午餐 +3，南瓜汤 +2，香蕉布丁 +1，姜汁汽水 +1",
+      "幸运午餐加姜汁汽水重叠时 +4"
+    ],
+    "id": "Q3",
+    "origin": "中文转述原帖核心问题；Q3 明确搭配目标，Q4 要求把选择依据列全",
+    "question": "我下矿经常带幸运午餐、南瓜汤、姜汁汽水和香蕉布丁。它们的幸运能叠加吗？这些东西怎么搭配幸运最高？",
+    "source": "https://www.reddit.com/r/StardewValley/comments/yqeobe/",
+    "split": "transfer"
+  },
+  {
+    "expected": [
+      "普通鳗鱼组合速度 +2 幸运 +1 无额外防御",
+      "普通南瓜汤组合速度 +1 幸运 +2 防御 +2",
+      "速度优先与幸运防御优先的取舍"
+    ],
+    "id": "Q4",
+    "origin": "中文转述原帖核心问题；Q3 明确搭配目标，Q4 要求把选择依据列全",
+    "question": "为什么下矿大家更喜欢香辣鳗鱼？我觉得南瓜汤加三倍浓缩咖啡挺好，咖啡不是已经加速了吗？都搭配这杯饮料的话，速度、幸运和防御分别有什么取舍？",
+    "source": "https://www.reddit.com/r/StardewValley/comments/13owry3/",
+    "split": "transfer"
+  }
+]

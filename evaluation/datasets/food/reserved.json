@@ -1,0 +1,166 @@
+[
+  {
+    "attachment": "https://forums.stardewvalley.net/attachments/16428751599762547285789302227508-jpg.8258/",
+    "expected": {
+      "entity_id": "entity:Shrimp_Cocktail"
+    },
+    "followup": "我确认这个物品了。它要哪些食材？吃了能加什么属性？",
+    "followup_expected": [
+      "番茄、虾、野山葵各1",
+      "钓鱼+1、幸运+1"
+    ],
+    "id": "64338",
+    "image": {
+      "bbox": [
+        0.35868,
+        0.16801,
+        0.4920133333333333,
+        0.27101
+      ],
+      "kind": "item",
+      "path": "../photos/64338.img",
+      "sha256": "fbd73b082e556a1d6bff464f4c4b4bfe014830231b4beb92b494851c1d93d43d"
+    },
+    "question": "图里的垃圾熊想要什么？",
+    "source": "https://forums.stardewvalley.net/threads/spoilers-please-help-me-identify-what-trash-bear-wants.10110/#post-64338",
+    "split": "reserved"
+  },
+  {
+    "attachment": "https://forums.stardewvalley.net/attachments/image-jpg.16885/",
+    "expected": {
+      "entity_id": "entity:Roots_Platter"
+    },
+    "id": "103549",
+    "image": {
+      "bbox": [
+        0.5080133333333333,
+        0.34501,
+        0.59868,
+        0.41701
+      ],
+      "kind": "item",
+      "path": "../photos/103549.img",
+      "sha256": "d048191db1f445b25d31cde6971b9da434418d1301f050ea22ca1fda546c8ea2"
+    },
+    "question": "图里的垃圾熊想要什么？",
+    "source": "https://forums.stardewvalley.net/threads/spoilers-please-help-me-identify-what-trash-bear-wants.10110/#post-103549",
+    "split": "reserved"
+  },
+  {
+    "attachment": "https://forums.stardewvalley.net/attachments/1000003111-jpg.18988/",
+    "expected": {
+      "entity_id": "entity:Eggplant_Parmesan"
+    },
+    "id": "117496",
+    "image": {
+      "bbox": [
+        0.32134666666666667,
+        0.25001,
+        0.5533466666666667,
+        0.41501
+      ],
+      "kind": "item",
+      "path": "../photos/117496.img",
+      "sha256": "69d629744f25288f80639ca745644d589ba5e4fe1b5067635d1c2b537540c085"
+    },
+    "question": "图里的垃圾熊想要什么？",
+    "source": "https://forums.stardewvalley.net/threads/spoilers-please-help-me-identify-what-trash-bear-wants.10110/page-2#post-117496",
+    "split": "reserved"
+  },
+  {
+    "attachment": "https://forums.stardewvalley.net/attachments/20240416_213924-jpg.22045/",
+    "expected": {
+      "entity_id": "entity:Mango_Sticky_Rice"
+    },
+    "id": "127306",
+    "image": {
+      "bbox": [
+        0.49801,
+        0.33468,
+        0.62601,
+        0.4960133333333333
+      ],
+      "kind": "item",
+      "path": "../photos/127306.img",
+      "sha256": "00ae0b73ff4cf479d56fede6655a128da35be20405d7447b662e7c1cd0f05a5d"
+    },
+    "question": "图里的垃圾熊想要什么？",
+    "source": "https://forums.stardewvalley.net/threads/spoilers-please-help-me-identify-what-trash-bear-wants.10110/page-2#post-127306",
+    "split": "reserved"
+  },
+  {
+    "attachment": "https://forums.stardewvalley.net/attachments/1000176087-jpg.24613/",
+    "expected": {
+      "entity_id": "entity:Artichoke_Dip"
+    },
+    "id": "138705",
+    "image": {
+      "bbox": [
+        0.3689111111111111,
+        0.21101,
+        0.4778,
+        0.25801
+      ],
+      "kind": "item",
+      "path": "../photos/138705.img",
+      "sha256": "d57dd3097e2da18787983d79fd60b255691e0c8c2428d1a41a4e75e54aeb9ffa"
+    },
+    "question": "图里的垃圾熊想要什么？",
+    "source": "https://forums.stardewvalley.net/threads/spoilers-please-help-me-identify-what-trash-bear-wants.10110/page-3#post-138705",
+    "split": "reserved"
+  },
+  {
+    "attachment": "https://forums.stardewvalley.net/attachments/screenshot-10-png.26012/",
+    "expected": {
+      "entity_id": null
+    },
+    "id": "147098",
+    "image": {
+      "bbox": [
+        0.43201,
+        0.32961599999999996,
+        0.48201,
+        0.400016
+      ],
+      "kind": "item",
+      "path": "../photos/147098.img",
+      "sha256": "e42a01594616d7ac37890b24ec534f812c44ad8d41b3243168cd7bba62608379"
+    },
+    "question": "图里的垃圾熊想要什么？",
+    "source": "https://forums.stardewvalley.net/threads/spoilers-please-help-me-identify-what-trash-bear-wants.10110/page-3#post-147098",
+    "split": "reserved"
+  },
+  {
+    "attachment": "https://forums.stardewvalley.net/attachments/img_5680-jpeg.31727/",
+    "expected": {
+      "entity_id": "entity:Plum_Pudding"
+    },
+    "id": "178256",
+    "image": {
+      "bbox": [
+        0.40401333333333334,
+        0.30801,
+        0.5280133333333333,
+        0.40201
+      ],
+      "kind": "item",
+      "path": "../photos/178256.img",
+      "sha256": "eb7d41eb56b3171fec24ae61b91e6967b62e63da66d415c5aae612ef1424e666"
+    },
+    "question": "图里的垃圾熊想要什么？",
+    "source": "https://forums.stardewvalley.net/threads/spoilers-please-help-me-identify-what-trash-bear-wants.10110/page-3#post-178256",
+    "split": "reserved"
+  },
+  {
+    "expected": [
+      "姜汁汽水配香辣鳗鱼幸运+2 速度+1",
+      "三倍浓缩咖啡配香辣鳗鱼幸运+1 速度+2",
+      "按幸运和速度取舍"
+    ],
+    "id": "Q5",
+    "origin": "原帖比较两种饮料，固定食物和普通品质以核对组合数值",
+    "question": "下骷髅洞为什么很多人推荐三倍浓缩咖啡而不是姜汁汽水？如果我吃香辣鳗鱼，分别配这两杯普通饮料，幸运和速度各会加多少，怎么选？",
+    "source": "https://www.reddit.com/r/StardewValley/comments/q83q2q/",
+    "split": "reserved"
+  }
+]

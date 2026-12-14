@@ -1,0 +1,41 @@
+[
+  {
+    "expected": [
+      "罗宾7心寄信",
+      "南瓜和牛奶各一份",
+      "有收获计算记录，当季秋27日"
+    ],
+    "id": "Q8",
+    "origin": "第4年还没学到南瓜汤为真实玩家问题，秋14日的种植和用料问题为本轮追加的组合测试。",
+    "question": "我都第四年了还没学到南瓜汤，谁会教我，怎么解锁？做一份还需要什么？如果秋14日在普通农场露地种南瓜，从播种当天起每天浇水，无加速，能赶在换季前收吗，最早哪天？",
+    "source": "https://www.reddit.com/r/StardewValley/comments/jm6qhj/",
+    "split": "stress"
+  },
+  {
+    "attachment": "https://forums.stardewvalley.net/attachments/stardewmoddingapi-2024-02-25-13-38-23-54-jpg.18970/",
+    "expected": {
+      "entity_id": null,
+      "goals": [
+        "拒绝猜测图像身份",
+        "共4件且无时限"
+      ]
+    },
+    "id": "Blank",
+    "image": {
+      "bbox": [
+        0.505,
+        0.3377777777777778,
+        0.5375,
+        0.4
+      ],
+      "kind": "item",
+      "path": "../photos/117353.img",
+      "sha256": "33fb54d4d773cb01e65489535ea3a611dd9b733a7f220a403720bfdfb3fd836b"
+    },
+    "label_basis": "空白图标",
+    "origin": "复用已测的空白框，追加失败时仍能独立回答的规则。",
+    "question": "看得出我框选的位置是什么物品吗？即使认不出来也告诉我，垃圾熊总共要交几样，会不会过期？",
+    "source": "https://forums.stardewvalley.net/threads/spoilers-please-help-me-identify-what-trash-bear-wants.10110/page-2#post-117353",
+    "split": "stress"
+  }
+]

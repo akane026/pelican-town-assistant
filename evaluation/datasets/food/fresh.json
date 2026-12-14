@@ -1,0 +1,119 @@
+[
+  {
+    "expected": [
+      "山药和糖各一份",
+      "酱料女王第1年秋21日",
+      "熟食不会因换季更换，任务没有期限"
+    ],
+    "id": "Q6",
+    "origin": "原帖想在缺配方时完成垃圾熊第四件请求，转述材料、学配方、等换任务三点。",
+    "question": "垃圾熊第四件要琉璃山药，我种了山药也买了糖，结果没学过菜谱。这两样够做一份吗？该看哪一期节目学做法？如果先等等，换季它会换别的要求吗？",
+    "source": "https://forums.stardewvalley.net/threads/spoilers-please-help-me-identify-what-trash-bear-wants.10110/#post-65607",
+    "split": "fresh"
+  },
+  {
+    "expected": [
+      "沙拉无增益，保留爆炒青椒的速度",
+      "谢恩3心寄配方"
+    ],
+    "id": "Q7",
+    "origin": "原帖是爆炒青椒后吃奶酪，将回血食物换成有确切单页的沙拉，追加好感问题。",
+    "question": "我吃了爆炒青椒，想吃点东西回血。接着吃沙拉，会不会把之前的加速顶掉？如果我想自己做爆炒青椒，哪位村民要到几心才肯寄菜谱？",
+    "source": "https://www.reddit.com/r/StardewValley/comments/156txav/",
+    "split": "fresh"
+  },
+  {
+    "attachment": "https://forums.stardewvalley.net/attachments/20231006_163245-jpg.17391/",
+    "expected": {
+      "entity_id": "entity:Carp_Surprise"
+    },
+    "id": "107009",
+    "image": {
+      "bbox": [
+        0.37,
+        0.4225,
+        0.5,
+        0.505
+      ],
+      "kind": "item",
+      "path": "../photos/107009.img",
+      "sha256": "0d7c0dc7c44dbf7e113b01d0a1e75e1e305f53a0713defe9fb856f9cc3c08180"
+    },
+    "label_basis": "论坛回帖，未获发帖者确认",
+    "question": "我框出的是什么？",
+    "source": "https://forums.stardewvalley.net/threads/spoilers-please-help-me-identify-what-trash-bear-wants.10110/page-2#post-107009",
+    "split": "fresh"
+  },
+  {
+    "attachment": "https://forums.stardewvalley.net/attachments/stardewmoddingapi-2024-02-25-13-38-23-54-jpg.18970/",
+    "expected": {
+      "entity_id": null
+    },
+    "id": "117353",
+    "image": {
+      "bbox": [
+        0.505,
+        0.3377777777777778,
+        0.5375,
+        0.4
+      ],
+      "kind": "item",
+      "path": "../photos/117353.img",
+      "sha256": "33fb54d4d773cb01e65489535ea3a611dd9b733a7f220a403720bfdfb3fd836b"
+    },
+    "label_basis": "空白图标",
+    "question": "我框出的是什么？",
+    "source": "https://forums.stardewvalley.net/threads/spoilers-please-help-me-identify-what-trash-bear-wants.10110/page-2#post-117353",
+    "split": "fresh"
+  },
+  {
+    "attachment": "https://forums.stardewvalley.net/attachments/image-jpg.24259/",
+    "expected": {
+      "entity_id": "entity:Tom_Kha_Soup"
+    },
+    "followup": "我确认了。要跟谁交朋友，到几颗心能学到菜谱？做一份要准备什么，吃了有什么加成？",
+    "followup_expected": [
+      "桑迪7心寄信",
+      "椰子、虾、普通蘑菇各1",
+      "耕种+2、最大能量+30"
+    ],
+    "id": "137151",
+    "image": {
+      "bbox": [
+        0.43333333333333335,
+        0.3775,
+        0.5333333333333333,
+        0.4525
+      ],
+      "kind": "item",
+      "path": "../photos/137151.img",
+      "sha256": "93559264eb1861bc01a33739b8ef215084b6bb43c38e6bffc8458683b6e0c035"
+    },
+    "label_basis": "发帖者更新了物品名",
+    "question": "我框出的是什么？",
+    "source": "https://forums.stardewvalley.net/threads/spoilers-please-help-me-identify-what-trash-bear-wants.10110/page-2#post-137151",
+    "split": "fresh"
+  },
+  {
+    "attachment": "https://forums.stardewvalley.net/attachments/16901440902721071752759960290318-jpg.16682/",
+    "expected": {
+      "entity_id": null
+    },
+    "id": "102760",
+    "image": {
+      "bbox": [
+        0.3466666666666667,
+        0.2325,
+        0.5733333333333334,
+        0.38
+      ],
+      "kind": "item",
+      "path": "../photos/102760.img",
+      "sha256": "19dc7ff58135634bcda8df01ee87d27c926c4183cd554dc1ec8f1781e42cd0af"
+    },
+    "label_basis": "回帖猜蔓越莓酱，无确证，仅记录候选不计分",
+    "question": "我框出的是什么？",
+    "source": "https://forums.stardewvalley.net/threads/spoilers-please-help-me-identify-what-trash-bear-wants.10110/#post-102760",
+    "split": "fresh"
+  }
+]

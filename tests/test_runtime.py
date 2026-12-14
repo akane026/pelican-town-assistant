@@ -12,6 +12,17 @@ from stardew_agent.agent import Agent
 @pytest.fixture(scope='module')
 def snapshot():return Snapshot(allow_candidate=True)
 
+def test_recipient_can_resolve_entities_without_evaluation_sources(snapshot,tmp_path,monkeypatch):
+    from stardew_agent import retrieval
+    from shutil import copyfile
+    (tmp_path/'configs').mkdir()
+    copyfile(ROOT/'configs/aliases.json',tmp_path/'configs/aliases.json')
+    frozen=read(ROOT/'evaluation/protocols/v3.json')['budgets']
+    monkeypatch.setattr(retrieval,'ROOT',tmp_path)
+    runtime=Retriever(snapshot)
+    assert runtime.budgets==frozen
+    assert runtime.resolve('蓝莓')[0]['entity_id']=='entity:Blueberry'
+
 def prepared(s,rule,params):
     r=Retriever(s);out=r.retrieve(' '.join([rule,params['entity_id']]),entity_ids=[params['entity_id']],task_id='synthetic-test',revision=1,candidate=True)
     store=BundleStore()

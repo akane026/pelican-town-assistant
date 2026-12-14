@@ -7,6 +7,10 @@ from .core import *
 from .evidence import BundleStore
 from .evidence_payload import graph_payload, chars, BUDGET_DEFINITION_HASH
 
+# The workbench also runs in installations without the evaluation sources.
+DEFAULT_BUDGET = {'pages':5, 'candidate_entities':30, 'edge_reads':120, 'hops':3,
+                  'final_records':12, 'images':4, 'unicode_chars':6000}
+
 FACETS={
  'growth_days':['生长','成熟','种植','几天','收获','growth','harvest'], 'season':['季节','春','夏','秋','种植','season'],
  'sell_normal':['售价','卖','价值','收益','普通','price','sale'], 'sell_gold':['金','gold'], 'sell_silver':['银','silver'],
@@ -18,8 +22,24 @@ FACETS={
 
 # Specific player intents outrank incidental context such as the season name.
 FOCUSED_FACETS = {
- 'buy_price': ('皮埃尔','杂货店','买种','种子价格','种子单价','pierre','seed price'),
- 'regrowth': ('再长','继续产','每收一轮','再生','复收','每隔','收获后','采收后','多次收获','多次采收','第二次收','重买种子','重新买种子','regrow'),
+ 'buff_profile': ('加成','增益','叠加','速度','跑速','防御','幸运','最大能量','持续','buff','luck','speed'),
+ 'buff_stacking': ('加成','增益','叠加','搭配','一起吃','同时','顶掉','累加','buff','stack'),
+ 'festival_buff': ('沙漠节','厨师','festival','chef'),
+ 'request_sequence': ('垃圾熊','几样','总共要','任务阶段','trash bear','requests'),
+ 'request_conditions': ('换季','换要求','换别的','会换','下雨','雨天','时限','过期','等多久','season change','rainy'),
+ 'recipe_broadcast': ('酱料女皇','酱料女王','做法','学配方','哪天','播出','节目','queen of sauce'),
+ 'broadcast_schedule': ('重播','回放','轮播','轮换','播出规律','错过','星期三','周三','rerun','re-run','rotation'),
+ 'recipe_mail': ('几心','好感','友谊','寄','邮件','信件','配方','菜谱','食谱','做法','解锁','mail','hearts'),
+ 'cooking_ingredients': ('配方','食谱','几杯','几份','食材','烹饪','ingredient','recipe'),
+ 'preparation_method': ('配方','食谱','小桶','放进','怎么做','烹饪','cooking','prepare'),
+ 'cooking_stations': ('配方','厨房','炊具','小桶','哪里做','烹饪','kitchen','cookout'),
+ 'recipe_sources': ('学会','没学','解锁','学配方','做法','配方来源','买配方','配方出处','电视节目','recipe source','learn'),
+ 'recipe_purchase_price': ('买配方','买到配方','买菜谱','买食谱','菜谱多少钱','配方多少钱','多少金币','配方价格','配方来源','菜谱来源','餐吧','错过',
+                           'recipe source','recipe price','buy the recipe','saloon'),
+ 'buy_price': ('皮埃尔','杂货店','超市','夜市','旅行货车','买种','种子价格','种子单价','pierre','joja','seed price'),
+ 'buy_price_range': ('旅行货车','猪车','浮动价格','价格范围','traveling cart'),
+ 'shop_stock': ('有货','起售','开卖','一定会卖','第一年','旅行货车','猪车','guaranteed','in stock'),
+ 'regrowth': ('再长','继续产','每收一轮','下一茬','再结','再生','复收','每隔','收获后','采收后','多次收获','多次采收','第二次收','重买种子','重新买种子','regrow'),
  'tile_passability': ('走过去','走进','走过','穿过','穿行','通行','挡路','通道','walk through','walkthrough'),
  'requires_trellis': ('支架','架子','搭架','豆架','棚架','trellis'),
  'trellis_layout': ('梯架','支架','棚架','豆架','留路','布局','通道','能走','走进去','trellis','layout'),
@@ -31,9 +51,21 @@ FOCUSED_FACETS = {
  'processing_input': ('吞吐','周转','一批','机器数量','几台','几个小桶','同时加工','每批','加工产速','处理速度','capacity','throughput','per batch'),
  'processing_minutes': ('加工时间','加工时长','处理时间','耗时','processing time'),
  'value_formula': ('单价','售价公式','每件','单位售价','unit price','per unit'),
+ 'batch_recipe': ('小桶','每批','每杯','能做几','怎么酿','per batch'),
+ 'batch_quality': ('品质','混用','混在一起','一起做','一杯','一组','same quality','same stack'),
+ 'fresh_sale_price': ('刚酿好','做成','酿成','刚做好的','fresh price'),
+ 'harvest_window': ('哪几天','月末','最后一周','室内过冬','last week'),
 }
 FOCUSED_FACETS['regrowth_by_seed']=FOCUSED_FACETS['regrowth']
+FOCUSED_FACETS['special_buffs']=FOCUSED_FACETS['buff_profile']
 FOCUSED_FACETS['processing_minutes']+=FOCUSED_FACETS['processing_input']
+# A generic recipe lookup can return the kitchen or the recipe's source.
+# Explicit dates and amounts need their own records within the same budget.
+SPECIFIC_RECIPE_FACETS = {
+    'recipe_broadcast': ('首播','播出日期','premiere','air date') + FOCUSED_FACETS['broadcast_schedule'],
+    'broadcast_schedule': FOCUSED_FACETS['broadcast_schedule'],
+    'cooking_ingredients': ('食材','配料','用料','材料','用量','ingredient'),
+}
 
 def tokens(s):
     words=re.findall(r'[a-z0-9_]+|[\u4e00-\u9fff]',s.lower());return set(words)|{a+b for a,b in zip(words,words[1:]) if len(a)==len(b)==1}
@@ -48,8 +80,12 @@ def relevance(query,row,entities=()):
     if row.get('subject') in entities or row.get('object') in entities or row.get('id') in entities:score+=1
     if any(w in query.lower() for w in FACETS.get(row.get('predicate'),[])):score+=1
     related = row.get('subject') in entities or row.get('object') in entities
-    if (not entities or related) and any(w in query.lower() for w in FOCUSED_FACETS.get(row.get('predicate'),())):
-        score+=2
+    if not entities or related:
+        field=row.get('predicate')
+        if any(w in query.lower() for w in SPECIFIC_RECIPE_FACETS.get(field,())):
+            score+=3
+        elif any(w in query.lower() for w in FOCUSED_FACETS.get(field,())):
+            score+=2
     if (row.get('predicate')=='GROWS_INTO' and row.get('subject') in entities and row.get('object') in entities
             and any(w in query.lower() for w in FOCUSED_FACETS['buy_price'])):
         score+=1.5
@@ -81,9 +117,25 @@ def unique_identity_mention(entity_id,quote,catalog):
     # the crop. A separate crop mention elsewhere in the quote can still bind.
     return any(not any(c<=a and b<=d for c,d in other) for a,b in own)
 
+def retrieval_mentions(query,hits):
+    """Keep separate mentions and shared aliases, skipping strictly nested names."""
+    matches={r['entity_id']:{span for alias in r['matched_aliases'] for span in alias_spans(alias,query)}
+             for r in hits}
+    spans=set().union(*matches.values())
+    outer=set()
+    furthest=-1
+    for start,end in sorted(spans,key=lambda span:(span[0],-span[1])):
+        if end>furthest:
+            outer.add((start,end))
+            furthest=end
+    return [eid for eid,own in matches.items() if own & outer]
+
 class Retriever:
     def __init__(self,snapshot):
-        self.s=snapshot;self.budgets=read(ROOT/'evaluation/protocols/v3.json')['budgets'];self.bundles=BundleStore()
+        self.s=snapshot
+        protocol=ROOT/'evaluation/protocols/v3.json'
+        self.budgets=read(protocol)['budgets'] if protocol.is_file() else DEFAULT_BUDGET.copy()
+        self.bundles=BundleStore()
         self.identity_aliases,self.alias_catalog_sha256=identity_alias_catalog(snapshot)
         self.quarantined=snapshot_quarantined_ids(snapshot)
         self.incoming=defaultdict(list)
@@ -100,7 +152,7 @@ class Retriever:
         if method not in ('A','A+','B','BQ','C','D'):raise ValidationError('UNKNOWN_RETRIEVAL_METHOD')
         start=time.perf_counter();conditions=conditions or {};seeds=list(entity_ids)
         if not seeds:
-            mentions=[r['entity_id'] for r in self.resolve(query)]
+            mentions=retrieval_mentions(query,self.resolve(query))
             seeds=mentions[:3]
             if any(word in query.lower() for word in FOCUSED_FACETS['processing_input']):
                 # A machine can make unrelated products. Intersect its outputs
@@ -122,6 +174,20 @@ class Retriever:
                 and any(word in query.lower() for word in FOCUSED_FACETS['season_days']+FOCUSED_FACETS['unwatered_growth'])
                 and 'entity:Calendar' not in seeds):
             seeds.append('entity:Calendar')
+        if (method in ('C','D') and 'entity:Buffs' in self.s.records['entities']
+                and any(word in query.lower() for word in FOCUSED_FACETS['buff_profile']+FOCUSED_FACETS['buff_stacking'])):
+            # A tool call may name a comparison dish but supply IDs only for
+            # the first two. Extend retrieval without confirming any identity.
+            if entity_ids:
+                profiles={r['subject'] for r in self.s.domain['facts']
+                          if r['predicate']=='buff_profile' and r['id'] not in self.quarantined}
+                named=retrieval_mentions(query,self.resolve(query))
+                missing=[eid for eid in named if eid in profiles and eid not in seeds]
+                seeds.extend(missing[:3])
+            seeds=list(dict.fromkeys([*seeds,'entity:Buffs']))
+        if method in ('C','D') and any(word in query.lower() for word in FOCUSED_FACETS['broadcast_schedule']):
+            shows=[r['subject'] for product in seeds for r in self.incoming[product] if r['predicate']=='TEACHES_RECIPE']
+            seeds=list(dict.fromkeys(seeds+shows))
         if any(e not in self.s.records['entities'] for e in seeds):raise ValidationError('UNKNOWN_ENTITY')
         budget=self.budgets;page_scores=defaultdict(float);access={'index_records_scored':0,'edge_reads':0,'node_visits':0,'candidate_records':0,'outside_page_edges':0}
         all_rows=[r for group in ('facts','relations') for r in self.s.domain[group] if r['id'] not in self.quarantined]
@@ -172,7 +238,9 @@ class Retriever:
             return self.bundles.prepare(self.s,facts,rels,seeds,task_id=task_id,revision=revision,trace=trace,candidate=candidate,alignment_ids=alignments)
         for row in pool:
             if len(selected)>=budget['final_records']:break
-            if conditions.get('quality') and row.get('conditions',{}).get('quality') not in (None,conditions['quality']):continue
+            scope=row.get('conditions')
+            if isinstance(scope,dict) and any(conditions.get(key) and scope.get(key) not in (None,conditions[key])
+                                               for key in ('quality','profession','shop')):continue
             proposal=preview(selected+[row],alignment_ids)
             if chars(graph_payload(proposal,trace))>budget['unicode_chars']:
                 rejected.append(row['id']);continue
@@ -230,7 +298,8 @@ class Retriever:
                 reads+=1
                 if r['id'] not in self.quarantined and matches_selector(r,sel) and r['id'] not in existing:pending[r['id']]=r
             if rule_request and index==len(selectors)-1 and pending:
-                proposed={**b,'facts':b['facts']+[v for k,v in pending.items() if k in self.s.records['facts']]}
+                proposed={**b,**{group:b[group]+[v for k,v in pending.items() if k in self.s.records[group]]
+                                 for group in ('facts','relations')}}
                 contract=dependencies(rule_request[0],rule_request[1],proposed)
                 # Selectors for prerequisites already present in the starting
                 # bundle need no further index scan.

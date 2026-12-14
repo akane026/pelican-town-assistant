@@ -30,7 +30,11 @@ class ModelProvider(Protocol):
 
 class ChatECNU:
     def __init__(self, *, config=None, logbase=None, initial_calls=0):
-        self.config = dict(config if config is not None else dotenv_values(ROOT / '.env'))
+        if config is None:
+            defaults=dict(dotenv_values(ROOT / '.env.example'))
+            defaults.pop('CHATECNU_API_KEY',None)
+            config={**defaults,**dotenv_values(ROOT / '.env')}
+        self.config = dict(config)
         self.logbase = Path(logbase) if logbase is not None else ARTIFACTS / 'model'
         if type(initial_calls) is not int or initial_calls < 0:
             raise ValueError('initial_calls must be a nonnegative integer')

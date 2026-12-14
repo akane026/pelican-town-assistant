@@ -1,0 +1,14 @@
+[
+  {
+    "expected": [
+      "酱料女王首播第1年夏季21日",
+      "星之果实餐吧配方300g",
+      "任意鱼、海草、大米各1"
+    ],
+    "id": "Q10",
+    "origin": "第4年社区中心只差这一项，原帖错记第3年冬播出且想找其他途径。追加价格、用料核对。",
+    "question": "社区中心就差生鱼寿司了。我都第四年了，感觉错过了第三年冬天的电视节目。那期到底是哪天？如果不等电视，能去哪买菜谱，多少钱？做一份需要哪些材料？",
+    "source": "https://www.reddit.com/r/StardewValley/comments/1wgs1rb/maki_roll_problem/",
+    "split": "new_after_product_guard"
+  }
+]

@@ -6,19 +6,22 @@ provide its own expected goals, outside this runtime contract.
 """
 from __future__ import annotations
 import re
+from .capabilities import buff_preservation
 from .core import ValidationError, canonical, digest
 
 GOAL_KINDS={'knowledge','explanation','calculation','comparison','identification','visual_candidates'}
-GOAL_FIELDS={'id','kind','user_quote','source_turn_id','entity_id','params','rule_ids','product_ids','predicates','region_id','inventory_scope'}
+GOAL_FIELDS={'id','kind','user_quote','question_quotes','source_turn_id','entity_id','params','rule_ids','product_ids','predicates','region_id','inventory_scope'}
 
 def unregistered_questions(spec):
     """Only flag an explicit question when no current-turn goal anchors any part of it."""
     text=spec.get('request_text','')
     anchors=[]
     for goal in spec.get('goals',[]):
-        quote=goal.get('user_quote')
-        if quote and goal.get('source_turn_id')==spec.get('turn_id'):
-            anchors.extend(m.span() for m in re.finditer(re.escape(quote.strip(' ？?')),text) if m.end()>m.start())
+        if goal.get('source_turn_id')==spec.get('turn_id'):
+            # A full-turn background quote must not expand an explicitly
+            # narrower selection to unrelated questions in the same turn.
+            for quote in goal.get('question_quotes') or [goal.get('user_quote','')]:
+                anchors.extend(m.span() for m in re.finditer(re.escape(quote.strip(' ？?')),text) if m.end()>m.start())
     missing=[]
     for question in re.finditer(r'[^。！？!?；;\n]+[？?]',text):
         if not any(start<question.end()-1 and end>question.start() for start,end in anchors):
@@ -30,15 +33,26 @@ def normalize_goals(spec, task):
     goals=spec.get('goals')
     if not isinstance(goals,list) or not 1<=len(goals)<=16:raise ValidationError('GOALS_REQUIRED_OR_BUDGET_EXCEEDED')
     turns={t['turn_id']:t['text'] for t in task.get('user_turns',[])}
-    normalized=[];seen=set()
+    normalized=[];seen=set();regions=None
     for raw in goals:
         if not isinstance(raw,dict) or set(raw)-GOAL_FIELDS:raise ValidationError('INVALID_GOAL_FIELDS')
         g=dict(raw);gid=g.get('id');kind=g.get('kind');quote=g.get('user_quote')
         if not isinstance(gid,str) or not gid or len(gid)>80 or gid in seen:raise ValidationError('INVALID_GOAL_ID')
         if kind not in GOAL_KINDS:raise ValidationError('INVALID_GOAL_KIND')
         turn=g.get('source_turn_id') or task.get('current_turn_id')
+        if kind=='visual_candidates' and turn==task.get('current_turn_id'):
+            from .state import registered_regions
+            if regions is None:regions=registered_regions(task)
+            if 'region_id' not in g and len(regions)==1:
+                g['region_id']=next(iter(regions))
+            if (regions or g.get('region_id')) and g.get('region_id') not in regions:
+                raise ValidationError('VISUAL_GOAL_REGION_REQUIRED')
         from .state import valid_source_excerpt
         if not isinstance(quote,str) or not quote.strip() or not valid_source_excerpt(quote,turns.get(turn,'')):raise ValidationError('GOAL_QUOTE_NOT_IN_USER_TURN')
+        question_quotes=g.get('question_quotes',[])
+        if (not isinstance(question_quotes,list) or len(question_quotes)>16 or
+                any(not isinstance(q,str) or not q.strip() or not valid_source_excerpt(q,turns.get(turn,'')) for q in question_quotes)):
+            raise ValidationError('GOAL_QUOTE_NOT_IN_USER_TURN')
         if not isinstance(g.get('params',{}),dict):raise ValidationError('INVALID_GOAL_PARAMS')
         for field in ('rule_ids','product_ids','predicates'):
             if not isinstance(g.get(field,[]),list) or any(not isinstance(x,str) for x in g.get(field,[])):raise ValidationError('INVALID_GOAL_CONSTRAINTS')
@@ -57,6 +71,22 @@ def normalize_goals(spec, task):
             'independently_verified':False,'semantic_exhaustiveness_verified':False,
             'contract_id':'contract:'+digest([task['task_id'],task.get('current_turn_id'),normalized])[:24]}
 
+def recipe_inventory_matches(requested,recorded,entity_id):
+    """A single recipe consumes all grades of its target from the recorded stock."""
+    from .rules import recipe_stock
+    if not isinstance(entity_id,str) or not isinstance(requested,dict) or not isinstance(recorded,dict):
+        return False
+    def canonical_items(stock):
+        return {k.replace(' ','_').casefold():v for k,v in stock.items() if isinstance(k,str)}
+    supplied,observed=canonical_items(requested),canonical_items(recorded)
+    if len(supplied)!=len(requested) or len(observed)!=len(recorded):return False
+    try:
+        target=recipe_stock({'entity_id':entity_id,'inventory':requested})
+        original=recipe_stock({'entity_id':entity_id,'inventory':recorded})
+    except ValidationError:
+        return False
+    return target==original and all(k in observed and v==observed[k] for k,v in supplied.items())
+
 def matching_goals(task,rule_id,params,goal_id=None):
     goals=task.get('goal_spec',{}).get('goals',[])
     if goal_id is not None and not any(g['id']==goal_id for g in goals):raise ValidationError('UNKNOWN_GOAL_ID')
@@ -66,7 +96,10 @@ def matching_goals(task,rule_id,params,goal_id=None):
         if g['kind'] not in ('calculation','comparison') or rule_id not in g['rule_ids']:continue
         if g.get('entity_id') and params.get('entity_id')!=g['entity_id']:continue
         if g.get('product_ids') and 'product_id' in params and params['product_id'] not in g['product_ids']:continue
-        if any(params.get(k)!=v for k,v in g.get('params',{}).items()):continue
+        terms=dict(g.get('params',{}))
+        if rule_id=='recipe_batches' and 'inventory' in terms:
+            if not recipe_inventory_matches(params.get('inventory'),terms.pop('inventory'),params.get('entity_id')):continue
+        if any(params.get(k)!=v for k,v in terms.items()):continue
         matches.append(g)
     return matches
 
@@ -107,6 +140,34 @@ def planting_scenarios(task):
     comparable={eid for eid in explicit_entities if eid and len({s['day'] for s in scenarios.values() if s['entity_id']==eid})>1}
     return {gid:s for gid,s in scenarios.items() if s['entity_id'] in comparable}
 
+def quoted_grade_stock(quote,entity_id,catalog):
+    """Bind item, quality and count in one phrase, so swapped grades cannot authorize a batch."""
+    from .state import INPUT_VALUE_WORDS, counted_chinese_integers
+    from .retrieval import alias_spans
+    names=sorted(catalog.get(entity_id,[]),key=len,reverse=True)
+    if not names:return {}
+    item='(?P<item>'+'|'.join(re.escape(n) for n in names)+')'
+    others=[span for eid,aliases in catalog.items() if eid!=entity_id for a in aliases for span in alias_spans(a,quote)]
+    count=r'(?P<count>\d+|[零一二两三四五六七八九十百]+)'
+    unit=r'\s*(?:个|颗|份|粒|株|枚|件)?\s*'
+    stock={}
+    for quality,words in INPUT_VALUE_WORDS['quality'].items():
+        grade='(?:'+'|'.join(map(re.escape,[quality,*words]))+')'
+        label=grade+r'\s*'+item+r'(?:s\b)?'
+        patterns=(count+unit+label,label+r'\s*(?:有|共|[×x:：])?\s*'+count+unit)
+        for pattern in patterns:
+            for match in re.finditer(pattern,quote,re.I):
+                lo,hi=match.span('item')
+                if any(a<=lo and hi<=b for a,b in others):continue
+                if re.search(r'(?:至少|至多|大约|约|不到|没有|并非|不是|[\d.负半到至~～-])\s*$',quote[:match.start()]):return None
+                number=match['count']
+                values={int(number)} if number.isascii() else counted_chinese_integers(number+'个','个')
+                if len(values)!=1:return None
+                value=values.pop()
+                if quality in stock and stock[quality]!=value:return None
+                stock[quality]=value
+    return stock
+
 def parameter_binding(task,rule_id,params,required,*,goal_id=None,identity_aliases=None,alias_catalog_sha256=None,evidence_body=None,product_identity_ids=None):
     """Compare execution operands with recorded inputs; no inferred game values.
 
@@ -119,7 +180,7 @@ def parameter_binding(task,rule_id,params,required,*,goal_id=None,identity_alias
     inputs=task.get('inputs',{});sources=task.get('input_sources',{})
     scoped=inputs.get('entity_inputs',{}).get(params.get('entity_id'),{})
     item=params.get('entity_id','').split(':',1)[-1]
-    inventory_row=next((v for k,v in inputs.get('inventory',{}).items() if k.casefold()==item.casefold()),{})
+    inventory_row=next((v for k,v in inputs.get('inventory',{}).items() if k.replace(' ','_').casefold()==item.casefold()),{})
     confirmation_origin=sources.get('confirmed_entities',{})
     human=confirmation_origin.get('human_confirmation') is True and confirmation_origin.get('source') in ('user_ui','user_confirmation')
     region_ids={r['region_id'] for r in task.get('selected_regions',[]) if isinstance(r,dict) and isinstance(r.get('region_id'),str)}
@@ -172,10 +233,13 @@ def parameter_binding(task,rule_id,params,required,*,goal_id=None,identity_alias
                 anchors=[g for g in goals if anchored_identity(params[key],g)]
                 if anchors:bindings[key]={'source':'user_text_identity_match','goal_ids':[g['id'] for g in anchors],
                     'evidence_quotes':[g['user_quote'] for g in anchors],'alias_catalog_sha256':alias_catalog_sha256,'human_confirmation':False}
-                elif key=='product_id' and rule_id=='processing_value' and evidence_body:
+                elif key=='product_id' and rule_id in ('processing_value','recipe_batches') and evidence_body:
                     from .rules import matches_selector
                     selector={'kind':'relation','subject':target,'predicate':'CAN_PROCESS','object':params[key],'__context':params}
                     valid_body=all(evidence_body.get(k)==task.get(tk) for k,tk in (('task_id','task_id'),('task_revision','revision'),('snapshot_id','snapshot_id')))
+                    machines={f['value'] for f in evidence_body.get('facts',[]) if f['subject']==params[key] and f['predicate']=='equipment' and isinstance(f['value'],str)}
+                    if rule_id=='recipe_batches' and len(machines)==1:
+                        selector.update(method='explicit_machine_recipe',__context={**params,'equipment':next(iter(machines))})
                     relations=[r for r in evidence_body.get('relations',[]) if valid_body and matches_selector(r,selector)]
                     # An explicit product selection bounds the alternatives;
                     # graph reachability cannot silently replace that choice.
@@ -193,7 +257,7 @@ def parameter_binding(task,rule_id,params,required,*,goal_id=None,identity_alias
                     else:missing.append(key)
                 else:missing.append(key)
             continue
-        if key=='quantity' and any(g['inventory_scope']=='remaining' for g in goals):
+        if (key=='quantity' or key=='inventory' and rule_id=='recipe_batches') and any(g['inventory_scope']=='remaining' for g in goals):
             bindings[key]={'source':'reservation_remaining','pending_plan_check':True};continue
         if key in scoped:
             expected=scoped[key];origin=sources.get('entity_inputs')
@@ -208,7 +272,15 @@ def parameter_binding(task,rule_id,params,required,*,goal_id=None,identity_alias
             if len(rows)==1:expected=rows[0][key];origin={'source':'user_confirmation','region_entity':params.get('entity_id')}
             else:missing.append(key);continue
         if not origin:missing.append(key)
-        elif expected!=params[key]:conflicts.append({'field':key,'recorded':expected,'requested':params[key]})
+        elif expected!=params[key] and not (key=='inventory' and rule_id=='recipe_batches' and
+                recipe_inventory_matches(params[key],expected,target)):
+            conflicts.append({'field':key,'recorded':expected,'requested':params[key]})
+        elif key=='inventory' and rule_id=='recipe_batches' and origin.get('source')=='user_text_extracted':
+            from .rules import recipe_stock
+            full=turns.get(origin.get('turn_id'),origin.get('quote',''))
+            reported=quoted_grade_stock(full,target,identity_aliases or {})
+            if reported!=recipe_stock(params):missing.append('inventory')
+            else:bindings[key]=origin
         else:bindings[key]=origin
     if conflicts:return {'status':'INPUT_CONFLICT','conflicts':conflicts,'reason':'Tool operands differ from recorded user inputs.'}
     if missing:return {'status':'NEEDS_INPUT','missing_inputs':sorted(missing),'reason':'Record user-supplied operands and their source before execution.'}
@@ -287,7 +359,7 @@ def explicit_reservation(task, args, aliases):
             'source':source,'options':[{'reserved':{item:{quality:count}},'remaining':remaining}]}
 
 def bind_plan(task,rule_id,params,goals,requested_plan_id=None):
-    if rule_id not in ('sale_value','processing_value'):return None
+    if rule_id not in ('sale_value','processing_value','recipe_batches'):return None
     plan=task.get('inventory_plan_copy',{})
     remaining=any(g.get('inventory_scope')=='remaining' for g in goals)
     if not remaining and not requested_plan_id:return None
@@ -303,9 +375,14 @@ def bind_plan(task,rule_id,params,goals,requested_plan_id=None):
     item=params.get('entity_id','').split(':',1)[-1]
     stock=next((v for k,v in options[selection]['remaining'].items() if k.casefold()==item.casefold()),None)
     if stock is None:return {'status':'INVENTORY_ITEM_NOT_IN_PLAN','entity_id':params.get('entity_id')}
-    available=stock.get(params.get('quality'),0);quantity=params.get('quantity')
-    if type(quantity)!=int or quantity<0 or quantity>available or (remaining and quantity!=available):
-        return {'status':'INVENTORY_PLAN_CONFLICT','available':available,'requested':quantity}
+    if rule_id=='recipe_batches':
+        from .rules import recipe_stock
+        available=stock
+        if recipe_stock(params)!=available:return {'status':'INVENTORY_PLAN_CONFLICT','available':available}
+    else:
+        available=stock.get(params.get('quality'),0);quantity=params.get('quantity')
+        if type(quantity)!=int or quantity<0 or quantity>available or (remaining and quantity!=available):
+            return {'status':'INVENTORY_PLAN_CONFLICT','available':available,'requested':quantity}
     return {'status':'BOUND','plan_id':plan['plan_id'],
             **({'reservation_run_id':plan['reservation_run_id']} if 'reservation_run_id' in plan else {'source':plan['source']}),
             'plan_option':selection,'task_revision':task['revision'],'snapshot_id':task['snapshot_id'],
@@ -321,15 +398,58 @@ def crop_rule_refs(goal,refs,evidence):
     anchor=next((r['id'] for r in evidence.values() if r.get('subject')==target and r.get('predicate')=='growth_days'),None)
     return [*refs,anchor] if anchor and anchor not in refs else refs
 
+def scoped_rule_refs(goal,refs,evidence):
+    """Link a cited general rule to an unambiguous, already visible goal operand."""
+    refs=crop_rule_refs(goal,refs,evidence)
+    target=goal.get('entity_id')
+    if not target:return refs
+    cited=[evidence[r] for r in dict.fromkeys(refs) if r in evidence]
+    if any(r.get('predicate')=='buff_stacking' for r in cited):
+        anchors=[r for r in evidence.values() if r.get('subject')==target and r.get('predicate')=='buff_profile']
+        if len(anchors)==1 and anchors[0]['id'] not in refs and buff_preservation([*cited,anchors[0]]):
+            refs=[*refs,anchors[0]['id']]
+    for rid in refs:
+        rule=evidence.get(rid,{})
+        if rule.get('predicate')!='broadcast_schedule' or rule.get('subject')==target:continue
+        episodes=[key for key,r in evidence.items()
+                  if r.get('subject')==target and r.get('predicate')=='recipe_broadcast'
+                  and isinstance(r.get('value'),dict) and r['value'].get('show')==rule['subject'].removeprefix('entity:')
+                  and r.get('conditions')==rule.get('conditions')]
+        if len(episodes)==1 and episodes[0] not in refs:
+            refs=[*refs,episodes[0]]
+    return refs
+
 def goal_evidence_matches(goal,refs,evidence):
     rows=[evidence[r] for r in refs if r in evidence]
     if not rows:return False
     entity=goal.get('entity_id')
     if entity:
         scoped=[r for r in rows if entity in (r.get('subject'),r.get('object'),r.get('entity_id')) or entity in r.get('entity_ids',[])]
+        # A recipe names its sender, show or equipment in a typed field even
+        # when the subject of the fact is the finished product.
+        for r in rows:
+            predicate=r.get('predicate')
+            value=r.get('value')
+            if predicate=='recipe_mail' and isinstance(value,dict):
+                operands=[value.get('npc')]
+            elif predicate=='recipe_broadcast' and isinstance(value,dict) and isinstance(value.get('show'),str):
+                operands=['entity:'+value['show']]
+            elif predicate in ('batch_recipe','processing_input','batch_quality','equipment'):
+                operands=[r.get('conditions',{}).get('equipment')]
+                if predicate=='equipment':operands.append(value)
+                if predicate=='batch_recipe' and isinstance(value,dict):
+                    operands.extend(value.get(k) for k in ('equipment_id','input_id','product_id'))
+            else:
+                continue
+            if entity in operands and r not in scoped:scoped.append(r)
         if not scoped:return False
         if any(r.get('subject')==entity and r.get('predicate')=='growth_days' for r in scoped):
             scoped.extend(r for r in rows if r.get('subject')=='entity:Calendar' and r.get('predicate') in ('watered_growth','unwatered_growth'))
+        if any(r.get('subject')==entity and r.get('predicate')=='buff_profile' for r in scoped):
+            scoped.extend(r for r in rows if r.get('subject')=='entity:Buffs' and r.get('predicate')=='buff_stacking')
+        shows={'entity:'+r['value']['show'] for r in scoped if r.get('subject')==entity and r.get('predicate')=='recipe_broadcast'
+               and isinstance(r.get('value'),dict) and isinstance(r['value'].get('show'),str)}
+        scoped.extend(r for r in rows if r.get('subject') in shows and r.get('predicate')=='broadcast_schedule')
         rows=scoped
     return set(goal.get('predicates',[]))<={r.get('predicate') for r in rows}
 

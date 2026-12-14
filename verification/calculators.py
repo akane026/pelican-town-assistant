@@ -1,7 +1,8 @@
 """Pure calculations. Every game constant is an explicit argument."""
 from __future__ import annotations
+from fractions import Fraction
 from itertools import combinations
-from math import ceil
+from math import ceil,isfinite
 from .graph import EvidenceError
 
 
@@ -44,10 +45,13 @@ def stage_date_consistent(durations,stage,elapsed_growth_nights):
 
 
 def process_value(base_price,raw_quality_price,multiplier,offset,quantity,historical_cost=None):
-    for value,name in [(base_price,'base_price'),(raw_quality_price,'raw_quality_price'),(multiplier,'multiplier'),(offset,'offset')]:integer(value,name)
+    for value,name in [(base_price,'base_price'),(raw_quality_price,'raw_quality_price'),(offset,'offset')]:integer(value,name)
+    if type(multiplier) not in (int,float) or multiplier<0 or (type(multiplier)==float and not isfinite(multiplier)):
+        raise TaskError('INVALID_INPUT','multiplier')
     integer(quantity,'quantity',1)
     if historical_cost is not None:integer(historical_cost,'historical_cost')
-    unit=base_price*multiplier+offset;sales=unit*quantity;opportunity=raw_quality_price*quantity
+    # The game sells whole-gold units. Truncate per item before multiplying a stack.
+    unit=int(base_price*Fraction(str(multiplier))+offset);sales=unit*quantity;opportunity=raw_quality_price*quantity
     return {'unit_value_g':unit,'sales_g':sales,'raw_opportunity_cost_g':opportunity,
             'incremental_value_g':sales-opportunity,'profit_after_historical_cost_g':None if historical_cost is None else sales-historical_cost}
 

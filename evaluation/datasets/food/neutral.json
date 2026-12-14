@@ -1,0 +1,14 @@
+[
+  {
+    "expected": [
+      "普通幸运午餐加3幸运",
+      "生鱼片无增益，不会覆盖",
+      "一份任选1条鱼"
+    ],
+    "id": "Q16",
+    "origin": "结合该帖下矿带增益食物和用生鱼片恢复的回帖，追问替换规则与鱼种限制。",
+    "question": "我想下矿带幸运午餐和生鱼片。普通幸运午餐加多少幸运？效果还在时吃生鱼片回血，会把幸运顶掉吗？提前做一份生鱼片，必须用指定品种的鱼吗？",
+    "source": "https://www.reddit.com/r/StardewValley/comments/1cd5tnb/",
+    "split": "neutral_holdout"
+  }
+]

@@ -32,14 +32,16 @@ def setup(install, project):
     logs = install / "artifacts/v3/model/logs"
     logs.parent.mkdir(parents=True, exist_ok=True)
     shared = project / "artifacts/v3/model/logs"
-    if not logs.exists():
+    try:
         logs.symlink_to(shared, target_is_directory=True)
+    except FileExistsError:
+        pass
     if logs.resolve() != shared.resolve():
         raise ValueError("Use the shared real provider call ledger")
     return config["CHATECNU_API_KEY"]
 
 
-def request_case(client, case, manifest, report, key, install, confirm):
+def request_case(client, case, manifest, report, key, install, confirm, vision_only=False):
     def request(method, route, **kwargs):
         response = client.request(method, route, **kwargs)
         report["routes"][method + " " + route] = response.status_code
@@ -67,7 +69,13 @@ def request_case(client, case, manifest, report, key, install, confirm):
                                      "image_id": upload["image_id"], "bbox": spec["bbox"],
                                      "kind": spec["kind"]})
         report.update(image_sha256=spec["sha256"], bbox=spec["bbox"], kind=spec["kind"],
-                      match=match["match"])
+                      match=match["match"], region_id=match["region"]["region_id"])
+    if vision_only:
+        expected = case["expected"]["entity_id"]
+        ids = [r["entity_id"] for r in report["match"]["candidates"]]
+        report.update(mode="http_region_without_model", expected_entity=expected, returned_ids=ids,
+                      passed=ids == ([expected] if expected else []))
+        return
     def turn(message):
         post("/api/chat", {"task_id": tid, "message": message},
              headers={"Authorization": "Bearer " + key})
@@ -81,8 +89,7 @@ def request_case(client, case, manifest, report, key, install, confirm):
 
     detail = turn(case["question"])
     state = detail["task"]
-    report.update(answer=state["answer"], inputs=state["inputs"], events=detail["events"], citation_drawers={})
-    for ref in state["answer"].get("claim_evidence_refs", []):
+    def inspect_ref(ref):
         drawer = request("GET", "/api/record", params={"id": ref, "task_id": tid})
         assert drawer["snapshot_id"] == task["snapshot_id"] and drawer["record"]["id"] == ref
         sources = []
@@ -93,13 +100,20 @@ def request_case(client, case, manifest, report, key, install, confirm):
             if hashlib.sha256(ev["quote"].encode()).hexdigest() != ev["quote_sha256"]:
                 raise ValueError("A citation's displayed quote differs")
             sources.append({k: ev[k] for k in ("id", "page_id", "url", "locator", "quote", "source_sha256")})
-        report["citation_drawers"][ref] = {"sources": sources, "quarantined": drawer.get("quarantined", False)}
+        return {"sources": sources, "quarantined": drawer.get("quarantined", False)}
+
+    report.update(answer=state["answer"], inputs=state["inputs"], events=detail["events"],
+                  citation_drawers={ref:inspect_ref(ref) for ref in state["answer"].get("claim_evidence_refs", [])})
     if confirm and len(report.get("match", {}).get("candidates", [])) == 1:
         chosen = report["match"]["candidates"][0]["entity_id"]
+        if "entity_id" in case.get("expected", {}) and case["expected"]["entity_id"] != chosen:
+            report["confirmation_skipped"] = "CANDIDATE_DIFFERS_FROM_FROZEN_LABEL"
+            return
         updated = post("/api/confirm", {"task_id": tid, "revision": state["revision"],
                                        "region_id": match["region"]["region_id"], "entity_id": chosen})
-        followup = turn("我刚才已经手动确认了。请告诉我确认的是哪一种物品，不用判断数量和品质。")
+        followup = turn(case.get("followup", "我刚才已经手动确认了。请告诉我确认的是哪一种物品，不用判断数量和品质。"))
         report["simulated_confirmation"] = {"selected_id": chosen, "inputs_after_confirm": updated["inputs"],
+                                            "citation_drawers":{ref:inspect_ref(ref) for ref in followup["task"]["answer"].get("claim_evidence_refs", [])},
                                             "answer": followup["task"]["answer"], "events": followup["events"][len(detail["events"]):]}
 
 
@@ -109,16 +123,21 @@ def main():
     parser.add_argument("manifest", type=Path)
     parser.add_argument("output", type=Path)
     parser.add_argument("--exercise-confirmation", action="store_true", help="Select the unique candidate as a simulated test user")
+    parser.add_argument("--vision-only", action="store_true", help="Evaluate the uploaded region over HTTP without requesting a model answer")
     args = parser.parse_args()
     project = Path(__file__).resolve().parents[1]
     install = args.install.resolve()
-    key = setup(install, project)
+    if install == project or not (install/"data/latest_candidate.json").is_file():
+        parser.error("The target must be an isolated installation with a candidate")
+    spec = read(args.manifest)
+    if args.vision_only and ("image" not in spec or args.exercise_confirmation):
+        parser.error("--vision-only requires an image case and excludes simulated confirmation")
+    key = None if args.vision_only else setup(install, project)
     sys.path.insert(0, str(install))
     from stardew_agent.core import ROOT
     from stardew_agent.server import make_server
     if ROOT != install:
         raise ValueError("Run against the isolated install")
-    spec = read(args.manifest)
     report = {"case": spec["id"], "question": spec["question"], "source": spec["source"],
               "manifest_sha256": sha(args.manifest), "human_confirmation_supplied": False,
               "code": {p.name: sha(p) for p in sorted((install / "stardew_agent").glob("*.py"))},
@@ -132,7 +151,7 @@ def main():
                 try:
                     with httpx.Client(base_url=f"http://127.0.0.1:{server.server_port}",
                                       timeout=120, trust_env=False) as client:
-                        request_case(client, spec, args.manifest, report, key, install, args.exercise_confirmation)
+                        request_case(client, spec, args.manifest, report, key, install, args.exercise_confirmation, args.vision_only)
                 finally:
                     server.shutdown()
                     thread.join(5)
@@ -141,7 +160,7 @@ def main():
             raise
         finally:
             json.dump(report, output, indent=2, ensure_ascii=False)
-    print(spec["id"], (report.get("answer") or {}).get("status"), args.output)
+    print(spec["id"], report.get("passed", (report.get("answer") or {}).get("status")), args.output)
 
 
 if __name__ == "__main__":

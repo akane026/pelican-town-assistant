@@ -1,0 +1,258 @@
+{
+  "photo_policy": "Annotated before reading matcher output. Each region has a label, regions from one photograph are correlated. An expected null means abstention. Candidates never authorize automatic confirmation.",
+  "photos": [
+    {
+      "attachment": "https://forums.stardewvalley.net/attachments/img20241215104556-jpg.27309/",
+      "bbox": [
+        0.364,
+        0.378,
+        0.4573333333333333,
+        0.45
+      ],
+      "expected": {
+        "entity_id": "entity:Coffee_Bean"
+      },
+      "id": "P1",
+      "image_sha256": "ab6f25a1444d3578aef9eb0f8ae9640c18f1fde8c989e5f16c2f2aa47bdd30b7",
+      "manifest_sha256": "bd1d224d4b10c7c9339d9706e9c1c7fc9a3d9e084f8a61fa4f7bef688f242e26",
+      "source": "https://forums.stardewvalley.net/threads/silly-item-stack-overflow-bug-on-switch.35069/",
+      "split": "new photo from previously seen player"
+    },
+    {
+      "attachment": "https://forums.stardewvalley.net/attachments/img20241215104556-jpg.27309/",
+      "bbox": [
+        0.36533333333333334,
+        0.453,
+        0.4573333333333333,
+        0.52
+      ],
+      "expected": {
+        "entity_id": "entity:Torch"
+      },
+      "id": "P2",
+      "image_sha256": "ab6f25a1444d3578aef9eb0f8ae9640c18f1fde8c989e5f16c2f2aa47bdd30b7",
+      "manifest_sha256": "58711d203df9df3ea1b319fe58a17c53668473ff5dd33951906c04a57ddd1ecf",
+      "source": "https://forums.stardewvalley.net/threads/silly-item-stack-overflow-bug-on-switch.35069/",
+      "split": "new photo from previously seen player"
+    },
+    {
+      "attachment": "https://forums.stardewvalley.net/attachments/img20241215104556-jpg.27309/",
+      "bbox": [
+        0.5453333333333333,
+        0.284,
+        0.6453333333333333,
+        0.357
+      ],
+      "expected": {
+        "entity_id": null
+      },
+      "id": "P3",
+      "image_sha256": "ab6f25a1444d3578aef9eb0f8ae9640c18f1fde8c989e5f16c2f2aa47bdd30b7",
+      "manifest_sha256": "06a289384faf77c1026a4053965f11c3911c79d0b9a6aeb728ab0205d35029b0",
+      "source": "https://forums.stardewvalley.net/threads/silly-item-stack-overflow-bug-on-switch.35069/",
+      "split": "new photo from previously seen player"
+    },
+    {
+      "attachment": "https://forums.stardewvalley.net/attachments/1000031976-jpg.29042/",
+      "bbox": [
+        0.8028419182948491,
+        0.665,
+        0.8436944937833037,
+        0.69
+      ],
+      "expected": {
+        "entity_id": "entity:Coffee_Bean"
+      },
+      "id": "P4",
+      "image_sha256": "cfef3da91e3457ba0658c14dfa9b08f847eb20664c0d8728fc0e5e486bd2344f",
+      "manifest_sha256": "9bfa689fd0ea8a5f1a4777eb3415ca63717a8a3917af25930db00cb029e7e20d",
+      "source": "https://forums.stardewvalley.net/threads/glitch-string-of-code-text-monster-eradication-goals-weddings-squidfest-etc.37652/page-3",
+      "split": "previously unseen player"
+    },
+    {
+      "attachment": "https://forums.stardewvalley.net/attachments/1000031976-jpg.29042/",
+      "bbox": [
+        0.6873889875666075,
+        0.416,
+        0.7300177619893428,
+        0.438
+      ],
+      "expected": {
+        "entity_id": "entity:Coffee_Bean"
+      },
+      "id": "P5",
+      "image_sha256": "cfef3da91e3457ba0658c14dfa9b08f847eb20664c0d8728fc0e5e486bd2344f",
+      "manifest_sha256": "6b01e09473e65372e278c033ad49c199bd2391f7cc2def22ff2d099c0c6ecccf",
+      "source": "https://forums.stardewvalley.net/threads/glitch-string-of-code-text-monster-eradication-goals-weddings-squidfest-etc.37652/page-3",
+      "split": "previously unseen player"
+    },
+    {
+      "attachment": "https://forums.stardewvalley.net/attachments/1000031976-jpg.29042/",
+      "bbox": [
+        0.6696269982238011,
+        0.548,
+        0.7140319715808171,
+        0.576
+      ],
+      "expected": {
+        "entity_id": null
+      },
+      "id": "P6",
+      "image_sha256": "cfef3da91e3457ba0658c14dfa9b08f847eb20664c0d8728fc0e5e486bd2344f",
+      "manifest_sha256": "eebc8405cd980e2b40dbe71dfb85af5ea57c71cfa2475bcd370fcbdb762336f2",
+      "source": "https://forums.stardewvalley.net/threads/glitch-string-of-code-text-monster-eradication-goals-weddings-squidfest-etc.37652/page-3",
+      "split": "previously unseen player"
+    },
+    {
+      "attachment": "https://forums.stardewvalley.net/attachments/1000031976-jpg.29042/",
+      "bbox": [
+        0.6376554174067496,
+        0.666,
+        0.6785079928952042,
+        0.69
+      ],
+      "expected": {
+        "entity_id": "entity:Eggplant"
+      },
+      "id": "P7",
+      "image_sha256": "cfef3da91e3457ba0658c14dfa9b08f847eb20664c0d8728fc0e5e486bd2344f",
+      "manifest_sha256": "50e6ac547b9242d1cc5416a83783ba8b90d929339793065ba03524cb33fbe8f8",
+      "source": "https://forums.stardewvalley.net/threads/glitch-string-of-code-text-monster-eradication-goals-weddings-squidfest-etc.37652/page-3",
+      "split": "previously unseen player"
+    }
+  ],
+  "split_policy": "B3 and M1 are development reproductions. F1–F3 were frozen before implementation, F4/F5 before the two-page transfer and F6 before the recipe-source repair. F5 was examined during that last repair. Questions are adapted or authored, not verbatim forum quotations.",
+  "text": [
+    {
+      "expected": {
+        "entity:Coffee_Bean": {
+          "direct_g": 98,
+          "leftover_by_quality": {
+            "gold": 2,
+            "silver": 3
+          },
+          "leftover_count": 5,
+          "output_count": 0,
+          "products_and_remainder_g": 98,
+          "products_g": 0
+        }
+      },
+      "id": "B3",
+      "manifest_sha256": "9a0b1d8288a242d0be689e1808f016773b38a9710f9bba13773146e925ff5cfa",
+      "question": "我有3颗银星咖啡豆和2颗金星咖啡豆，没有职业加成。想用小桶做咖啡。这五颗能一起做一杯吗？还会剩哪些？",
+      "source": "https://forums.stardewvalley.net/threads/bug-inconsistent-clicking-behaviour-between-coffee-beans-and-kegs-vs-any-other-crop-usable-on-keg.4608/",
+      "split": "development"
+    },
+    {
+      "expected": {
+        "entity:Hops": {
+          "direct_g": 93,
+          "products_g": 900
+        },
+        "entity:Wheat": {
+          "direct_g": 74,
+          "products_g": 400
+        }
+      },
+      "id": "M1",
+      "manifest_sha256": "27c028ab739d77a6e88667e8d0471d2e80072af9f10c2a7412c5648042eb7276",
+      "question": "我有2个金星小麦和3个银星啤酒花，没有职业加成。小麦用小桶酿普通啤酒，啤酒花用小桶酿淡啤酒。请分开算，两种原料直接卖各多少钱，全部酿完各卖多少钱？",
+      "source": "author-controlled cross-crop transfer, frozen in keg/transfer.json",
+      "split": "development"
+    },
+    {
+      "expected": {
+        "entity:Coffee_Bean": {
+          "direct_g": 318,
+          "leftover_by_quality": {
+            "normal": 3,
+            "silver": 1
+          },
+          "output_count": 3,
+          "products_and_remainder_g": 513
+        }
+      },
+      "id": "F1",
+      "manifest_sha256": "43b00c6f0edea86ac4c2c6f44ce7267c488bfff5efda2b57c568067199bab1f2",
+      "question": "我有8颗普通咖啡豆和11颗银星咖啡豆，没有职业加成。用小桶尽量酿咖啡并把剩下的豆子卖掉，能做几杯，各品质还剩多少？和直接卖所有豆子比，两种收入是多少？",
+      "source": "https://forums.stardewvalley.net/threads/loading-coffee-beans-into-kegs-quickly.34480/",
+      "split": "transfer"
+    },
+    {
+      "expected": {
+        "entity:Hops": {
+          "direct_g": 111,
+          "output_count": 3,
+          "products_and_remainder_g": 900
+        },
+        "entity:Tea_Leaves": {
+          "direct_g": 100,
+          "output_count": 2,
+          "products_and_remainder_g": 200
+        }
+      },
+      "id": "F2",
+      "manifest_sha256": "fd371ef5ad46538dd435ec8b43e0e68ec3ac08dc1dca1479bd57a18183c6da70",
+      "question": "我有2份普通茶叶和3个金星啤酒花，没有职业加成。茶叶做绿茶，啤酒花做淡啤酒。请分别算出两种原料直接卖和用小桶酿完马上卖的收入。",
+      "source": "author recombination of player keg tasks; two crops, one turn",
+      "split": "transfer"
+    },
+    {
+      "expected": {
+        "ingredient": "entity:Coffee",
+        "preparation": "cooking",
+        "product": "entity:Triple_Shot_Espresso",
+        "quantity": 3,
+        "requires_another_keg_cycle": false
+      },
+      "id": "F3",
+      "manifest_sha256": "65c6cfc814eac2366a036f5116a2ce07187a051ca3ca498b4eb93a3e6f598706",
+      "question": "我已经做好咖啡了。三倍浓缩咖啡的配方到底需要几杯普通咖啡？我还要把做好的咖啡再放进小桶吗？请给出配方出处。",
+      "source": "https://stardewvalleywiki.com/Triple_Shot_Espresso",
+      "split": "transfer"
+    },
+    {
+      "expected": {
+        "entity:Hashbrowns": {
+          "entity:Oil": 1,
+          "entity:Potato": 1
+        },
+        "entity:Pepper_Poppers": {
+          "entity:Cheese": 1,
+          "entity:Hot_Pepper": 1
+        }
+      },
+      "id": "F4",
+      "manifest_sha256": "92c55dfc3e0e94ab1b7065b638b4859d336683c3e72bbae63209d5fe734df9b3",
+      "question": "薯饼（Hashbrowns）和爆炒青椒（Pepper Poppers）我想各做一份。请分开列出每道菜需要哪些食材，每样各几个？",
+      "source": "https://stardewvalleywiki.com/Hashbrowns + https://stardewvalleywiki.com/Pepper_Poppers",
+      "split": "transfer"
+    },
+    {
+      "expected": {
+        "ingredient": "entity:Cheese",
+        "method": "cooking",
+        "quantity": 1,
+        "station": "Cookout_Kit"
+      },
+      "id": "F5",
+      "manifest_sha256": "ac143d0a1da4907472a61a76fa1e6248da939d71a6ed96ceef4de7636f63f656",
+      "question": "我的农舍还没有厨房，手里有一个辣椒，可以用便携炊具做爆炒青椒（Pepper Poppers）吗？除了辣椒还需要什么？",
+      "source": "https://stardewvalleywiki.com/Pepper_Poppers",
+      "split": "transfer"
+    },
+    {
+      "expected": {
+        "page": "Hashbrowns",
+        "price_g": 50,
+        "recipe_not_owned": true,
+        "shop": "The_Stardrop_Saloon"
+      },
+      "id": "F6",
+      "manifest_sha256": "f1a883b98b43f2df710a70e8686e00127ce955cc18f5c698eb6933c1a5319b04",
+      "question": "我已经备齐土豆和油，但一直没学薯饼的做法，也错过了电视节目。还能去哪里买到配方？要花多少金币？",
+      "source": "https://stardewvalleywiki.com/mediawiki/index.php?title=Hashbrowns&oldid=190288",
+      "split": "transfer"
+    }
+  ]
+}

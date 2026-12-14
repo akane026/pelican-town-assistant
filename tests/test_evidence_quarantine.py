@@ -50,10 +50,13 @@ def test_legacy_disputed_image_on_disk_and_direct_use(tmp_path, monkeypatch):
 
 
 def test_conflicted_records_cannot_enter_candidate_bundles_or_support_claims():
-    fact = {'id': 'fact:x', 'review_status': 'conflicted'}
+    fact = {'id': 'fact:x', 'review_status': 'conflicted', 'evidence_ids':['evidence:shared']}
     snapshot = SimpleNamespace(records={'facts': {fact['id']: fact}, 'relations': {}},
                                domain={'facts': [fact], 'relations': [], 'alignments': []})
     with pytest.raises(core.ValidationError, match='QUARANTINED_EVIDENCE'):
         BundleStore().prepare(snapshot, ['fact:x'], [], [], task_id='t', revision=0, trace={}, candidate=True)
     assert not answer_evidence_allowed(fact, 'candidate_diagnostic')
+    assert not answer_evidence_allowed({'id':'evidence:shared'}, 'candidate_diagnostic', snapshot=snapshot)
+    assert answer_evidence_allowed({'id':'fact:independent','evidence_ids':['evidence:shared']},
+                                   'candidate_diagnostic', snapshot=snapshot)
     assert not eligible_alignment(snapshot, {'target_kind': 'fact', 'target_id': 'fact:x'})

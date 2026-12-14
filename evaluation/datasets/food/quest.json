@@ -1,0 +1,14 @@
+[
+  {
+    "expected": [
+      "如未学到，莱纳斯至少3心，查看配方信",
+      "一份任意鱼1条，不指定鱼种",
+      "不凭空判断任务存档状态"
+    ],
+    "id": "Q9",
+    "origin": "原帖中文转述，保留皮埃尔任务、已升级厨房和已有鱼，追加鱼种核对。",
+    "question": "我接了皮埃尔要生鱼片的任务，鱼有了，厨房也升级了，但菜单里看不到这个菜。还差哪一步？必须是哪一种鱼吗？",
+    "source": "https://www.reddit.com/r/StardewValley/comments/1sktmz0/sashimi_quest/",
+    "split": "new_after_guard"
+  }
+]

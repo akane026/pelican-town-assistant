@@ -73,6 +73,18 @@ def test_roundtrip_and_activation(source, tmp_path):
     assert snap.id == sid and snap.domain['facts'][0]['value'] == 70
 
 
+def test_activation_checks_the_candidate_seen_before_the_audit(source,tmp_path):
+    _,sid,archive=source
+    target=tmp_path/'recipient'
+    write(target/bundle.POINTER,{'snapshot_id':'newer-selection'})
+    with pytest.raises(ValidationError,match='EXPECTED_CANDIDATE_CHANGED'):
+        bundle.import_bundle(archive,root=target,expected_candidate='older-selection')
+    assert read(target/bundle.POINTER)['snapshot_id']=='newer-selection'
+    assert not (target/'data/snapshots'/sid).exists()
+    assert bundle.import_bundle(archive,root=target,expected_candidate='newer-selection')['activated']
+    assert not bundle.import_bundle(archive,root=target,expected_candidate='newer-selection')['new_snapshot']
+
+
 def test_damage_and_extra_members_leave_pointer_unchanged(source, tmp_path):
     _, _, archive = source
     target = tmp_path / 'destination'

@@ -10,6 +10,15 @@ from stardew_agent import model, providers
 from stardew_agent.core import read
 
 
+def test_clean_install_loads_public_model_settings_without_an_example_key(tmp_path,monkeypatch):
+    monkeypatch.setattr(providers,'ROOT',tmp_path)
+    (tmp_path/'.env.example').write_text('CHATECNU_BASE_URL=https://chat.ecnu.edu.cn/open/api/v1\n'
+                                       'CHATECNU_MODEL=sample\nCHATECNU_API_KEY=example-only\n')
+    client=providers.ChatECNU(logbase=tmp_path/'logs')
+    assert client.config['CHATECNU_MODEL']=='sample'
+    assert client.call('sample',[],label='offline')['reason']=='API_KEY_MISSING'
+
+
 @pytest.fixture
 def config():
     return {

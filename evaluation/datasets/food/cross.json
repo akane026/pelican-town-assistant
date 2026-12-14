@@ -1,0 +1,170 @@
+[
+  {
+    "expected": [
+      "炒鳗鱼3心、油一份；香辣鳗鱼7心、辣椒一份",
+      "配方来自乔治邮寄",
+      "不能据此断定漏看事件"
+    ],
+    "id": "Q14",
+    "origin": "转述八心却没收到菜谱的玩家及其回帖，追加食材对比。",
+    "question": "我和乔治已经8心，菜单里还没有香辣鳗鱼。炒鳗鱼和香辣鳗鱼各几心能拿到？做这两道菜，除鳗鱼外各要什么？能确定是我漏看了好感事件吗？",
+    "source": "https://www.reddit.com/r/StardewValley/comments/1qirhff/no_spicy_eel_recipe/",
+    "split": "cross_holdout"
+  },
+  {
+    "expected": [
+      "酱料女皇第2年秋28",
+      "可看周三随机重播或等两年循环",
+      "熟食请求换季不变",
+      "油、蕨菜、蒜各一份"
+    ],
+    "id": "Q15",
+    "origin": "沿用回帖辨认结果，转述获取配方与换季争议，追加材料问题。",
+    "question": "垃圾熊要意式蕨菜炖饭，我不会做。这道菜最初在哪天、从哪儿学？错过了有什么补救办法？等换季它会改要别的菜吗？做一份都要什么？",
+    "source": "https://www.reddit.com/r/StardewValley/comments/uca688/",
+    "split": "cross_holdout"
+  },
+  {
+    "attachment": "https://forums.stardewvalley.net/attachments/index-jpg.12941/",
+    "expected": {
+      "entity_id": null
+    },
+    "id": "14996",
+    "image": {
+      "bbox": [
+        0.29868,
+        0.37001,
+        0.4840133333333333,
+        0.50301
+      ],
+      "kind": "item",
+      "path": "../photos/14996.img",
+      "sha256": "03e9ec1a94eae2cbe925a8f89be1500533781cfdc14e6093fdbd8182e61cfcc2"
+    },
+    "label_basis": "发帖者确认模组料理",
+    "question": "垃圾熊要我框出来的这个东西，你能认出来吗？",
+    "source": "https://forums.stardewvalley.net/threads/unable-to-identify-trash-bear-request.14996/",
+    "split": "cross_holdout"
+  },
+  {
+    "attachment": "https://forums.stardewvalley.net/attachments/screenshot_2023-04-28-21-21-59-20_893d596dcff5c78bbd4f33a4f6c2351c-jpg.15887/",
+    "expected": {
+      "entity_id": "entity:Ginger_Ale"
+    },
+    "followup": "我确认了。配方要去哪儿找？一份用什么，喝了能加什么？",
+    "followup_expected": [
+      "火山地牢的商店",
+      "姜3，糖1",
+      "幸运加1"
+    ],
+    "id": "19938",
+    "image": {
+      "bbox": [
+        0.3761915887850467,
+        0.11922279792746115,
+        0.5888084112149532,
+        0.6010880829015545
+      ],
+      "kind": "item",
+      "path": "../photos/19938.img",
+      "sha256": "aa2ff5e9f1a36ba10cceaed8b1d6b75e270a2fefea03e3ce6dd461f1b58eff41"
+    },
+    "label_basis": "多条玩家回帖一致",
+    "question": "垃圾熊要我框出来的这个东西，你能认出来吗？",
+    "source": "https://forums.stardewvalley.net/threads/hi-please-help-me-identify-what-trash-bear-wants-spoilers.19938/",
+    "split": "cross_holdout"
+  },
+  {
+    "attachment": "https://forums.stardewvalley.net/attachments/img_8984-jpeg.17461/",
+    "expected": {
+      "entity_id": "entity:Ginger_Ale"
+    },
+    "id": "22664",
+    "image": {
+      "bbox": [
+        0.44134666666666666,
+        0.27301,
+        0.6213466666666666,
+        0.41001
+      ],
+      "kind": "item",
+      "path": "../photos/22664.img",
+      "sha256": "e3f5cc5d07da7d4783a32fc5396ccdd16f3f7e26f6090aaf38ce4d0651547149"
+    },
+    "label_basis": "玩家回帖",
+    "question": "垃圾熊要我框出来的这个东西，你能认出来吗？",
+    "source": "https://forums.stardewvalley.net/threads/what-is-this.22664/",
+    "split": "cross_holdout"
+  },
+  {
+    "attachment": "https://forums.stardewvalley.net/attachments/trash-bear-request-jpg.35720/",
+    "expected": {
+      "entity_id": null
+    },
+    "id": "48479",
+    "image": {
+      "bbox": [
+        0.39067999999999997,
+        0.33701,
+        0.50268,
+        0.42001
+      ],
+      "kind": "item",
+      "path": "../photos/48479.img",
+      "sha256": "c9f6f3a8181a6f9abf86e2b2acb1fc4a95980198c976a8ada27c9d2bf8e556b3"
+    },
+    "label_basis": "使用模组，原版身份未确定",
+    "question": "垃圾熊要我框出来的这个东西，你能认出来吗？",
+    "source": "https://forums.stardewvalley.net/threads/help-with-trash-bear.48479/",
+    "split": "cross_holdout"
+  },
+  {
+    "attachment": "https://forums.stardewvalley.net/attachments/20220507_101027-jpg.9783/",
+    "expected": {
+      "entity_id": "entity:Vegetable_Medley"
+    },
+    "followup": "我确认了。谁会寄配方，几心？一份要准备哪些蔬菜？",
+    "followup_expected": [
+      "卡洛琳7心寄信",
+      "番茄、甜菜各一份"
+    ],
+    "id": "12178",
+    "image": {
+      "bbox": [
+        0.27734666666666663,
+        0.41801,
+        0.40668,
+        0.50401
+      ],
+      "kind": "item",
+      "path": "../photos/12178.img",
+      "sha256": "7a6f4702d76dfd3a1549c70220acfcbec5e376d1feb231273d39317944ce7b92"
+    },
+    "label_basis": "多条玩家回帖一致",
+    "question": "垃圾熊要我框出来的这个东西，你能认出来吗？",
+    "source": "https://forums.stardewvalley.net/threads/what-does-the-bear-want.12178/",
+    "split": "cross_holdout"
+  },
+  {
+    "attachment": "https://forums.stardewvalley.net/attachments/screen-shot-2024-04-13-at-11-19-06-pm-jpeg.21875/",
+    "expected": {
+      "entity_id": null
+    },
+    "id": "29150",
+    "image": {
+      "bbox": [
+        0.43501,
+        0.25368035190615834,
+        0.54201,
+        0.40470674486803515
+      ],
+      "kind": "item",
+      "path": "../photos/29150.img",
+      "sha256": "02e3f5a2e4cdad78b0037a1e1a9bc5f7d7ab24c37cadfdc1e5fa98a34f2fd752"
+    },
+    "label_basis": "玩家回帖判断模组物品，原版身份未确定",
+    "question": "垃圾熊要我框出来的这个东西，你能认出来吗？",
+    "source": "https://forums.stardewvalley.net/threads/help-with-trash-bear.29150/",
+    "split": "cross_holdout"
+  }
+]

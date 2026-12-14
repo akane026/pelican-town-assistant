@@ -1,7 +1,7 @@
 """Pure evidence-bound calculations: deliberately no knowledge/retrieval imports."""
 from itertools import combinations
 from .core import ValidationError,ident,canonical
-from .rules import RULES,dependencies,missing_dependencies,rule_audit,rule_fingerprint,matches_selector
+from .rules import RULES,dependencies,missing_dependencies,rule_audit,rule_fingerprint,matches_selector,recipe_stock
 from .evidence import VerifiedBundle
 from verification.calculators import process_value,crafting,stage_remaining,integer
 
@@ -12,7 +12,9 @@ def execute(rule_id,bundle:VerifiedBundle,params,*,formal=False):
     if missing or dep.get('dependency_discovery_incomplete'):return {'status':'INCOMPLETE_EVIDENCE','missing_dependencies':missing or dep['selectors']}
     if formal and (body['execution_mode']!='released' or rule_audit(rule_id)['status']!='approved_human'):return {'status':'BLOCKED','reason':'KNOWLEDGE_OR_RULE_REVIEW_PENDING'}
     if params.get('quality','normal') not in QUALITY:return {'status':'UNSUPPORTED_CONDITIONS','reason':'quality'}
-    if params.get('profession','none')!='none':return {'status':'UNSUPPORTED_CONDITIONS','reason':'profession'}
+    profession=params.get('profession','none')
+    if profession!='none' and (rule_id!='sale_value' or profession!='tiller'):
+        return {'status':'UNSUPPORTED_CONDITIONS','reason':'profession'}
     used=[];relations=[]
     def get(s,p,u):
         values=[f for f in body['facts'] if matches_selector(f,{'subject':s,'predicate':p,'unit':u,'__context':params})]
@@ -43,11 +45,43 @@ def execute(rule_id,bundle:VerifiedBundle,params,*,formal=False):
                 if stage>len(durations) or elapsed>=durations[stage-1]:raise ValidationError('STAGE_ELAPSED_CONFLICT')
                 exact=sum(durations[stage-1:])-elapsed;interval=[exact,exact]
             out={'remaining_growth_nights':interval,'stage':stage};steps=['Only confirmed effective growth nights narrow the interval.']
+    elif rule_id=='recipe_batches':
+        operands={}
+        for sel in dep['selectors']:
+            if sel['kind']!='fact':continue
+            rows=[row for row in body['facts'] if matches_selector(row,sel)]
+            if len({canonical(row['value']) for row in rows})!=1:raise ValidationError('CONFLICTING_FACTS')
+            used.extend(rows)
+            operands[sel['predicate']]=rows[0]['value']
+        batch=operands['batch_recipe']
+        stock=recipe_stock(params)
+        if batch['input_count']>1:
+            policy=operands['batch_quality']
+            if not isinstance(policy,dict) or policy.get('mode')!='same_quality':
+                return {'status':'UNSUPPORTED_CONDITIONS','reason':'batch_quality'}
+            if any(q not in policy.get('qualities',[]) for q,n in stock.items() if n):
+                return {'status':'UNSUPPORTED_CONDITIONS','reason':'undocumented_batch_quality'}
+        batches=direct=remainder=0
+        left={}
+        for grade,quantity in stock.items():
+            complete,left[grade]=divmod(quantity,batch['input_count'])
+            price=operands.get('sell_'+grade,0)
+            batches+=complete
+            direct+=quantity*price
+            remainder+=left[grade]*price
+        output=batches*batch['output_count']
+        sales=output*operands['fresh_sale_price']
+        out={'equipment':batch['equipment_id'],'input_per_batch':batch['input_count'],'output_per_batch':batch['output_count'],
+             'batches':batches,'output_count':output,'leftover_by_quality':left,'leftover_count':sum(left.values()),
+             'unit_value_g':operands['fresh_sale_price'],'direct_g':direct,'products_g':sales,'remainder_g':remainder,
+             'products_and_remainder_g':sales+remainder,'incremental_value_g':sales+remainder-direct,'schedule_supported':False}
+        steps=['Divide each quality stack into complete batches; retain remainders at their original quality.',
+               f"{output} × {operands['fresh_sale_price']} + {remainder} = {sales+remainder} g"]
     elif rule_id=='processing_value':
         p=params['product_id'];formula=get(p,'value_formula','g');machine=get(p,'equipment','entity')
         get(e,'category','category');base=get(e,'sell_normal','g');raw=get(e,'sell_'+params['quality'],'g')
         out=process_value(base,raw,formula['multiplier'],formula['offset'],params['quantity']);out['equipment']=machine;out['schedule_supported']=False
-        steps=[f"{base} × {formula['multiplier']} + {formula['offset']} = {out['unit_value_g']} g per processed item"]
+        steps=[f"floor({base} × {formula['multiplier']} + {formula['offset']}) = {out['unit_value_g']} g per processed item"]
     elif rule_id=='crafting_gap':
         out=crafting(get(e,'materials','items'),params['quantity'],params['inventory'],get(e,'farming_level','level'),params['user_level'])
         steps=['required quantity × target count − observed inventory, floored at zero']

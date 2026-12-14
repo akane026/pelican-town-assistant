@@ -202,16 +202,23 @@ class Snapshot:
 
 def review_export(snapshot_id):
     s=Snapshot(snapshot_id,allow_candidate=True);queue=[]
+    from .capabilities import snapshot_quarantined_ids
+    from .graph_conflicts import fact_conflicts, relation_type_conflicts
+    blocked=snapshot_quarantined_ids(s)
+    disputes=fact_conflicts(s.domain['facts'])+relation_type_conflicts(s.records['entities'],s.domain['relations'])
     for group in ('facts','relations','alignments'):
         for row in s.domain[group]:
             from .capabilities import record_dependencies
             queue.append({'id':row['id'],'record_type':group,'candidate':row,'evidence':[s.records['evidence'][e] for e in row['evidence_ids']],
+                          'quarantined':row['id'] in blocked,'conflict_ids':row.get('conflict_ids',[]),
                           'dependency_ids':record_dependencies(row),
                           'images':[s.records['regions'][rid] for rid in row.get('region_ids',[])],
                           'action':None,'actor':None,'reason':None})
-    path=ARTIFACTS/'review'/snapshot_id;write(path/'queue.json',{'snapshot_id':snapshot_id,'status':'PENDING_HUMAN','items':queue})
+    queue.sort(key=lambda item:not item['quarantined'])
+    path=ARTIFACTS/'review'/snapshot_id;write(path/'queue.json',{'snapshot_id':snapshot_id,'status':'PENDING_HUMAN','conflicts':disputes,'items':queue})
     # Short queue links to complete records; no fabricated signatures or defaults to approve.
     compact={'snapshot_id':snapshot_id,'status':'PENDING_HUMAN','count':len(queue),'items':queue[:16],
+             'conflict_count':len(disputes),'quarantined_count':len(blocked),'conflicts':disputes[:16],
              'full_queue':str((path/'queue.json').relative_to(ROOT))}
     write(path/'compact.json',compact);return compact
 
@@ -224,6 +231,10 @@ def publish(snapshot_id,review):
     if any(r.get('id') not in known for r in decisions):raise ValidationError('UNKNOWN_REVIEW_RECORD')
     if len({r['id'] for r in decisions})!=len(decisions):raise ValidationError('DUPLICATE_REVIEW_DECISION')
     approvals={r['id']:r for r in decisions if r.get('action')=='approve' and r.get('actor')=='local_user' and str(r.get('reason','')).strip()}
+    from .capabilities import snapshot_quarantined_ids
+    disputed=sorted(set(approvals) & snapshot_quarantined_ids(s))
+    if disputed:
+        return {'status':'BLOCKED','reason':'QUARANTINED_EVIDENCE','record_ids':disputed}
     valid={r['id'] for r in critical if r['id'] in approvals and r.get('review_status')!='conflicted'}
     if not valid:return {'status':'BLOCKED','reason':'HUMAN_REVIEW_REQUIRED','missing_count':len(critical),'missing_ids':[r['id'] for r in critical[:20]]}
     from .capabilities import audit_release_dependencies

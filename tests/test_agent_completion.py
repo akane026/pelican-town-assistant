@@ -128,6 +128,7 @@ def test_raw_source_never_licenses_released_knowledge_answer(tmp_path,monkeypatc
     class SyntheticSnapshot:
         id='synthetic-release'
         records={'entities':{'entity:Kale':{'id':'entity:Kale','name':'Kale'}},'facts':{},'relations':{},'alignments':{},'evidence':{raw['id']:raw}}
+        domain={k:list(rows.values()) for k,rows in records.items()}
     monkeypatch.setattr('stardew_agent.agent.Snapshot',lambda *a,**k:SyntheticSnapshot())
     class Sources:
         def __init__(self,*a):self.identity_aliases={'entity:Kale':['甘蓝','Kale']}
@@ -230,6 +231,21 @@ def test_clarification_does_not_publish_model_defaults_or_capability_promises(tm
     assert '1份' in answer['tool_events'][0]['result']['proposed_question']
 
 
+def test_early_clarification_after_resolution_allows_one_chance_to_register_goals(tmp_path):
+    store = TaskStore(tmp_path/'tasks.db')
+    task = store.create(Snapshot(allow_candidate=True).id)
+    class Model:
+        def __init__(self):
+            self.calls = 0
+        def call(self,*args,**kwargs):
+            self.calls += 1
+            if self.calls == 1:
+                return call('resolve_entity',{'query':'Parsnip'})
+            return call('request_clarification',{'question':'有几份？','missing_fields':['quantity']})
+    answer = Agent(store,Model()).run(task['task_id'],'防风草有什么用途？我这些能卖多少钱？')
+    assert answer['status'] == 'NEEDS_INPUT'
+    assert [e['result']['status'] for e in answer['tool_events'][1:]] == ['CHECK_KNOWN_GOALS_FIRST','NEEDS_INPUT']
+
 def registered_test_image(store,task):
     import io
     from PIL import Image
@@ -239,8 +255,8 @@ def registered_test_image(store,task):
     return store.invalidate(task['task_id'],task['revision'],'test_region',selected_regions=[region]),region
 
 
-@pytest.mark.parametrize('hit',[True,False])
-def test_visual_candidates_render_receipt_without_identity_or_calculation(tmp_path,monkeypatch,hit):
+@pytest.mark.parametrize('hit,early',[(True,False),(False,False),(True,'final'),(True,'clarify')])
+def test_visual_candidates_render_receipt_without_identity_or_calculation(tmp_path,monkeypatch,hit,early):
     from stardew_agent.task_contract import coverage,current_visual_receipts
     store=TaskStore(tmp_path/'tasks.db');s=Snapshot(allow_candidate=True);t,region=registered_test_image(store,store.create(s.id))
     class Matcher:
@@ -253,8 +269,15 @@ def test_visual_candidates_render_receipt_without_identity_or_calculation(tmp_pa
         def __init__(self):self.round=0
         def call(self,*a,**k):
             self.round+=1
-            if self.round==1:return call('set_task_goals',{'goals':[{'id':'visual','kind':'visual_candidates','user_quote':'看看候选','region_id':region['region_id']}]})
-            if self.round==2:return call('resolve_visual',{'region_id':region['region_id']})
+            if self.round==(2 if early else 1):
+                goal={'id':'visual','kind':'visual_candidates','user_quote':'看看候选'}
+                if hit:goal['region_id']=region['region_id']
+                return call('set_task_goals',{'goals':[goal]})
+            if self.round in ((1,4) if early else (2,)):
+                if early and self.round==4:assert 'resolve_visual' in a[0][-1]['content']
+                return call('resolve_visual',{'region_id':region['region_id']})
+            if early=='clarify' and self.round==3:
+                return call('request_clarification',{'question':'物品是什么？','missing_fields':['entity_id']})
             return {'status':'OK','content':json.dumps({'answer_text':'肯定是防风草，999个。','status':'ANSWERED'})}
     answer=Agent(store,Model()).run(t['task_id'],'看看候选')
     assert answer['status']==('NEEDS_CONFIRMATION' if hit else 'NO_VISUAL_MATCH')

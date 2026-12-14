@@ -14,11 +14,96 @@ def norm_url(url):
 def own_rows(table):return [r for r in table.find_all('tr') if r.find_parent('table') is table]
 def cells(row):return row.find_all(['th','td'],recursive=False)
 def tx(node):return clean(node.get_text(' ',strip=True))
+
+def seed_offer(label, text):
+    """Read only an explicitly identified store's price, range or negative listing."""
+    stores={'General Store':'Pierre','JojaMart':'JojaMart','Traveling Cart':'Traveling_Cart'}
+    date=re.fullmatch(r'Night Market\s*\((Spring|Summer|Fall|Winter) (\d{1,2})\)',label)
+    if date and 1 <= int(date[2]) <= 28:
+        conditions={'shop':'Night_Market','season':date[1],'day':int(date[2])}
+    elif label in stores:
+        conditions={'shop':stores[label]}
+    else:
+        return None
+    visible=re.sub(r'^data-sort-value="[^"]*"\s*>?\s*','',text.strip())
+    if visible.casefold()=='not sold':
+        return 'shop_stock','not_sold','availability',conditions
+    price=re.fullmatch(r'([\d,]+)(?:g?\s*[–—-]\s*([\d,]+))?g(?:\s*\(Year (\d+)\+\))?',visible,re.I)
+    if not price:
+        return None
+    if price[3]:
+        conditions['min_year']=int(price[3])
+    low=int(price[1].replace(',',''))
+    if price[2]:
+        high=int(price[2].replace(',',''))
+        return ('buy_price_range',{'min':low,'max':high},'g',conditions) if low<=high else None
+    return 'buy_price',low,'g',conditions
 def linked_name(a):
     href=a.get('href','')
     if href.startswith('https://stardewvalleywiki.com/'):href=urlparse(href).path
     if not href.startswith('/') or href.startswith(('/mediawiki/','/File:','/Category:','/Special:')):return None
     return unquote(href.split('#')[0].strip('/')) or None
+
+def processing_categories(field):
+    """Read only complete class clauses, including every linked exception."""
+    links={name.replace('_',' ').casefold():entity_id(name) for name in field['links']}
+    for clause in re.split(r'\s+or\s+(?=any\b)',field['value'],flags=re.I):
+        m=re.fullmatch(r'Any (fruit|vegetable)\s*\((\d+)\)(?:\s*\(other than (.+?)\s*\))?',clause.strip(),re.I)
+        if not m or int(m[2])<1:
+            continue
+        category=m[1].lower()
+        if category+'s' not in links and category not in links:
+            continue
+        names=[v.strip().casefold() for v in re.split(r'\s*,\s*|\s+and\s+|\s*&\s*',m[3] or '') if v.strip()]
+        if m[3] and (not names or any(v not in links for v in names)):
+            continue
+        yield {'category':category,'quantity':int(m[2]),'excluded_ids':sorted({links[v] for v in names})}
+
+def linked_quantity(text, links, *, default_one=False):
+    """A single named item, with an explicit count for ingredients."""
+    if len(links) != 1:
+        return None
+    name = links[0]
+    count = re.fullmatch(re.escape(name.replace('_',' ')) + r'(?:\s*\((\d+)\))?', text, re.I)
+    if not count or (not count[1] and not default_one):
+        return None
+    quantity = int(count[1] or 1)
+    return (name, quantity) if quantity > 0 else None
+
+def cooking_ingredients(field):
+    """Only accept the full sequence of linked ingredients and explicit counts."""
+    remaining = field['value'].strip()
+    ingredients = {}
+    for name in field['links']:
+        match = re.match(r'(?:Any )?' + re.escape(name.replace('_', ' ')) + r'\s*\((\d+)\)', remaining, re.I)
+        if not match or int(match[1]) < 1 or name in ingredients:
+            return {}
+        ingredients[name] = int(match[1])
+        remaining = remaining[match.end():].lstrip(' ,')
+    return {} if remaining else ingredients
+
+def standard_buff(text, duration):
+    """A single timer and a complete list of named positive stat changes."""
+    time = re.fullmatch(r'(\d+)m(?: (\d+)s)?', duration)
+    if not time or int(time[2] or 0) >= 60 or not int(time[1]):
+        return None
+    effects = {}
+    rest = text.strip()
+    while rest:
+        stat = re.match(r'([A-Za-z]+(?: [A-Za-z]+)*) \(\+(\d+)\)', rest)
+        if not stat or stat[1] in effects or int(stat[2])<1:
+            return None
+        effects[stat[1]] = int(stat[2])
+        rest = rest[stat.end():].strip()
+    if effects:
+        return {'effects':effects, 'duration':{'minutes':int(time[1]), 'seconds':int(time[2] or 0)}}
+
+def sale_column(text):
+    visible = re.sub(r'^data-sort-value="[^"]*"\s*>?\s*', '', text.strip())
+    if not re.fullmatch(r'[\d,]+g(?:\s+[\d,]+g){0,3}', visible):
+        return []
+    values = [int(v.replace(',', '')) for v in re.findall(r'([\d,]+)g', visible)]
+    return values if len(values) in (1, 4) else []
 
 def wiki_soup(text):
     soup=BeautifulSoup(text,'lxml')
@@ -29,6 +114,17 @@ def image_label(image,page):
     """Bind the icon to its own wiki link or label, even for page self-links."""
     link=image.find_parent('a')
     if link and linked_name(link):return linked_name(link)
+    # A few recipe cells have stray closing spans and no nametemplate.
+    # Require the adjacent link in the very same cell AND its exact icon name.
+    cell=image.find_parent(['td','th'])
+    if cell and cell.get('id')=='infoboxdetail':
+        label=cell.find_previous_sibling(['td','th'])
+        if label and tx(label).rstrip(':')=='Ingredients':
+            adjacent=image.find_next(['a','img'])
+            if adjacent and adjacent.name=='a' and adjacent.find_parent(['td','th']) is cell:
+                name=linked_name(adjacent)
+                filename=unquote(Path(urlparse(norm_url(image.get('src',''))).path).stem)
+                if name and name==filename:return name
     scope=image.find_parent(class_='nametemplate')
     if scope is None:
         scope=image.find_parent(['td','th']) or image.parent
@@ -75,6 +171,7 @@ def parse_page(source,assets):
         parsed.append({'id':ident('table',sid,i),'index':i,'heading':tx(heading) if heading else '',
                        'rows':rr,'text':tx(t),'locator':f'table[{i}]','nested':t.find_parent('table') is not None})
     occurrences=[]
+    occurrence_ids={}
     for i,im in enumerate(soup.find_all('img')):
         url=norm_url(im.get('src',''));asset=lookup.get(url)
         table=im.find_parent('table');row=im.find_parent('tr');cell=im.find_parent(['td','th'])
@@ -85,6 +182,7 @@ def parse_page(source,assets):
             'file_name_candidate':unquote(Path(urlparse(url).path).stem),
             'table_index':ti,'row_index':ri,'cell_index':ci,'near_text':tx(cell or im.parent)[:1500],
             'filter_reason':None if asset else 'asset_not_acquired'})
+        occurrence_ids[id(im)]=occurrences[-1]['id']
     blocks=[]
     for i,p in enumerate(soup.find_all(['p','li'])):
         if p.find_parent('table') or not tx(p):continue
@@ -99,10 +197,20 @@ def parse_page(source,assets):
             if len(cs)==2 and cs[0].get('id')=='infoboxsection':
                 info[tx(cs[0]).rstrip(':').strip()]= {'value':tx(cs[1]),'quote':tx(row),'locator':'#infoboxtable/field['+tx(cs[0])+']',
                     'links':list(dict.fromkeys(n for a in cs[1].find_all('a') if (n:=linked_name(a))))}
+                if tx(cs[0]).rstrip(':').strip()=='Ingredients':
+                    info['Ingredients']['image_occurrence_ids']=[occurrence_ids[id(im)] for im in cs[1].find_all('img')]
+                if tx(cs[0]).rstrip(':').strip()=='Recipe Source(s)':
+                    info['Recipe Source(s)']['linked_labels']=[(name,tx(a)) for a in cs[1].find_all('a') if (name:=linked_name(a)) and tx(a)]
+                    info['Recipe Source(s)']['image_urls']=[norm_url(im.get('src','')) for im in cs[1].find_all('img')]
         description = infobox.select_one('#infoboxdetail[colspan]')
         if description:
             info['Description'] = {'value':tx(description),'quote':tx(description),'locator':'#infoboxtable/description'}
     kind='crop' if 'Seed' in info and 'Growth Time' in info else 'seed' if 'Crop' in info else 'equipment' if 'Ingredients' in info else 'reference'
+    if ({'Equipment','Ingredients','Processing Time'}<=info.keys() and
+            (len(info['Equipment']['links'])==1 or 'Artisan_Goods' in info.get('Source',{}).get('links',[]))):
+        kind='product'
+    elif {'Recipe Source(s)','Ingredients'}<=info.keys() and 'Cooking' in info.get('Source',{}).get('links',[]):
+        kind='cooked_product'
     return {'schema':SCHEMA,'page_id':page,'source_id':sid,'source':source,'type':kind,'infobox':info,
             'sections':sections,'tables':parsed,'text_blocks':blocks,'occurrences':occurrences,
             'parse_status':'PARSED','limitations':['Decorative/unknown assets are recorded but not aligned.','Game version not inferred from revision.']}
@@ -125,10 +233,167 @@ def extract_structural(bundle,assets,aliases=None):
         cond={'knowledge_scope':'frozen_wiki','game_version':'unverified',**(conditions or {})}
         f={'id':ident('fact',sub,pred,value,unit,cond),'subject':sub,'predicate':pred,'value':value,'unit':unit,
            'conditions':cond,'evidence_ids':[ev],'review_status':'candidate','method':method,'critical':True,'answer_allowed':False}
-        facts[f['id']]=f;return f['id']
+        stored=facts.setdefault(f['id'],f)
+        if ev not in stored['evidence_ids']:stored['evidence_ids'].append(ev)
+        return f['id']
     def edge(s,p,o,ev,conditions=None):
-        r=relation(s,p,o,[ev],conditions);rels[r['id']]=r;return r['id']
-    main=node(page,{'crop':'Crop','seed':'Seed','equipment':'Equipment'}.get(bundle['type'],'Item'))
+        r=relation(s,p,o,[ev],conditions);stored=rels.setdefault(r['id'],r)
+        if ev not in stored['evidence_ids']:stored['evidence_ids'].append(ev)
+        return r['id']
+    def recipe_mail(product, text, labels, urls, quote, locator):
+        if not any(url.endswith('HeartIconLarge.png') for url in urls):return
+        for name,label in labels:
+            if not label:continue
+            mail=re.search(r'(?<!\w)'+re.escape(label)+r'\s*\(Mail\s*-\s*(\d+)\+\s*\)',text)
+            if not mail or not 1<=int(mail[1])<=10:continue
+            hearts=int(mail[1])
+            npc=node(name,'NPC')
+            ev=evidence(quote,locator)
+            fid=fact(product,'recipe_mail',{'npc':npc,'minimum_hearts':hearts},'friendship_hearts',ev)
+            rid=edge(product,'RECIPE_MAILED_BY',npc,ev,{'minimum_hearts':hearts})
+            rels[rid]['support_fact_ids']=[fid]
+    main=node(page,{'crop':'Crop','seed':'Seed','equipment':'Equipment','product':'Product','cooked_product':'Product'}.get(bundle['type'],'Item'))
+    if ('Crafting' in info.get('Source',{}).get('links',[]) and 'Ingredients' in info and
+            info.get('Recipe Source',{}).get('value')=='Starter'):
+        amounts=cooking_ingredients(info['Ingredients'])
+        if amounts:
+            field=info['Ingredients']
+            fact(main,'materials',amounts,'items',evidence(field['quote'],field['locator']))
+    for block in bundle['text_blocks']:
+        body=block['text']
+        if body.startswith(page.replace('_',' ')+' is a television channel') and 'cooking recipes' in body:
+            cycle=re.search(r'rotation of Sunday recipes repeats on a (\d+)-year schedule with (\d+) recipes',body)
+            if cycle and all(s in body for s in ('On Wednesdays a random recipe that aired on a previous Sunday',
+                    "recipes which at least one player doesn't know are prioritized", 'watching the channel will teach')):
+                value={'cycle_years':int(cycle[1]),'recipe_count':int(cycle[2]),'rotation_day':'Sunday',
+                       'rerun_day':'Wednesday','rerun_selection':'random_previously_aired',
+                       'priority':'unknown_to_at_least_one_player','learn_by':'watching_channel'}
+                rain=next((b for b in bundle['text_blocks'] if 'If Green Rain event happens on a Sunday (or Wednesday)' in b['text']
+                           and 'will not be available' in b['text']),None)
+                if rain:value['unavailable_during']='Green_Rain'
+                fid=fact(node(page,'RuleSubject'),'broadcast_schedule',value,'tv_schedule',evidence(body,block['locator']))
+                if rain:facts[fid]['evidence_ids'].append(evidence(rain['text'],rain['locator']))
+        if block['heading']=='Combining Buffs':
+            if all(s in body for s in ('exactly one food and one drink','wipe out any buffs from previously-eaten food',
+                                       "one drink's buffs will replace any previous drink", 'no buffs', 'without any effect on active buffs')):
+                stacking=next((b for b in bundle['text_blocks'] if b['heading']==block['heading'] and
+                               b['text'].startswith('Only three buffs, namely Luck , Speed , and Max Energy') and
+                               'can therefore be stacked' in b['text']),None)
+                if stacking:
+                    fid=fact(node(page,'RuleSubject'),'buff_stacking',
+                        {'food_slots':1,'drink_slots':1,'same_slot':'replace','unbuffed':'preserve',
+                         'additive_stats':['Luck','Max Energy','Speed']},'ordinary_buffs',evidence(body,block['locator']))
+                    facts[fid]['evidence_ids'].append(evidence(stacking['text'],stacking['locator']))
+            if 'Desert Festival' in body and 'combined with food or drink buffs, but not with other meals from the Chef' in body:
+                fact(main,'festival_buff',{'ordinary_buffs':'preserve','chef_meals':1},'chef_meal',evidence(body,block['locator']))
+        if block['heading']=='Trash Bear':
+            sequence=re.match(r'Trash Bear will request (\d+) random seasonal fish or foraged items\s*, then (\d+) cooked dishes',body)
+            if sequence:
+                first,second=map(int,sequence.groups())
+                if first>0 and second>0:
+                    fact(node('Trash_Bear','NPC'),'request_sequence',{'first_seasonal_fish_or_forage':first,
+                         'then_cooked_dishes':second,'total':first+second},'requests',evidence(body,block['locator']))
+                    if all(phrase in body for phrase in ('no time limit','does not appear on those days','rainy days',
+                            'never change until it is completed, unless the season changes and the previous request was seasonal')):
+                        fact(node('Trash_Bear','NPC'),'request_conditions',
+                             {'time_limit':'none','absent_when_raining':True,'reroll_only_on':'season_change_for_seasonal_request'},
+                             'quest_conditions',evidence(body,block['locator']))
+    if bundle['type']=='cooked_product':
+        source_field=info['Source']
+        method_ev=evidence(source_field['quote'],source_field['locator'])
+        method_id=fact(main,'preparation_method','cooking','method',method_ev)
+        profile=standard_buff(info.get('Buff(s)',{}).get('value',''),info.get('Buff Duration',{}).get('value',''))
+        if profile:
+            for block in bundle['text_blocks']:
+                label=re.match(r'(?:The )?'+re.escape(page.replace('_',' '))+r' (?:is|are) a cooked (drink|dish)\b',block['text'],re.I)
+                if label and 'Cooking' in block['links']:
+                    profile['slot']='drink' if label[1].lower()=='drink' else 'food'
+                    fid=fact(main,'buff_profile',profile,'ordinary_buffs',evidence(label[0],block['locator']),
+                             {'quality':'normal'})
+                    for key in ('Buff(s)','Buff Duration'):
+                        facts[fid]['evidence_ids'].append(evidence(info[key]['quote'],info[key]['locator']))
+                    break
+        elif 'Buff(s)' in info and 'Buff Duration' in info:
+            # Multiple timers and named special effects do not enter ordinary
+            # food/drink arithmetic. Keep the distinct source descriptions.
+            effects,timers=info['Buff(s)'],info['Buff Duration']
+            fid=fact(main,'special_buffs',{'effects':effects['value'],'timers':timers['value']},'uncombined_buffs',
+                     evidence(effects['quote'],effects['locator']),{'quality':'normal'})
+            facts[fid]['evidence_ids'].append(evidence(timers['quote'],timers['locator']))
+        unlock=info['Recipe Source(s)']
+        if unlock['links']:
+            unlock_ev=evidence(unlock['quote'],unlock['locator'])
+            fact(main,'recipe_sources',sorted(unlock['links']),'wiki_titles',unlock_ev)
+            visible=re.sub(r'data-sort-value="[^"]*"\s*>\s*','',unlock['value'])
+            recipe_mail(main,visible,unlock.get('linked_labels',[]),unlock.get('image_urls',[]),unlock['quote'],unlock['locator'])
+            for title,label in unlock.get('linked_labels',[]):
+                price=re.search(r'(?<!\w)'+re.escape(label)+r'\s+for\s+(\d{1,3}(?:,\d{3})+|\d+)g(?=$|[\s.,;])',visible,re.I)
+                if price:
+                    fact(main,'recipe_purchase_price',int(price[1].replace(',','')),'g',unlock_ev,{'shop':title})
+            broadcast=re.search(r'The Queen of Sauce (\d+) (Spring|Summer|Fall|Winter), Year (\d+)',visible)
+            if broadcast and 'The_Queen_of_Sauce' in unlock['links'] and 1<=int(broadcast[1])<=28:
+                fact(main,'recipe_broadcast',{'show':'The_Queen_of_Sauce','year':int(broadcast[3]),
+                     'season':broadcast[2],'day':int(broadcast[1])},'calendar_date',unlock_ev)
+        elif unlock['value']=='Starter':
+            fact(main,'recipe_sources',['Starter'],'wiki_titles',evidence(unlock['quote'],unlock['locator']))
+        field=info['Ingredients']
+        ingredients=cooking_ingredients(field)
+        if ingredients:
+            ingredient_ev=evidence(field['quote'],field['locator'])
+            recipe=node(page+':recipe:cooking','Recipe')
+            categories={entity_id(n) for n in ingredients if re.search(r'\bAny '+re.escape(n.replace('_',' '))+r'\s*\(',field['value'],re.I)}
+            amounts={node(name,'Category' if entity_id(name) in categories else 'Item'):count for name,count in ingredients.items()}
+            amount_id=fact(main,'cooking_ingredients',amounts,'items_per_recipe',ingredient_ev)
+            produces=edge(recipe,'PRODUCES',main,method_ev,{'method':'cooking'})
+            rels[produces]['support_fact_ids']=[method_id,amount_id]
+            edge(recipe,'PRODUCES',main,ingredient_ev,{'method':'cooking'})
+            for ingredient,count in amounts.items():
+                conditions={'method':'cooking','quantity':count}
+                if ingredient in categories:conditions['selection']='any_member_of_category'
+                rid=edge(recipe,'CONSUMES',ingredient,ingredient_ev,conditions)
+                rels[rid]['support_fact_ids']=[method_id,amount_id]
+                edge(recipe,'CONSUMES',ingredient,method_ev,conditions)
+                for occ in bundle['occurrences']:
+                    if (occ['id'] in field.get('image_occurrence_ids',[]) and occ.get('asset_id') and
+                            occ.get('linked_name') and entity_id(occ['linked_name'])==ingredient):
+                        anchors.append({'occurrence_id':occ['id'],'target_id':rid,'target_kind':'relation',
+                                        'evidence_id':ingredient_ev,'role':'relation_illustration'})
+        for block in bundle['text_blocks']:
+            stations=re.search(r'prepared using either the kitchen inside an upgraded farmhouse or a Cookout Kit\b',block['text'],re.I)
+            if stations and {'Farmhouse','Cookout_Kit'}<=set(block['links']):
+                fact(main,'cooking_stations',['upgraded_farmhouse_kitchen','Cookout_Kit'],'alternatives',
+                     evidence(block['text'],block['locator']),method='text_pattern')
+                break
+    if bundle['type']=='product':
+        machine=info['Equipment']
+        if len(machine['links'])==1:
+            equipment=node(machine['links'][0],'Equipment')
+            ev=evidence(machine['quote'],machine['locator'])
+            fact(main,'equipment',equipment,'entity',ev)
+            edge(main,'PRODUCED_BY',equipment,ev)
+        time_field=info['Processing Time']
+        minutes=re.fullmatch(r'(\d+)m(?:\s*\([^()]+\))?',time_field['value'])
+        if minutes:
+            fact(main,'processing_minutes',int(minutes[1]),'minutes',evidence(time_field['quote'],time_field['locator']))
+        ingredients=info['Ingredients']
+        ingredient=linked_quantity(ingredients['value'],ingredients['links'])
+        if ingredient and len(machine['links'])==1:
+            item, quantity=ingredient
+            field_ev=evidence(ingredients['quote'],ingredients['locator'])
+            fact(main,'processing_input',{'input':item,'quantity':quantity},'per_machine_cycle',field_ev,{'equipment':equipment})
+            for block in bundle['text_blocks']:
+                noun=re.escape(item.replace('_',' ').split()[-1])
+                if (re.search(rf'\b{quantity} {noun}s? of the same quality\b',block['text'],re.I) and
+                        re.search(rf'\bone stack of {quantity}\b',block['text'],re.I)):
+                    listed=re.search(r'of the same quality \(([^)]+)\)',block['text'],re.I)
+                    qualities=re.split(r',\s*(?:or\s+)?|\s+or\s+',listed[1].lower()) if listed else []
+                    if qualities and set(qualities)<={'normal','silver','gold','iridium'}:
+                        fid=fact(main,'batch_quality',{'mode':'same_quality','qualities':qualities},'stack_policy',
+                                 evidence(block['text'],block['locator']),{'equipment':equipment})
+                        facts[fid]['evidence_ids'].append(field_ev)
+        for rule in processing_categories(ingredients):
+            fact(main,'processing_category_rule',rule,'ingredient_class',evidence(ingredients['quote'],ingredients['locator']),
+                 {'input_category':rule['category']})
     seed_names=info.get('Seed',{}).get('links',[])
     timing=info.get('Growth Time',{}).get('value','')
     # Older saved parse bundles have infobox text but no link list. Ambiguous
@@ -149,7 +414,15 @@ def extract_structural(bundle,assets,aliases=None):
         else:paths={}
     crop_outputs=info.get('Crop',{}).get('links',[])
     multiple_outputs=len(crop_outputs)>1 or bool(re.search(r',?\s+or\s+',info.get('Crop',{}).get('value',''),re.I))
-    for label,pred,unit in [('Growth Time','growth_days','growth_nights'),('Season','season','season'),('Crop','grows_into','entity'),('General Store','buy_price','g')]:
+    owner_name=(crop_outputs[0] if len(crop_outputs)==1 else info.get('Crop',{}).get('value','').replace(' ','_')) if bundle['type']=='seed' else page
+    window=None
+    for block in bundle['text_blocks'] if bundle['type']=='crop' else []:
+        match=re.match(re.escape(page.replace('_',' '))+r'\b.*? harvested .*? each day during the last week \((\d+)\w{2}[-–](\d+)\w{2}\) of (.+?) \(and Winter if indoors\)',block['text'],re.I)
+        if match and 1<=int(match[1])<=int(match[2])<=28:
+            window={'first_day':int(match[1]),'last_day':int(match[2]),'outdoor_seasons':re.findall(r'Spring|Summer|Fall|Winter',match[3]),'winter_indoors':True}
+            fact(main,'harvest_window',window,'season_days',evidence(block['text'],block['locator']),method='text_pattern')
+            break
+    for label,pred,unit in [('Growth Time','growth_days','growth_nights'),('Season','season','season'),('Crop','grows_into','entity')]:
         if label not in info:continue
         if mixed and pred in ('growth_days','season'):continue
         row=info[label];val=row['value'];ev=evidence(row['quote'],row['locator'])
@@ -157,6 +430,7 @@ def extract_structural(bundle,assets,aliases=None):
             m=re.fullmatch(r'(\d+)\s*days?',val,re.I)
             if not m:continue
             val=int(m.group(1))
+            if window:pred='maturity_days'
         elif pred=='season':val=re.findall(r'Spring|Summer|Fall|Winter',val)
         elif pred=='grows_into':
             if multiple_outputs:
@@ -169,22 +443,47 @@ def extract_structural(bundle,assets,aliases=None):
                     facts[fid]['evidence_ids'].append(ev)
                     for choice in choices:edge(main,'POSSIBLE_HARVEST',choice,excerpt,{'outcome':'random'})
                 continue
-            val=node(val,'Crop');edge(main,'GROWS_INTO',val,ev)
-        elif pred=='buy_price':
-            values=re.findall(r'([\d,]+)g',val)
-            if len(values)!=1 or '–' in val or re.search(r'\d\s*[-–]\s*\d',val):continue
-            val=int(values[0].replace(',',''))
-        fact(main,pred,val,unit,ev,{'shop':'Pierre'} if pred=='buy_price' else None)
+            val=node(owner_name,'Crop');edge(main,'GROWS_INTO',val,ev)
+        fact(main,pred,val,unit,ev)
         if pred=='season':
             for season in val:edge(main,'GROWS_IN_SEASON',node(season,'Season'),ev)
-    intro=' '.join(b['text'] for b in bundle['text_blocks'] if not b['heading'])
-    cat=re.search(r'\bis a (fruit|vegetable) (?:crop\b|that is both a forageable item and a standard crop\b)',intro,re.I)
-    if cat:
-        ev=evidence(cat.group(), 'intro/category');fact(main,'category',cat.group(1).lower(),'category',ev,'text' if False else None,method='text_pattern')
-        edge(main,'INSTANCE_OF',node(cat.group(1).title(),'Category'),ev)
+    if bundle['type']=='seed':
+        for label,field in info.items():
+            offer=seed_offer(label,field['value'])
+            if offer:
+                pred,val,unit,conditions=offer
+                ev=evidence(field['quote'],field['locator'])
+                fact(main,pred,val,unit,ev,conditions)
+        for block in bundle['text_blocks']:
+            text=block['text']
+            if block['heading'] or 'Traveling_Cart' not in block['links']:
+                continue
+            if re.search(r'(?:occasionally from the Traveling Cart\b|at the Traveling Cart occasionally\b)',text,re.I):
+                ev=evidence(text,block['locator'])
+                fact(main,'shop_stock','occasional','availability',ev,{'shop':'Traveling_Cart','period':'visit'})
+                guarantee=re.search(r'guaranteed on at least one day in Year (\d+) if the ["“]Guarantee Year 1 Completable["”] Advanced Option was enabled',text,re.I)
+                if guarantee:
+                    fact(main,'shop_stock','at_least_one_day','availability',ev,
+                         {'shop':'Traveling_Cart','period':'year','year':int(guarantee[1]),'game_option':'guarantee_year_one_completable'})
+    subject=re.escape(page.replace('_',' '))
+    category=re.compile(rf'^(?:(?:the|a|an) )?{subject} (?:is|are) a (fruit|vegetable) '
+                        r'(?:crop\b|that is both a forageable item and a standard crop\b)',re.I)
+    plain_price=info.get('Sell Price',{})
+    if plain_price and bundle['type'] in ('product','cooked_product','crop','seed'):
+        for q,price in zip(('normal','silver','gold','iridium'),sale_column(plain_price['value'])):
+            ev=evidence(plain_price['quote'],plain_price['locator'])
+            fact(main,'sell_'+q,price,'g',ev,{'quality':q,'profession':'none'})
+            if q=='normal' and bundle['type']=='product':
+                fact(main,'fresh_sale_price',price,'g',ev,{'profession':'none'})
+    for block in bundle['text_blocks']:
+        cat=category.match(block['text']) if not block['heading'] and bundle['type']=='crop' else None
+        if cat:
+            ev=evidence(cat.group(),block['locator'])
+            fact(main,'category',cat[1].lower(),'category',ev,method='text_pattern')
+            edge(main,'INSTANCE_OF',node(cat[1].title(),'Category'),ev)
     if bundle['type'] in ('crop','seed') and not multiple_outputs:
-        crop_name = info['Crop']['value'] if bundle['type']=='seed' else page.replace('_',' ')
-        crop = node(crop_name.replace(' ','_'),'Crop')
+        crop_name = owner_name.replace('_',' ')
+        crop = node(owner_name,'Crop')
         description = info.get('Description',{})
         if re.search(r'\bgrows on a trellis\b', description.get('value',''), re.I):
             ev = evidence(description['quote'],description['locator'])
@@ -193,6 +492,8 @@ def extract_structural(bundle,assets,aliases=None):
         crop_forms = {crop_name, crop_name + 's', crop_name + 'es'}
         if crop_name.lower().endswith('y'):
             crop_forms.add(crop_name[:-1] + 'ies')
+        if crop_name.lower().endswith('ies'):
+            crop_forms.add(crop_name[:-3] + 'y')
         item_pattern = '(?:' + '|'.join(re.escape(f) for f in sorted(crop_forms, key=len, reverse=True)) + ')'
         for block in bundle['text_blocks']:
             # Bind both clauses to this crop. A paragraph discussing another
@@ -210,7 +511,7 @@ def extract_structural(bundle,assets,aliases=None):
                 ev = evidence(text,block['locator'])
                 fact(crop,'tile_passability',{'growing':False,'dead':True},'condition',ev,method='text_pattern')
             quantity = re.match(
-                rf'(?:Each harvest yields|When harvested, each {item_pattern} plant gives)\s+(\d+)\s+{item_pattern}\b',
+                rf'(?:Each harvest yields|When harvested, each {item_pattern} (?:plant|bush) gives)\s+(\d+)\s+{item_pattern}\b',
                 text, re.I)
             if quantity:
                 ev = evidence(text, block['locator'])
@@ -238,6 +539,56 @@ def extract_structural(bundle,assets,aliases=None):
         rr=t['rows']
         if not rr:continue
         headers=[c['text'] for c in rr[0]]
+        if (bundle['type']=='reference' and {'Recipe','Image','Original Air Date'}<=set(headers)
+                and any(f['predicate']=='broadcast_schedule' for f in facts.values())):
+            for i,row in enumerate(rr[1:],1):
+                if len(row)!=len(headers):continue
+                title=row[headers.index('Recipe')]
+                air=row[headers.index('Original Air Date')]
+                date=re.fullmatch(r'(\d+) (Spring|Summer|Fall|Winter), Year (\d+)',air['text'])
+                if not date or not 1<=int(date[1])<=28 or int(date[3])<1 or len(title['links'])!=1:continue
+                name=title['links'][0]['name']
+                product=node(name,'Product')
+                when={'year':int(date[3]),'season':date[2],'day':int(date[1])}
+                entry=evidence(title['text'],title['locator'])
+                dated=evidence(air['text'],air['locator'])
+                fid=fact(product,'recipe_broadcast',{'show':page,**when},'calendar_date',dated)
+                facts[fid]['evidence_ids'].append(entry)
+                rid=edge(main,'TEACHES_RECIPE',product,dated,when)
+                edge(main,'TEACHES_RECIPE',product,entry,when)
+                rels[rid]['support_fact_ids']=[fid]
+                for occ in bundle['occurrences']:
+                    if (occ.get('asset_id') and (occ['table_index'],occ['row_index'],occ['cell_index'])==(t['index'],i,headers.index('Image'))
+                            and occ['file_name_candidate']==name and occ['linked_name'] in (None,name)):
+                        anchors.append({'occurrence_id':occ['id'],'target_id':rid,'target_kind':'relation',
+                                        'evidence_id':entry,'role':'relation_illustration'})
+        if bundle['type']=='reference' and {'Name','Ingredients','Buff(s)','Buff Duration','Recipe Source(s)'}<=set(headers):
+            for row in rr[1:]:
+                if len(row)!=len(headers):continue
+                fields=dict(zip(headers,row))
+                names=fields['Name']['links']
+                if len(names)!=1:continue
+                product=node(names[0]['name'],'Product')
+                unlock=fields['Recipe Source(s)']
+                recipe_mail(product,unlock['text'],[(l['name'],l['text']) for l in unlock['links']],
+                            unlock['image_urls'],unlock['text'],unlock['locator'])
+                cell=fields['Ingredients']
+                quantities=cooking_ingredients({'links':[l['name'] for l in cell['links']],'value':cell['text']})
+                if quantities:
+                    fact(product,'cooking_ingredients',{entity_id(n):q for n,q in quantities.items()},'items_per_recipe',
+                         evidence(cell['text'],cell['locator']))
+                if fields['Buff(s)']['text']==fields['Buff Duration']['text']=='N/A':
+                    fact(product,'buff_profile',{'slot':'none','effects':{}},'ordinary_buffs',
+                         evidence(' '.join(c['text'] for c in row),fields['Buff(s)']['locator']),{'quality':'normal'})
+        if (bundle['type']=='product' and t['nested'] and headers==['Sell Prices'] and len(rr)==3
+                and rr[1] and rr[1][0]['text']=='Base' and rr[2]):
+            price=rr[2][0]
+            price_rule=re.fullmatch(r'(\d+(?:\.\d+)?)\s*×\s*Base (?:Ingredient|Fruit|Vegetable(?: / Forage)?) Price(?:\s*\+\s*(\d+))?',price['text'],re.I)
+            if price_rule:
+                multiplier=float(price_rule[1]) if '.' in price_rule[1] else int(price_rule[1])
+                ev=evidence(price['text'],price['locator'])
+                fid=fact(main,'value_formula',{'multiplier':multiplier,'offset':int(price_rule[2] or 0)},'g',ev,method='product_price_table')
+                facts[fid]['evidence_ids'].append(evidence(rr[1][0]['text'],rr[1][0]['locator']))
         if headers and headers[0].endswith('Crops Bundle'):
             # This table template states explicit slots and item rows, including n-of-k.
             requirements=[];slots=sum(1 for row in rr for c in row for u in c['image_urls'] if u.endswith('/Bundle_Slot.png'))
@@ -254,51 +605,61 @@ def extract_structural(bundle,assets,aliases=None):
                 bid=node(headers[0].replace(' ','_'),'Bundle');ev=evidence(t['text'],t['locator'])
                 fact(bid,'requirements',requirements,'requirements',ev);fact(bid,'choose_k',slots,'requirements',ev)
                 for req in requirements:edge(node(req['item']),'BUNDLE_REQUIREMENT',bid,ev,{'quantity':req['quantity'],'quality':req['quality']})
-        # Base sell prices: use the labelled Base column, never a hard-coded table index.
+        # Bind each price column to its visible profession header and retain both locations.
         if headers==['Sell Prices']:
             for j,row in enumerate(rr):
                 labels=[c['text'] for c in row]
                 if 'Base' in labels and j+1<len(rr):
-                    col=labels.index('Base');cell=rr[j+1][col]
-                    prices=[int(v.replace(',','')) for v in re.findall(r'([\d,]+)g',cell['text'])]
-                    if len(prices)==4:
+                    for header,cell in zip(row,rr[j+1]):
+                        if header['text']=='Base':profession='none'
+                        elif re.fullmatch(r'Tiller\s*\(\+\d+%\)',header['text']) and any(x['text']=='Tiller' for x in header['links']):profession='tiller'
+                        else:continue
+                        prices=sale_column(cell['text'])
+                        if not prices:continue
                         ev=evidence(cell['text'],cell['locator'])
-                        for q,v in zip(('normal','silver','gold','iridium'),prices):fact(main,'sell_'+q,v,'g',ev,{'quality':q,'profession':'none'})
+                        column=evidence(header['text'],header['locator'])
+                        for q,v in zip(('normal','silver','gold','iridium'),prices):
+                            fid=fact(main,'sell_'+q,v,'g',ev,{'quality':q,'profession':profession})
+                            if column not in facts[fid]['evidence_ids']:facts[fid]['evidence_ids'].append(column)
+                            if q=='normal' and profession=='none' and bundle['type']=='product':
+                                fid=fact(main,'fresh_sale_price',v,'g',ev,{'profession':profession})
+                                facts[fid]['evidence_ids'].append(column)
         if headers and headers[0]=='Stage 1':
             if multiple_outputs:continue
-            owner_name=info['Crop']['value'].replace(' ','_') if bundle['type']=='seed' else page
             owner=node(owner_name,'Crop')
             seq=[];dur=[]
             for row in rr[1:]:
                 values=[c['text'] for c in row]
                 if values and all(re.fullmatch(r'\d+ days?',v,re.I) for v in values[:sum(h.startswith('Stage') for h in headers)]):
                     dur=[int(re.match(r'\d+',v).group()) for v in values if re.fullmatch(r'\d+ days?',v,re.I)];break
-            if not dur:continue
+            if not dur and not window:continue
             ev=evidence(t['text'],t['locator']);scope={}
             if mixed:
                 total=re.search(r'Total:\s*(\d+)\s+Days?',t['text'],re.I)
                 matched=[k for k,v in paths.items() if total and v['growth_nights']==int(total[1])==sum(dur)]
                 if len(matched)!=1:continue
                 scope={'seed':matched[0]}
-            rule_version=digest([dur,scope] if scope else dur)[:8]
-            fid=fact(owner,'stage_durations_by_seed' if scope else 'stage_durations',dur,'growth_nights',ev,scope)
-            if scope:facts[fid]['evidence_ids'].extend(evs_path)
+            rule_version=digest(([dur,scope] if scope else dur) if dur else headers)[:8]
+            if dur and not window:
+                fid=fact(owner,'stage_durations_by_seed' if scope else 'stage_durations',dur,'growth_nights',ev,scope)
+                if scope:facts[fid]['evidence_ids'].extend(evs_path)
             for k,h in enumerate(headers):
                 if not (h.startswith('Stage') or h=='Harvest'):continue
                 duration=dur[k] if k<len(dur) else 0
                 stage=node(owner_name+'@'+rule_version+':stage:'+str(k+1),'CropStage',crop_id=owner,ordinal=k+1)
-                seq.append(stage);edge(owner,'HAS_STAGE',stage,ev,{'ordinal':k+1,**scope});fact(stage,'duration',duration,'growth_nights',ev,scope)
+                seq.append(stage);edge(owner,'HAS_STAGE',stage,ev,{'ordinal':k+1,**scope})
+                if dur and not window:fact(stage,'duration',duration,'growth_nights',ev,scope)
                 if len(seq)>1:edge(seq[-2],'NEXT_STAGE',stage,ev,{'sequence_basis':'explicit_stage_headers','rule_version':rule_version})
                 for occ in bundle['occurrences']:
                     if occ['table_index']==t['index'] and occ['cell_index']==k and occ.get('asset_id'):
                         anchors.append({'occurrence_id':occ['id'],'target_id':stage,'target_kind':'state','evidence_id':ev,'role':'state_depiction'})
             reg=re.search(r'Regrowth:\s*(\d+)',t['text'])
-            if reg:
+            if reg and not window:
                 fid=fact(owner,'regrowth_by_seed' if scope else 'regrowth',int(reg.group(1)),'growth_nights',ev,scope)
                 if scope:facts[fid]['evidence_ids'].extend(evs_path)
         # Equipment input/product tables: preserve typed, directed recipe semantics.
         ingredient_header=next((h for h in ('Ingredient','Ingredients') if h in headers),None)
-        if ingredient_header and 'Name' in headers:
+        if bundle['type']=='equipment' and ingredient_header and 'Name' in headers:
             for row in rr[1:]:
                 if len(row)<len(headers):continue
                 prod=row[headers.index('Name')];ing=row[headers.index(ingredient_header)]
@@ -312,6 +673,15 @@ def extract_structural(bundle,assets,aliases=None):
                     link=ing['links'][0]
                     if link['text'].casefold()==single[1].strip().casefold():
                         fact(product,'processing_input',{'input':link['name'],'quantity':int(single[2])},'per_machine_cycle',ev,{'equipment':main})
+                input_item=linked_quantity(ing['text'],[l['name'] for l in ing['links']])
+                output_item=linked_quantity(prod['text'],[l['name'] for l in prod['links']],default_one=True)
+                if input_item and output_item and 'Sell Price' in headers:
+                    prices=sale_column(row[headers.index('Sell Price')]['text'])
+                    if len(prices)==1:
+                        fact(recipe,'batch_recipe',{'input_id':node(input_item[0]),'product_id':product,'equipment_id':main,
+                             'input_count':input_item[1],'output_count':output_item[1]},'batch',ev)
+                        if output_item[1]==1:
+                            fact(product,'fresh_sale_price',prices[0],'g',ev,{'profession':'none'})
                 for link in ing['links']:
                     input_id=node(link['name'],'Category' if link['name'] in ('Fruit','Vegetables') else 'Item')
                     rid=edge(recipe,'CONSUMES',input_id,ev)
@@ -321,6 +691,8 @@ def extract_structural(bundle,assets,aliases=None):
     # Generic depiction anchors are based on the individual linked cell, not page title.
     for occ in bundle['occurrences']:
         if not occ.get('asset_id'):continue
+        if bundle['type']=='cooked_product' and occ['id'] not in info['Ingredients'].get('image_occurrence_ids',[]) and occ['file_name_candidate']!=page:
+            continue
         target=occ.get('linked_name')
         if not target and entity_id(occ['file_name_candidate']) in nodes:target=occ['file_name_candidate']
         if not target:continue

@@ -75,13 +75,25 @@ def legacy_rules():
     return out
 
 def merge_graphs(graphs):
+    from .graph_conflicts import mark_conflicts
     groups=('entities','facts','relations','evidence','assets','occurrences','regions','observations','alignments')
-    merged={k:{} for k in groups};conflicts=[]
+    merged={k:{} for k in groups}
     for g in graphs:
         for k in groups:
             for value in g.get(k,[]):
                 value=copy.deepcopy(value);old=merged[k].get(value['id'])
                 if old:
+                    identity = {'facts': ('subject','predicate','conditions','value','unit'),
+                                'relations': ('subject','predicate','object','direction','conditions'),
+                                'evidence': ('source_id','source_sha256','locator','quote_sha256')}.get(k, ())
+                    if any(old.get(field)!=value.get(field) for field in identity):
+                        raise ValidationError('GRAPH_RECORD_ID_COLLISION:'+value['id'])
+                    if value.get('review_status') in ('rejected','rejected_human') or (
+                            value.get('review_status')=='conflicted' and not value.get('conflict_origin')
+                            and old.get('review_status') not in ('rejected','rejected_human')):
+                        old.update(review_status=value['review_status'],answer_allowed=False)
+                        old.pop('approval',None)
+                        old.pop('conflict_origin',None)
                     if k=='assets' and value.get('url') and value.get('url')!=old.get('url'):
                         old['url_aliases']=list(dict.fromkeys(old.get('url_aliases',[])+[value['url']]))
                     unions={field:sorted(set(old.get(field,[])+value.get(field,[])))
@@ -90,13 +102,7 @@ def merge_graphs(graphs):
                     for field in ('evidence_ids','page_ids','aliases','legacy_ids','url_aliases'):
                         if field in unions:old[field]=unions[field]
                 else:merged[k][value['id']]=value
-    slots={}
-    for f in merged['facts'].values():
-        key=digest([f['subject'],f['predicate'],f['conditions']]);slots.setdefault(key,[]).append(f)
-    for slot,values in slots.items():
-        if len({canonical([f['value'],f['unit']]) for f in values})>1:
-            conflicts.append({'id':ident('conflict',slot),'fact_ids':[f['id'] for f in values],'status':'needs_review'})
-            for f in values:f.update(review_status='conflicted',answer_allowed=False)
+    conflicts=mark_conflicts(merged['facts'],merged['relations'],merged['entities'])
     result={k:list(v.values()) for k,v in merged.items()};result['conflicts']=conflicts
     validate_graph(result)
     return result
@@ -105,29 +111,65 @@ def derive_graph(graphs):
     """Recompute derived knowledge from retained source contributions, never old joins."""
     clean=copy.deepcopy(graphs)
     for graph in clean:
-        graph['relations']=[r for r in graph.get('relations',[]) if r.get('method')!='source_grounded_category_join']
+        graph['relations']=[r for r in graph.get('relations',[]) if r.get('method') not in ('source_grounded_category_join','explicit_machine_recipe')]
         graph['alignments']=[r for r in graph.get('alignments',[]) if r.get('method')!='stage_sequence_illustration/v1']
     fused=merge_graphs(clean)
     # General category/formula join, with both source facts retained as evidence.
     from .capabilities import quarantined_record_ids
     blocked=quarantined_record_ids(fused)
+    evidence_by_id={e['id']:e for e in fused['evidence']}
+    recipe_scopes={}
+    for fact in fused['facts']:
+        if fact['predicate']=='processing_category_rule':
+            recipe_scopes.setdefault(fact['subject'],[]).append(fact)
     for category in [f for f in fused['facts'] if f['predicate']=='category' and f['id'] not in blocked]:
         for formula in [f for f in fused['facts'] if f['predicate']=='value_formula' and f['id'] not in blocked]:
-            evs={e['id']:e for e in fused['evidence']}
             # Evidence ordering must not change semantic applicability. Collect
             # exclusively stated input classes across all supporting quotes;
             # mixed-only or contradictory classes require review, never a join.
             explicit_categories=set()
             for eid in formula['evidence_ids']:
-                quote=evs[eid]['quote'].lower()
+                quote=evidence_by_id[eid]['quote'].lower()
                 fruit=bool(re.search(r'\bfruits?\b',quote));vegetable=bool(re.search(r'\bvegetables?\b',quote))
                 if fruit and not vegetable:explicit_categories.add('fruit')
                 if vegetable and not fruit:explicit_categories.add('vegetable')
             value=category['value']
-            if explicit_categories=={value}:
-                r=relation(category['subject'],'CAN_PROCESS',formula['subject'],list(dict.fromkeys(category['evidence_ids']+formula['evidence_ids'])),
-                           {'derivation':'category_plus_explicit_formula_input'},method='source_grounded_category_join',support_fact_ids=[category['id'],formula['id']],dependency_contract='v1')
-                if r['id'] not in {x['id'] for x in fused['relations']}:fused['relations'].append(r)
+            support=[category,formula]
+            scopes=recipe_scopes.get(formula['subject'],[])
+            if scopes or formula.get('method')=='product_price_table':
+                eligible=[f for f in scopes if isinstance(f.get('value'),dict) and f['value'].get('category')==value]
+                if (len(eligible)!=1 or eligible[0]['id'] in blocked or eligible[0]['value'].get('quantity')!=1
+                        or not isinstance(eligible[0]['value'].get('excluded_ids'),list)
+                        or category['subject'] in eligible[0]['value']['excluded_ids']):
+                    continue
+                support+=eligible
+            elif explicit_categories!={value}:
+                continue
+            r=relation(category['subject'],'CAN_PROCESS',formula['subject'],list(dict.fromkeys(e for f in support for e in f['evidence_ids'])),
+                       {'derivation':'category_plus_explicit_formula_input'},method='source_grounded_category_join',support_fact_ids=[f['id'] for f in support],dependency_contract='v1')
+            if r['id'] not in {x['id'] for x in fused['relations']}:fused['relations'].append(r)
+    # A machine row and the named product article must independently agree.
+    facts_by_key={}
+    for fact in fused['facts']:
+        if fact['id'] not in blocked:
+            facts_by_key.setdefault((fact['subject'],fact['predicate']),[]).append(fact)
+    for recipe in fused['facts']:
+        if recipe['predicate']!='batch_recipe' or recipe['id'] in blocked:continue
+        batch=recipe['value']
+        if not isinstance(batch,dict) or any(type(batch.get(k)) is not int or batch[k]<1 for k in ('input_count','output_count')):continue
+        input_id,product,machine=(batch.get(k) for k in ('input_id','product_id','equipment_id'))
+        if not all(isinstance(e,str) and e.startswith('entity:') for e in (input_id,product,machine)):continue
+        def article_support(row, subject):
+            return any(evidence_by_id[e]['page_id']==subject.removeprefix('entity:') for e in row['evidence_ids'])
+        if not article_support(recipe,machine):continue
+        inputs=[f for f in facts_by_key.get((product,'processing_input'),[]) if f['conditions'].get('equipment')==machine
+                and f['value']=={'input':input_id.removeprefix('entity:'),'quantity':batch['input_count']} and article_support(f,product)]
+        equipment=[f for f in facts_by_key.get((product,'equipment'),[]) if f['value']==machine and article_support(f,product)]
+        if len(inputs)!=1 or len(equipment)!=1:continue
+        support=[recipe,inputs[0],equipment[0]]
+        fused['relations'].append(relation(input_id,'CAN_PROCESS',product,sorted({e for f in support for e in f['evidence_ids']}),
+            {'derivation':'explicit_machine_recipe','equipment':machine},method='explicit_machine_recipe',recipe_fact_id=recipe['id'],
+            support_fact_ids=[f['id'] for f in support],dependency_contract='v1'))
     states={}
     for a in fused['alignments']:
         if a['target_kind']=='state' and a['status']=='matched' and a['id'] not in blocked:states.setdefault(a['target_id'],[]).append(a)

@@ -301,3 +301,30 @@ def test_complete_product_identity_catalog_only_restricts_never_supplies_relatio
     result=parameter_binding(t,'processing_value',params,list(params),evidence_body=body,
         identity_aliases={'entity:Wine':['果酒'],'entity:Jelly':['果酱']},product_identity_ids={'entity:Wine','entity:Jelly'})
     assert result['status']=='NEEDS_INPUT'
+
+
+def test_shared_question_must_be_literal_and_only_covers_its_own_request(tmp_path):
+    from stardew_agent.task_contract import unregistered_questions
+    store=TaskStore(tmp_path/'goals.db')
+    task=store.create('snapshot:test')
+    task=store.begin_turn(task['task_id'],'小麦和啤酒花。各能卖多少？分别要多久？')
+    goals=[{'id':name,'kind':'calculation','rule_ids':['recipe_batches'],'user_quote':name,
+            'question_quotes':['各能卖多少？']} for name in ('小麦','啤酒花')]
+    assert unregistered_questions(normalize_goals({'goals':goals},task))==['分别要多久？']
+    with pytest.raises(ValidationError,match='QUOTE'):
+        normalize_goals({'goals':[{**goals[0],'question_quotes':['没有问过的价格']}]},task)
+
+
+def test_recipe_accepts_only_an_unchanged_target_projection():
+    from stardew_agent.task_contract import recipe_inventory_matches, goal_evidence_matches
+    stock={'A':{'silver':5,'gold':2},'B':{'normal':3}}
+    full={'inventory':stock,'entity_id':'entity:A'}
+    g={'id':'a','kind':'calculation','rule_ids':['recipe_batches'],'params':full}
+    assert recipe_inventory_matches({'A':stock['A']},stock,'entity:A')
+    assert matching_goals({'goal_spec':{'goals':[g]}},'recipe_batches',{**full,'inventory':{'A':stock['A']}})
+    for wanted in ({'A':{'silver':5}}, {'A':{'silver':4,'gold':2}}, {'B':stock['B']},
+                   {'A':stock['A'],'C':{'normal':2}}, {'A':stock['A'],'B':{'normal':1}}):
+        assert not recipe_inventory_matches(wanted,stock,'entity:A')
+    row={'id':'p','subject':'entity:Drink','predicate':'batch_quality','conditions':{'equipment':'entity:Keg'}}
+    assert goal_evidence_matches({'entity_id':'entity:Keg','predicates':['batch_quality']},['p'],{'p':row})
+    assert not goal_evidence_matches({'entity_id':'entity:Jar'},['p'],{'p':row})

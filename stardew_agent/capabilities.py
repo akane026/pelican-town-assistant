@@ -32,6 +32,96 @@ def fact_unit_dependencies(body,fact_ids):
     return {'unit_definitions':definitions,'selectors':selectors}
 
 
+def compare_bundle_facts(body, fact_ids):
+    """Order one numeric property across distinct subjects with identical game conditions."""
+    from .core import ValidationError
+    if (not isinstance(fact_ids,list) or not 2<=len(fact_ids)<=8 or
+            any(not isinstance(fid,str) for fid in fact_ids) or len(set(fact_ids))!=len(fact_ids)):
+        raise ValidationError('COMPARE_REQUIRES_DISTINCT_BUNDLE_FACTS')
+    records={r['id']:r for r in body.get('facts',[])}
+    if any(fid not in records for fid in fact_ids):
+        raise ValidationError('COMPARE_REQUIRES_DISTINCT_BUNDLE_FACTS')
+    selected=[records[fid] for fid in fact_ids]
+    if (len({r['subject'] for r in selected})!=len(selected) or
+            any(type(r['value']) not in (int,float) or not isinstance(r['conditions'],dict) for r in selected)):
+        raise ValidationError('COMPARE_REQUIRES_NUMERIC_SUBJECTS')
+    def qualifiers(row):
+        return {k:v for k,v in row['conditions'].items() if k!='knowledge_scope'}
+    first=selected[0]
+    if any((r['predicate'],r['unit'],qualifiers(r))!=(first['predicate'],first['unit'],qualifiers(first)) for r in selected):
+        raise ValidationError('COMPARE_DIFFERENT_PROPERTIES_OR_CONDITIONS')
+    ordered=sorted(selected,key=lambda r:(r['value'],r['subject']))
+    return {'status':'COMPARED','snapshot_id':body['snapshot_id'],'task_revision':body['task_revision'],
+            'predicate':first['predicate'],'unit':first['unit'],'conditions':qualifiers(first),
+            'ascending':[{'subject':r['subject'],'value':r['value'],'fact_id':r['id']} for r in ordered],
+            'minimum_subjects':[r['subject'] for r in ordered if r['value']==ordered[0]['value']],
+            'maximum_subjects':[r['subject'] for r in ordered if r['value']==ordered[-1]['value']]}
+
+
+def _ordinary_profiles(records):
+    policies=[]
+    profiles=defaultdict(list)
+    for row in records:
+        if (row.get('unit')!='ordinary_buffs' or row.get('review_status') in ('conflicted','rejected','rejected_human')
+                or not isinstance(row.get('value'),dict) or not row.get('evidence_ids')):
+            continue
+        if row['predicate']=='buff_stacking':
+            policies.append(row)
+        elif row['predicate']=='buff_profile' and row['conditions'].get('quality')=='normal':
+            profiles[row['subject']].append(row)
+    slots={'food':[], 'drink':[], 'none':[]}
+    if len(policies)!=1:return None,slots
+    policy=policies[0]
+    rule=policy['value']
+    if (rule.get('food_slots'),rule.get('drink_slots'),rule.get('same_slot'))!=(1,1,'replace'):
+        return None,slots
+    for entries in profiles.values():
+        if len(entries)!=1:continue
+        row=entries[0]
+        context={k:v for k,v in row['conditions'].items() if k!='quality'}
+        slot=row['value'].get('slot')
+        effects=row['value'].get('effects')
+        if context!=policy['conditions'] or not isinstance(effects,dict):continue
+        if slot=='none' and not effects:
+            slots['none'].append(row)
+        elif slot in ('food','drink') and effects and all(type(n) is int and n>0 for n in effects.values()):
+            slots[slot].append(row)
+    return policy,slots
+
+
+def buff_preservation(records):
+    """Return a single ordinary buff and its neutral companion for a focused claim."""
+    records=list(records)
+    policy,slots=_ordinary_profiles(records)
+    active=slots['food']+slots['drink']
+    if (not policy or policy['value'].get('unbuffed')!='preserve'
+            or len(active)!=1 or len(slots['none'])!=1):
+        return None
+    neutral=slots['none'][0]
+    basis=[policy,active[0],neutral]
+    permitted={r['id'] for r in basis}|{ref for r in basis for ref in r['evidence_ids']}
+    # A mixed section may also explain a recipe or another effect. Keep its
+    # complete text for the usual semantic check instead of replacing it.
+    if any(r.get('id') not in permitted for r in records):return None
+    return active[0],neutral
+
+
+def buff_combinations(records):
+    """Project overlapping ordinary food + drink effects from the cited rows only."""
+    policy,slots=_ordinary_profiles(records)
+    if not policy:return []
+    rule=policy['value']
+    pairs=[]
+    for food in slots['food']:
+        for drink in slots['drink']:
+            a,b=food['value']['effects'],drink['value']['effects']
+            if not (a.keys() & b.keys())<=set(rule.get('additive_stats',[])):continue
+            pairs.append({'food':food['subject'],'drink':drink['subject'],
+                          'while_both_active':{k:a.get(k,0)+b.get(k,0) for k in sorted(a.keys()|b.keys())},
+                          'basis_fact_ids':[policy['id'],food['id'],drink['id']]})
+    return pairs
+
+
 def _approved(row, approvals):
     if row.get('review_status') == 'conflicted':
         return False
@@ -62,7 +152,8 @@ def quarantined_record_ids(domain):
         for row in domain.get(group,[]):
             for parent in record_dependencies(row):
                 children[parent].add(row['id'])
-            if row.get('review_status') in ('conflicted','rejected','rejected_human'):
+            if (row.get('review_status') in ('conflicted','rejected','rejected_human')
+                    or row.get('scope_replaced_by') or row.get('scope_review_required')):
                 blocked.add(row['id'])
     pending=list(blocked)
     while pending:
@@ -75,7 +166,18 @@ def quarantined_record_ids(domain):
 def snapshot_quarantined_ids(snapshot):
     """Cache the closure on the immutable snapshot instance, never across revisions."""
     if not hasattr(snapshot,'_quarantined_ids'):
-        snapshot._quarantined_ids=quarantined_record_ids(snapshot.domain)
+        domain=snapshot.domain
+        blocked=quarantined_record_ids(domain)
+        if (hasattr(snapshot,'manifest') and hasattr(snapshot,'records') and 'entities' in snapshot.records
+                and {'facts','relations'} <= domain.keys()):
+            # Portable snapshots built by an earlier validator lack conflict markers.
+            # Check copies so signed source records and old indexes remain immutable.
+            from .graph_conflicts import mark_conflicts
+            facts={f['id']:dict(f) for f in domain['facts']}
+            relations={r['id']:dict(r) for r in domain['relations']}
+            mark_conflicts(facts,relations,snapshot.records['entities'])
+            blocked=blocked | quarantined_record_ids({**domain,'facts':facts.values(),'relations':relations.values()})
+        snapshot._quarantined_ids=blocked
     return snapshot._quarantined_ids
 
 

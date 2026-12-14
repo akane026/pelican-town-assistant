@@ -46,6 +46,72 @@ def visual_label(eid,entities,display_aliases=None):
     label=next((a for a in aliases if re.search(r'[\u4e00-\u9fff]',a)),base.get('name',eid))
     return f"{label}（阶段 {node['ordinal']}）" if node.get('type')=='CropStage' else label
 
+def calendar_explanation(rows, entities):
+    """Render paired calendar facts only when they cover the entire cited section."""
+    facts = [r for r in rows if isinstance(r.get('value'), dict)]
+    if len(facts) != 2 or facts[0].get('conditions') != facts[1].get('conditions'):
+        return None
+    by_type = {(f.get('predicate'), f.get('unit')): f for f in facts}
+    episode = by_type.get(('recipe_broadcast', 'calendar_date'))
+    schedule = by_type.get(('broadcast_schedule', 'tv_schedule'))
+    # The model may cite a second representation of the same episode.
+    # Preserve mixed sections if another unlock path or another dish is present.
+    if episode and schedule:
+        for r in rows:
+            if (r.get('predicate') == 'recipe_sources' and r.get('subject') == episode['subject']
+                    and r.get('value') == [episode['value'].get('show')]
+                    and r.get('conditions') == episode.get('conditions')):
+                facts.append(r)
+            elif (r.get('predicate') == 'TEACHES_RECIPE' and r.get('subject') == schedule['subject']
+                    and r.get('object') == episode['subject'] and episode['id'] in r.get('support_fact_ids', [])
+                    and r.get('conditions') == {k: episode['value'].get(k) for k in ('year', 'season', 'day')}):
+                facts.append(r)
+    if any(not f.get('evidence_ids') or f.get('review_status') in ('conflicted', 'rejected', 'rejected_human')
+           for f in facts):
+        return None
+    basis = {f['id'] for f in facts} | {ref for f in facts for ref in f['evidence_ids']}
+    if any(r['id'] not in basis for r in rows):
+        return None
+    if episode and schedule:
+        date, policy = episode['value'], schedule['value']
+        if (date.get('show') != schedule['subject'].removeprefix('entity:')
+                or date.get('season') not in SEASONS
+                or policy.get('rotation_day') != 'Sunday' or policy.get('rerun_day') != 'Wednesday'
+                or policy.get('rerun_selection') != 'random_previously_aired'
+                or policy.get('learn_by') != 'watching_channel'):
+            return None
+        values = [date.get('day'), date.get('year'), policy.get('cycle_years'), policy.get('recipe_count')]
+        if not all(type(n) is int and n > 0 for n in values) or date['day'] > 28:
+            return None
+        name = visual_label(episode['subject'], entities)
+        show = visual_label(schedule['subject'], entities)
+        portions = [
+            f"{show}在第 {date['year']} 年{SEASONS[date['season']]} {date['day']} 日首播{name}。",
+            f"错过后仍可观看节目学习。周日按原顺序轮播 {policy['recipe_count']} 道菜，每 {policy['cycle_years']} 年循环一次。",
+            "周三从过去播出的菜谱中随机重播一道，不能保证下次就是这道菜。"]
+        if policy.get('priority') == 'unknown_to_at_least_one_player':
+            portions.append("重播优先选至少一名玩家还没学会的菜谱。")
+        if policy.get('unavailable_during') == 'Green_Rain':
+            portions.append("当天遇到绿雨时无法观看这期节目。")
+        return ''.join(portions)
+    sequence = by_type.get(('request_sequence', 'requests'))
+    conditions = by_type.get(('request_conditions', 'quest_conditions'))
+    if sequence and conditions and sequence['subject'] == conditions['subject']:
+        steps, rule = sequence['value'], conditions['value']
+        first, cooked, total = (steps.get(k) for k in ('first_seasonal_fish_or_forage', 'then_cooked_dishes', 'total'))
+        if (not all(type(n) is int and n > 0 for n in (first, cooked, total)) or first + cooked != total
+                or rule.get('reroll_only_on') != 'season_change_for_seasonal_request'):
+            return None
+        name = visual_label(sequence['subject'], entities)
+        text = (f"{name}总共要 {total} 样，先要 {first} 个当季鱼类或采集物，再要 {cooked} 道料理。"
+                "换季只会更换季节性物品请求。如果现在要的是料理，换季后仍要同一道菜，不会换成别的菜。")
+        if rule.get('time_limit') == 'none':
+            text += "完成请求没有时限。"
+        if rule.get('absent_when_raining') is True:
+            text += f"雨天{name}不会出现。"
+        return text
+    return None
+
 def visual_candidate_sections(receipts,entities,display_aliases=None):
     sections=[]
     for receipt in receipts.values():
@@ -79,12 +145,21 @@ def calculation_answer(calculations,entities,evidence,*,candidate,display_aliase
         p=calc['user_inputs'];out=calc['outputs'];eid=p['entity_id'];label=name(eid);rule=calc['rule_id']
         context=calc.get('plan_context') or {}
         instruction=context.get('source',{})
-        if instruction.get('source')=='explicit_user_request' and context['plan_id'] not in rendered_plans:
+        if instruction.get('source')=='explicit_user_request' and context['plan_id'] not in rendered_plans and 'quality' in p:
             rendered_plans.add(context['plan_id'])
             reserved_label=name(instruction['entity_id'])
             paragraphs.append(f"按你指定的数量，从 {instruction['observed_quantity']} 个{QUALITY[instruction['quality']]}{reserved_label}中留出 {instruction['reserved_quantity']} 个。本次计算使用计划剩余的 {context['available']} 个{QUALITY[p['quality']]}{label}。此处只做库存规划，未核验捐献条件，也未修改实际库存。")
         if rule=='sale_value':
             paragraphs.append(f"直接出售｜{label}，{QUALITY[p['quality']]}，{out['quantity']} 个：单价 {out['unit_value_g']}g，合计 {out['sales_g']}g。")
+        elif rule=='recipe_batches':
+            product=name(p['product_id'])
+            remaining='、'.join(f"{QUALITY[q]} {n} 个" for q,n in out['leftover_by_quality'].items() if n) or '0 个'
+            qualifier='同品质' if out['input_per_batch']>1 else ''
+            prefix='按预留后的库存，' if context.get('inventory_scope')=='remaining' else ''
+            paragraphs.append(f"{prefix}{name(out['equipment'])}每批用 {out['input_per_batch']} 个{qualifier}{label}，产出 {out['output_per_batch']} 个{product}。"
+                              f"这份库存可做 {out['output_count']} 个{product}，剩余{label}{remaining}。"
+                              f"原料直接卖得 {out['direct_g']}g。刚做好的{product}每个 {out['unit_value_g']}g，共 {out['products_g']}g，"
+                              f"再卖剩余原料得 {out['remainder_g']}g，合计 {out['products_and_remainder_g']}g。")
         elif rule=='processing_value':
             product=name(p['product_id'])
             delta=out['incremental_value_g']
@@ -95,7 +170,10 @@ def calculation_answer(calculations,entities,evidence,*,candidate,display_aliase
             base=facts.get((eid,'sell_normal'))
             formula=facts.get((p['product_id'],'value_formula'))
             if isinstance(base,(int,float)) and isinstance(formula,dict) and {'multiplier','offset'}<=formula.keys():
-                paragraphs.append(f"产物按普通品质原料的基础售价计算：{base}g × {formula['multiplier']} + {formula['offset']}g = {out['unit_value_g']}g。原料品质影响直售价格。")
+                projected=f"{base}g × {formula['multiplier']} + {formula['offset']}g"
+                if not float(formula['multiplier']).is_integer():
+                    projected='向下取整（'+projected+'）'
+                paragraphs.append(f"产物按普通品质原料的基础售价计算：{projected} = {out['unit_value_g']}g。原料品质影响直售价格。")
             key=canonical([ {k:p.get(k) for k in ('entity_id','quantity','quality','profession','plan_option')},calc.get('plan_context'),calc.get('task_revision'),calc.get('snapshot_id')])
             comparisons[key].append((product,out['sales_g']))
         elif rule=='growth_timing':
@@ -139,7 +217,7 @@ def composite_answer(calculations,entities,evidence,checked_sections,goal_covera
     paragraphs.extend(f"你在工作台确认的物品是{visual_label(eid,entities,display_aliases)}。" for eid in confirmed.values())
     pending={key:value for key,value in visual_receipts.items() if value.get('region_id') not in confirmed}
     paragraphs.extend(visual_candidate_sections(pending,entities,display_aliases))
-    for section in checked_sections:paragraphs.append(section['text'])
+    paragraphs.extend(dict.fromkeys(section['text'] for section in checked_sections))
     refs=set(answer['claim_evidence_refs'])|{r for s in checked_sections for r in s['evidence_refs']}
     missing=[g for g in goal_coverage['goals'] if g['status']!='SATISFIED']
     if missing:

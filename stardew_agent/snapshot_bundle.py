@@ -218,7 +218,7 @@ def _extract(archive, stage):
     return sid, files, provenance['provenance_records_checked']
 
 
-def import_bundle(archive, *, activate=True, root=None):
+def import_bundle(archive, *, activate=True, root=None, expected_candidate=None):
     """Stage and verify everything before committing immutable files and the pointer."""
     root = Path(root or ROOT).resolve()
     data = _local(root, 'data')
@@ -242,6 +242,10 @@ def import_bundle(archive, *, activate=True, root=None):
             pointer = _local(root, POINTER)
             if activate:
                 current = pointer.read_bytes() if pointer.is_file() else None
+                if expected_candidate is not None:
+                    active = json.loads(current)['snapshot_id'] if current else None
+                    if active not in (expected_candidate,sid):
+                        raise ValidationError('BUNDLE_EXPECTED_CANDIDATE_CHANGED')
                 if current != previous and current != _pointer_bytes(sid):
                     raise ValidationError('BUNDLE_CANDIDATE_CHANGED_DURING_IMPORT')
             for name, sha in files.items():

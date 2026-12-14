@@ -310,6 +310,22 @@ def test_visual_v2_preserves_questions_gold_and_original_missing_inputs():
     assert all(s['review_status'] == 'PENDING_HUMAN' for s in images)
 
 
+def test_portable_frozen_protocol_loads_only_its_local_dataset(tmp_path):
+    from stardew_agent.core import write
+    from stardew_agent.evaluation_protocol import SCHEMA
+    dataset=tmp_path/'evaluation/datasets/portable'
+    for stem in ('cases','sources'):
+        write(dataset/(stem+'.json'),[])
+    manifest={'schema':SCHEMA,'cases_path':'/older/computer/evaluation/datasets/portable/cases.json',
+              'sources_path':'C:/older/computer/evaluation/datasets/portable/sources.json'}
+    path=dataset/'protocol.json'
+    write(path,manifest)
+    assert load_protocol(path,root=tmp_path)['cases']==[]
+    write(path,{**manifest,'sources_path':'/other/evaluation/datasets/unrelated/sources.json'})
+    with pytest.raises(ValidationError,match='OUTSIDE_ROOT'):
+        load_protocol(path,root=tmp_path)
+
+
 def test_visual_query_bytes_enter_task_but_draft_labels_do_not(tmp_path, monkeypatch):
     from stardew_agent import online_vision
     revised = load_protocol(ROOT / 'evaluation/datasets/post_midterm/visual_ready_v2/protocol.json')

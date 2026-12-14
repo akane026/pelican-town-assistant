@@ -59,8 +59,20 @@ def load_protocol(path, *, root=ROOT):
     protocol = read(p)
     if protocol.get('schema') != SCHEMA:
         raise ValidationError('EVALUATION_SCHEMA')
-    cases_path = local_path(protocol['cases_path'], root)
-    sources_path = local_path(protocol['sources_path'], root)
+    def reference(field, stem):
+        value = protocol[field]
+        # Old frozen manifests stored the authoring computer's absolute path.
+        # Rebase only an exact sibling inside this same dataset, preserving its original manifest bytes.
+        normalized = str(value).replace('\\','/')
+        relative_dir = p.parent.relative_to(Path(root).resolve())
+        if (normalized.startswith('/') or re.match(r'^[A-Za-z]:/',normalized)) and relative_dir.parts[:2] == ('evaluation','datasets'):
+            for extension in ('.json','.jsonl'):
+                sibling = relative_dir / (stem + extension)
+                if normalized.endswith('/'+sibling.as_posix()) and '..' not in normalized.split('/'):
+                    return local_path(sibling, root)
+        return local_path(value, root)
+    cases_path = reference('cases_path','cases')
+    sources_path = reference('sources_path','sources')
     return {'protocol': protocol, 'cases': read_rows(cases_path), 'sources': read_rows(sources_path),
             'root': str(Path(root).resolve()), 'protocol_path': str(p),
             'hashes': {'protocol': file_hash(p), 'cases': file_hash(cases_path), 'sources': file_hash(sources_path)}}

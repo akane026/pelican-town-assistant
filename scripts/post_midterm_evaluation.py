@@ -47,8 +47,8 @@ def prepare_legacy(output):
     exclusive_write(out / 'cases.json', cases)
     exclusive_write(out / 'sources.json', list(sources.values()))
     p = read(ROOT / 'evaluation/protocols/post_midterm.json')
-    p.update(dataset_id='legacy60-complete-turn-review-v1', cases_path=str((out / 'cases.json').resolve()),
-             sources_path=str((out / 'sources.json').resolve()), legacy_original_hash=__import__('hashlib').sha256(original.read_bytes()).hexdigest())
+    p.update(dataset_id='legacy60-complete-turn-review-v1', cases_path=(out / 'cases.json').resolve().relative_to(ROOT).as_posix(),
+             sources_path=(out / 'sources.json').resolve().relative_to(ROOT).as_posix(), legacy_original_hash=__import__('hashlib').sha256(original.read_bytes()).hexdigest())
     exclusive_write(out / 'protocol.json', p)
     return export_review(load_protocol(out / 'protocol.json'), out / 'review')
 
@@ -112,7 +112,7 @@ def prepare_visual(output, snapshot_id):
     out = Path(output)
     protocol = json.loads(json.dumps(original['protocol']))
     protocol.update(dataset_id='post-midterm-product-diagnostics-visual-ready-v2', version=2,
-        cases_path=str((out / 'cases.json').resolve()), sources_path=str((out / 'sources.json').resolve()),
+        cases_path=(out / 'cases.json').resolve().relative_to(ROOT).as_posix(), sources_path=(out / 'sources.json').resolve().relative_to(ROOT).as_posix(),
         knowledge_snapshot_id=snapshot_id, status='CANDIDATE_INPUTS_AVAILABLE_HUMAN_REVIEW_PENDING',
         parent_protocol_hashes=original['hashes'])
     protocol['visual_policy']['query_set_scope'] = 'diagnostic_reused_capture'

@@ -1,0 +1,15 @@
+[
+  {
+    "expected": [
+      "第1年春14日",
+      "周三随机重播、周日两年一轮",
+      "红叶卷心菜、醋、蛋黄酱各1"
+    ],
+    "id": "Q12",
+    "origin": "结合玩家询问漏看节目与另一位玩家反复错过卷心菜沙拉的情形，加问用料。本轮未测过这道菜。",
+    "question": "一直漏看卷心菜沙拉那期，这道菜首播是什么时候？现在想补学，哪天可以碰运气，多久会按原顺序播一遍？学到了准备什么材料？",
+    "second_source": "https://www.reddit.com/r/StardewValley/comments/1ajbm9z/",
+    "source": "https://www.reddit.com/r/StardewValley/comments/1flyd8w/",
+    "split": "tv_reserved"
+  }
+]

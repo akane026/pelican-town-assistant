@@ -1,0 +1,142 @@
+{
+  "baseline": "3905f39a6aafb613af997a2db31bf0e004b2b468ab24b12492d7498720b53790",
+  "cases": [
+    {
+      "expected": {
+        "direct_g": 111,
+        "leftover_count": 0,
+        "output_count": 3,
+        "products_and_remainder_g": 600,
+        "products_g": 600
+      },
+      "id": "B1",
+      "input": "Wheat",
+      "origin": "adapted_from_player_discussion_with_explicit_quantities",
+      "product": "Beer",
+      "question": "我有3个金星小麦，没有职业加成。用小桶全部酿成普通啤酒，直接卖小麦和卖刚酿好的啤酒各是多少？",
+      "role": "development_diagnostic",
+      "source": "https://www.reddit.com/r/StardewValley/comments/1e0mhi1",
+      "stock": {
+        "gold": 3
+      }
+    },
+    {
+      "expected": {
+        "direct_g": 124,
+        "leftover_count": 0,
+        "output_count": 4,
+        "products_and_remainder_g": 1200,
+        "products_g": 1200
+      },
+      "id": "B2",
+      "input": "Hops",
+      "origin": "adapted_from_player_discussion_with_explicit_quantities",
+      "product": "Pale_Ale",
+      "question": "我有4个银星啤酒花，没有职业加成。用小桶酿淡啤酒，和直接卖啤酒花比，两种各能卖多少？",
+      "role": "development_diagnostic",
+      "source": "https://www.reddit.com/r/StardewValley/comments/13890az",
+      "stock": {
+        "silver": 4
+      }
+    },
+    {
+      "expected": {
+        "direct_g": 98,
+        "leftover_count": 5,
+        "output_count": 0,
+        "products_and_remainder_g": 98,
+        "products_g": 0
+      },
+      "id": "B3",
+      "input": "Coffee_Bean",
+      "origin": "adapted_from_player_discussion_with_explicit_quantities",
+      "product": "Coffee",
+      "question": "我有3颗银星咖啡豆和2颗金星咖啡豆，没有职业加成。想用小桶做咖啡。这五颗能一起做一杯吗？还会剩哪些？",
+      "role": "development_diagnostic",
+      "source": "https://forums.stardewvalley.net/threads/bug-inconsistent-clicking-behaviour-between-coffee-beans-and-kegs-vs-any-other-crop-usable-on-keg.4608/",
+      "stock": {
+        "gold": 2,
+        "silver": 3
+      }
+    },
+    {
+      "expected": {
+        "direct_g": 215,
+        "leftover_count": 2,
+        "output_count": 2,
+        "products_and_remainder_g": 330,
+        "products_g": 300
+      },
+      "id": "B4",
+      "input": "Coffee_Bean",
+      "origin": "adapted_from_player_discussion_with_explicit_quantities",
+      "product": "Coffee",
+      "question": "我有7颗普通咖啡豆和5颗金星咖啡豆，没有职业加成。全部用小桶做咖啡，做不完的按原品质卖。能做几杯，还剩哪些？总共能卖多少？",
+      "role": "development_diagnostic",
+      "source": "https://forums.stardewvalley.net/threads/loading-coffee-beans-into-kegs-quickly.34480/",
+      "stock": {
+        "gold": 5,
+        "normal": 7
+      }
+    },
+    {
+      "expected": {
+        "direct_g": 150,
+        "leftover_count": 0,
+        "output_count": 3,
+        "products_and_remainder_g": 300,
+        "products_g": 300
+      },
+      "id": "T1",
+      "input": "Tea_Leaves",
+      "origin": "adapted_from_player_discussion_with_explicit_quantities",
+      "product": "Green_Tea",
+      "question": "我有3份普通茶叶，没有职业加成。卖茶叶和用小桶都做成绿茶再卖，各是多少钱？",
+      "role": "predeclared_transfer",
+      "source": "https://www.reddit.com/r/StardewValley/comments/1im5b07",
+      "stock": {
+        "normal": 3
+      }
+    },
+    {
+      "expected": {
+        "direct_g": 196,
+        "leftover_count": 5,
+        "output_count": 1,
+        "products_and_remainder_g": 256,
+        "products_g": 150
+      },
+      "id": "T2",
+      "input": "Coffee_Bean",
+      "origin": "adapted_from_player_discussion_with_explicit_quantities",
+      "product": "Coffee",
+      "question": "我有6颗银星咖啡豆和4颗金星咖啡豆，没有职业加成。如果尽量做成咖啡，卖掉咖啡和剩下的豆子可以收多少钱？",
+      "role": "predeclared_transfer",
+      "source": "https://forums.stardewvalley.net/threads/game-unplayable.55192/",
+      "stock": {
+        "gold": 4,
+        "silver": 6
+      }
+    }
+  ],
+  "controls": [
+    {
+      "id": "N1",
+      "input": "Wheat",
+      "invalid_product": "Juice"
+    },
+    {
+      "id": "N2",
+      "input": "Hops",
+      "invalid_product": "Beer"
+    },
+    {
+      "id": "N3",
+      "input": "Tea_Leaves",
+      "invalid_product": "Juice"
+    }
+  ],
+  "frozen_at": "2026-11-30T09:33:08.618988+00:00",
+  "gold_status": "source-checked author labels, pending independent human review",
+  "scope": "fresh output, no profession or aging; available inventory, unlimited elapsed processing time"
+}

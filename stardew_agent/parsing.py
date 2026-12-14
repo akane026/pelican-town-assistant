@@ -8,6 +8,29 @@ from .core import ROOT,DATA,SCHEMA,ident,digest,file_hash,read,write,rows,relati
 
 def clean(s):return re.sub(r'\s+',' ',s).strip()
 def entity_id(name):return 'entity:'+unquote(name).strip().replace(' ','_')
+
+
+def crafting_inputs(cell, page):
+    """Only accept a complete list of named, counted inputs, including self-links."""
+    rest = cell['text'].strip()
+    links = {link['text']:link['name'] for link in cell['links'] if link['text']}
+    ingredients = []
+    while rest:
+        match = re.match(r"([^()]+?)(?:\s+(\(any\)))?\s*\(([1-9]\d*)\)(?:\s+|$)", rest)
+        if not match:
+            return []
+        label, any_kind, count = match.groups()
+        label = label.strip()
+        name = label.replace(' ', '_')
+        # A link to the Crafting article is a navigation target, not an ingredient.
+        if any_kind:
+            if label + ' (any)' not in links:
+                return []
+        elif links.get(label) != name and name != page:
+            return []
+        ingredients.append((name, int(count), bool(any_kind)))
+        rest = rest[match.end():]
+    return ingredients
 def norm_url(url):
     url=urljoin('https://stardewvalleywiki.com/',url)
     return re.sub(r'/thumb/(.+)/[^/]+$',r'/\1',url)
@@ -659,7 +682,36 @@ def extract_structural(bundle,assets,aliases=None):
                 if scope:facts[fid]['evidence_ids'].extend(evs_path)
         # Equipment input/product tables: preserve typed, directed recipe semantics.
         ingredient_header=next((h for h in ('Ingredient','Ingredients') if h in headers),None)
-        if bundle['type']=='equipment' and ingredient_header and 'Name' in headers:
+        if (bundle['type'] in ('crop','seed') and t.get('heading')=='Recipes'
+                and {'Name','Ingredients','Recipe Source','Description'} <= set(headers)):
+            column = headers.index('Ingredients')
+            for index,row in enumerate(rr[1:],1):
+                if len(row)!=len(headers):continue
+                inputs = crafting_inputs(row[column], page)
+                title = row[headers.index('Name')]['text']
+                if not inputs or not title:continue
+                description = row[headers.index('Description')]['text']
+                batch = re.search(r'Produces ([1-9]\d*) ([\w ]+) per craft\b',description)
+                product_name = (batch[2] if batch else title).replace(' ','_')
+                if not batch and product_name not in {l['name'] for l in row[headers.index('Name')]['links']}:
+                    continue
+                ev = evidence(' '.join(c['text'] for c in row),f"{t['locator']}/row[{index}]")
+                recipe = node(page+':recipe:'+title,'Recipe')
+                output = {'method':'crafting'}
+                if batch:output['quantity']=int(batch[1])
+                edge(recipe,'PRODUCES',node(product_name),ev,output)
+                for ingredient,n,choice in inputs:
+                    target=node(ingredient,'Category' if choice else 'Item')
+                    conditions={'method':'crafting','quantity':n}
+                    if choice:conditions['choice']='any'
+                    rid=edge(recipe,'CONSUMES',target,ev,conditions)
+                    for occ in bundle['occurrences']:
+                        if (occ['table_index']==t['index'] and occ['row_index']==index and occ['cell_index']==column
+                                and occ.get('asset_id') and occ.get('linked_name')==ingredient
+                                and occ.get('file_name_candidate')==ingredient):
+                            anchors.append({'occurrence_id':occ['id'],'target_id':rid,'target_kind':'relation',
+                                            'evidence_id':ev,'role':'relation_illustration'})
+        if bundle['type']=='equipment' and ingredient_header and 'Name' in headers and 'Recipe Source' not in headers:
             for row in rr[1:]:
                 if len(row)<len(headers):continue
                 prod=row[headers.index('Name')];ing=row[headers.index(ingredient_header)]
@@ -686,7 +738,9 @@ def extract_structural(bundle,assets,aliases=None):
                     input_id=node(link['name'],'Category' if link['name'] in ('Fruit','Vegetables') else 'Item')
                     rid=edge(recipe,'CONSUMES',input_id,ev)
                     for occ in bundle['occurrences']:
-                        if occ['table_index']==t['index'] and occ['row_index']==rr.index(row) and occ.get('asset_id'):
+                        if (occ['table_index']==t['index'] and occ['row_index']==rr.index(row) and occ.get('asset_id')
+                                and occ['cell_index']==headers.index(ingredient_header)
+                                and occ.get('linked_name')==link['name'] and occ.get('file_name_candidate')==link['name']):
                             anchors.append({'occurrence_id':occ['id'],'target_id':rid,'target_kind':'relation','evidence_id':ev,'role':'relation_illustration'})
     # Generic depiction anchors are based on the individual linked cell, not page title.
     for occ in bundle['occurrences']:

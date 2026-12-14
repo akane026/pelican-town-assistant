@@ -125,3 +125,37 @@ def test_old_recipe_template_on_crop_is_blocked_including_illustrations():
     snapshot=SimpleNamespace(domain=portion,manifest={},records={'entities':{e['id']:e for e in portion['entities']}})
     assert snapshot_quarantined_ids(snapshot)=={bad['id'],result['id'],pic['id']}
     assert bad['review_status']=='candidate' and 'conflict_ids' not in result
+
+
+def test_refresh_rebuilds_only_the_exact_crafting_row_and_preserves_user_rejections(tmp_path):
+    from stardew_agent.core import file_hash
+    from stardew_agent.parsing import parse_page
+    path = tmp_path/'trial.html'
+    path.write_text('<table id="infoboxtable"><tr><td id="infoboxsection">Crop</td><td>Trial</td></tr></table>'
+                    '<h2>Recipes</h2><table><tr><th>Name</th><th>Description</th><th>Ingredients</th>'
+                    '<th>Recipe Source</th></tr><tr><td><a href="/Crafting">Seasonal Pack</a></td>'
+                    '<td>Produces 4 Seasonal Seeds per craft.</td><td>Trial Seeds (2) '
+                    '<a href="/Crafting">Wild Seeds (any)</a> (3)</td><td>Foraging</td></tr></table>')
+    source={'page_id':'Trial_Seeds','revision_id':'1','url':'urn:fixture','raw_path':str(path),'sha256':file_hash(path)}
+    fresh=extract_structural(parse_page(source,[]),[])
+    edges=[r for r in fresh['relations'] if r['conditions'].get('method')=='crafting']
+    assert {(r['predicate'],r['object'],r['conditions']['quantity']) for r in edges}=={
+        ('CONSUMES','entity:Trial_Seeds',2),('CONSUMES','entity:Wild_Seeds',3),
+        ('PRODUCES','entity:Seasonal_Seeds',4)}
+    assert edges[-1]['conditions']['choice']=='any'
+    wrong=relation(edges[0]['subject'],'USES_EQUIPMENT','entity:Trial_Seeds',edges[0]['evidence_ids'])
+    old={**fresh,'relations':[wrong]}
+    repairs=[]
+    rebuilt,_,_=refreshed_graph(old,repairs=repairs)
+    assert repairs[0]['retired']==[wrong['id']]
+    assert {r['id'] for r in rebuilt['relations']}=={r['id'] for r in edges}
+    assert refreshed_graph(rebuilt)[0]==rebuilt
+    assert old['relations']==[wrong]
+    wrong['review_status']='rejected_human'
+    assert refreshed_graph(old)[0]['relations']==[wrong]
+
+
+def test_partial_or_ambiguous_crafting_ingredients_are_not_facts():
+    from stardew_agent.parsing import crafting_inputs
+    for text in ('Fiber (1) or Wood (2)', 'Fiber (0)', 'Fiber (3) leftover', 'Unknown (1)'):
+        assert crafting_inputs({'links':[{'text':'Fiber','name':'Fiber'}], 'text':text}, 'Seeds')==[]

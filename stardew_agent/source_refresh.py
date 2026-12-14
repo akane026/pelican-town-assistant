@@ -2,10 +2,12 @@
 from filelock import FileLock
 
 from .core import ARTIFACTS, DATA, ValidationError, digest, read, write
-from .construction import derive_graph
+from .construction import derive_graph, merge_graphs
 from .capabilities import record_dependencies
 from .knowledge import Snapshot, build_snapshot
 from .parsing import extract_structural, parse_page
+from .graph_conflicts import relation_type_conflicts
+from .visual import align_graph
 
 
 PREDICATES = {'buy_price', 'buy_price_range', 'shop_stock', 'sell_normal','sell_silver','sell_gold','sell_iridium',
@@ -44,7 +46,42 @@ def narrow_store_scopes(facts, extracted, evidence, dependent_ids):
     return changed
 
 
-def refreshed_graph(graph):
+def repair_crafting_rows(graph, extracted, disputes):
+    """Replace only machine-role errors reproduced from the very same frozen table row."""
+    existing = {r['id']:r for group in ('relations','alignments') for r in graph[group]}
+    occurrences = {o['id'] for o in graph['occurrences']}
+    changes = []
+    for dispute in disputes:
+        if dispute['object'] != 'entity:'+extracted['page_id'] or len(dispute['evidence_ids']) != 1:
+            continue
+        edges = [r for r in extracted['relations'] if r['subject']==dispute['subject']
+                 and r['conditions'].get('method')=='crafting' and r['evidence_ids']==dispute['evidence_ids']]
+        if {r['predicate'] for r in edges} != {'CONSUMES','PRODUCES'}:
+            continue
+        old = set(dispute['relation_ids'])
+        old |= {a['id'] for a in graph['alignments'] if a.get('target_id') in old}
+        # Never replace manual decisions, shared evidence or externally referenced rows.
+        if any(existing[k].get('review_status') not in ('candidate','conflicted')
+               or (existing[k].get('review_status')=='conflicted' and existing[k].get('conflict_origin')!='graph_validation/v1')
+               or existing[k]['evidence_ids']!=dispute['evidence_ids'] or existing[k].get('approval') for k in old):
+            continue
+        if any(old.intersection(record_dependencies(r)) for group in ('facts','relations','alignments')
+               for r in graph[group] if r['id'] not in old):
+            continue
+        ids = {r['id'] for r in edges}
+        anchors = [a for a in extracted['anchors'] if a['target_id'] in ids and a['occurrence_id'] in occurrences]
+        aligns = align_graph({**extracted,'anchors':anchors},graph['observations'],graph['regions'])
+        entities = {r['object'] for r in edges} | {dispute['subject']}
+        additions = {'entities':[e for e in extracted['entities'] if e['id'] in entities],
+                     'relations':edges,'alignments':aligns}
+        retained = {**graph, **{k:[r for r in graph[k] if r['id'] not in old] for k in ('relations','alignments')}}
+        graph = merge_graphs([retained, additions])
+        changes.append({'source':extracted['page_id'], 'evidence':dispute['evidence_ids'][0],
+                        'retired':sorted(old), 'replacements':sorted(ids | {a['id'] for a in aligns})})
+    return graph, changes
+
+
+def refreshed_graph(graph, *, repairs=None):
     sources = {}
     for ev in graph['evidence']:
         key = (ev['page_id'], str(ev['revision_id']), ev['source_sha256'])
@@ -56,12 +93,19 @@ def refreshed_graph(graph):
     added = []
     updated = False
     offers=[]
+    disputes=relation_type_conflicts({r['id']:r for r in graph['entities']},graph['relations'])
+    affected={d['object'] for d in disputes}
     dependent_ids={i for group in ('facts','relations','alignments') for r in graph.get(group,[]) for i in record_dependencies(r)}
     for _, source in sorted(sources.items()):
-        parsed = parse_page(source, [])
+        assets=graph['assets'] if 'entity:'+source['page_id'] in affected else []
+        parsed = parse_page(source, assets)
         if parsed['type'] not in ('seed','crop','equipment') and not any('trellis crops' in b['heading'].lower() for b in parsed['text_blocks']):
             continue
-        extracted = extract_structural(parsed, [])
+        extracted = extract_structural(parsed, assets)
+        if 'entity:'+source['page_id'] in affected:
+            graph, changes = repair_crafting_rows(graph, extracted, disputes)
+            if repairs is not None:repairs.extend(changes)
+            updated = updated or bool(changes)
         local_evidence = {e['id']:e for e in extracted['evidence']}
         for fact in extracted['facts']:
             pred = fact['predicate']
@@ -102,12 +146,13 @@ def refresh_sources(snapshot_id=None, *, activate=False):
             raise ValidationError('REFRESH_CANDIDATE_REQUIRED')
         if activate and read(DATA / 'latest_candidate.json')['snapshot_id'] != snapshot.id:
             raise ValidationError('REFRESH_CANDIDATE_CHANGED')
-        graph, added, num_sources = refreshed_graph(snapshot.domain)
+        repairs=[]
+        graph, added, num_sources = refreshed_graph(snapshot.domain, repairs=repairs)
         result = snapshot
         if graph != snapshot.domain:
-            policy = {'version':'frozen-source-refresh/v6', 'predicates':sorted(PREDICATES)}
+            policy = {'version':'frozen-source-refresh/v7', 'predicates':sorted(PREDICATES)}
             migration = {'parent_snapshot_id':snapshot.id, 'policy_hash':digest(policy),
-                         'import_kind':'frozen_source_refresh', 'added_fact_ids':added,
+                         'import_kind':'frozen_source_refresh', 'added_fact_ids':added, 'recipe_repairs':repairs,
                          'scope_corrections':{r['id']:r['narrowed_from'] for r in graph['facts'] if r.get('narrowed_from')}}
             # Preserve the local contribution ledger for later edits. Its
             # augmentations must then be reapplied to each rebuilt revision.
@@ -127,4 +172,5 @@ def refresh_sources(snapshot_id=None, *, activate=False):
         if activate and result.id != snapshot.id:
             write(DATA/'latest_candidate.json', {'snapshot_id':result.id})
         return {'status':'CANDIDATE_CHECKED', 'snapshot_id':result.id, 'base_snapshot_id':snapshot.id,
-                'frozen_pages':num_sources, 'added_fact_ids':added, 'roundtrip':checked, 'activated':activate}
+                'frozen_pages':num_sources, 'added_fact_ids':added, 'recipe_repairs':repairs,
+                'roundtrip':checked, 'activated':activate}

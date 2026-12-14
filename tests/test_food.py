@@ -8,6 +8,44 @@ from stardew_agent.retrieval import relevance, retrieval_mentions
 from stardew_agent.task_contract import goal_evidence_matches, scoped_rule_refs, unregistered_questions
 
 
+def test_show_lookup_does_not_demand_unasked_kitchen_evidence():
+    from stardew_agent.task_contract import normalize_goals
+    def goal(text):
+        task={'revision':1,'task_id':'demo','user_turns':[{'turn_id':'a','text':text}],'current_turn_id':'a'}
+        return normalize_goals({'goals':[{'id':'a','kind':'knowledge','user_quote':text,
+             'predicates':['recipe_broadcast','preparation_method']}]},task)['goals'][0]
+    assert goal('哪一期节目能学这道菜？')['predicates']==['recipe_broadcast']
+    assert 'preparation_method' in goal('哪天播出，怎么制作？')['predicates']
+
+
+def test_menu_absence_cannot_decide_personal_recipe_history():
+    from stardew_agent.agent import unsupported_learning_claim,validate_knowledge_sections
+    quote='厨房升级了，菜单里没有这道菜，还差什么？'
+    assert unsupported_learning_claim('缺的是菜谱未学会。',quote)
+    assert unsupported_learning_claim('说明你已经学会配方了。',quote)
+    assert not unsupported_learning_claim('如果你还没学会配方，先检查来信。',quote)
+    assert not unsupported_learning_claim('菜单里没有不代表你没学过菜谱。',quote)
+    assert not unsupported_learning_claim('你没学过菜谱。','我没学过菜谱。')
+    sections=[{'goal_id':'g','text':'你还没学会食谱。','evidence_refs':['e']}]
+    valid,errors=validate_knowledge_sections(sections,{'g':{'id':'g','kind':'knowledge','user_quote':quote}}, {},{})
+    assert not valid and errors[0]['reason']=='UNVERIFIED_PLAYER_RECIPE_STATE'
+
+
+def test_background_event_is_not_an_extra_question():
+    import pytest
+    from stardew_agent.core import ValidationError
+    from stardew_agent.task_contract import normalize_goals
+    background='我刚接了镇长的委托'
+    question='该准备哪些东西？'
+    turn=background+'，'+question
+    task={'task_id':'demo','current_turn_id':'a','revision':1,'user_turns':[{'turn_id':'a','text':turn}]}
+    main={'id':'what','kind':'knowledge','user_quote':turn,'question_quotes':[question]}
+    other={'id':'extra','kind':'knowledge','user_quote':background}
+    with pytest.raises(ValidationError,match='BACKGROUND_AS_GOAL'):
+        normalize_goals({'goals':[main,other]},task)
+    assert normalize_goals({'goals':[main]},task)['goals'][0]['question_quotes']==[question]
+
+
 def test_full_background_cannot_override_narrow_question_anchors():
     text = '我确认了物品。要准备哪些材料？任务能等几天？'
     goal = {'user_quote': text, 'source_turn_id': 't', 'question_quotes': ['要准备哪些材料？']}

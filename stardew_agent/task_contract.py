@@ -57,6 +57,20 @@ def normalize_goals(spec, task):
         for field in ('rule_ids','product_ids','predicates'):
             if not isinstance(g.get(field,[]),list) or any(not isinstance(x,str) for x in g.get(field,[])):raise ValidationError('INVALID_GOAL_CONSTRAINTS')
             g[field]=list(dict.fromkeys(g.get(field,[])))
+        # Asking when a recipe is taught does not also require a kitchen tutorial.
+        # Preserve both requirements when the player actually asks both.
+        scope=' '.join(question_quotes or [quote])
+        if (kind in ('knowledge','explanation') and len(goals)>1
+                and re.search(r'[？?]',turns[turn])
+                and re.fullmatch(r'我(?:已经|刚刚|刚|之前|也)?(?:接|收到|接受|完成|交|提交)了[^。！？?；，,]{1,60}(?:任务|委托|订单|请求|信件)[。！]?',scope.strip())
+                and not re.search(r'请|吗|哪|如何|怎么|能否|是否|为什么|帮我|告诉我',scope)):
+            raise ValidationError('BACKGROUND_AS_GOAL')
+        if (kind in ('knowledge','explanation') and 'recipe_broadcast' in g['predicates']
+                and 'preparation_method' in g['predicates']
+                and re.search(r'哪一期|哪期|哪天|播出|首播|重播|什么时候|when|which episode',scope,re.I)
+                and not re.search(r'怎么做|如何做|怎么制作|如何制作|做法是|制作方法|烹饪方法|烹饪地点|在哪[里儿]?做|用什么做|how (?:do|to|can)',scope,re.I)):
+            g['predicates'].remove('preparation_method')
+            g['optional_predicates']=['preparation_method']
         if kind in ('calculation','comparison') and not g['rule_ids']:raise ValidationError('GOAL_RULE_REQUIRED')
         if kind=='comparison' and len(g['product_ids'])<2 and len(g['rule_ids'])<2:raise ValidationError('COMPARISON_ALTERNATIVES_REQUIRED')
         if kind=='comparison' and len(g['product_ids'])>1 and 'product_id' in g.get('params',{}):

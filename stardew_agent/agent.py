@@ -57,13 +57,16 @@ SYSTEM+='\n解释只引用必要的事实，不展开例算、批次或等待时
 
 SYSTEM+='\n登记目标时把每个问句关联到实际回答它的目标。背景在前、问句在后的，用user_quote标记对象，question_quotes摘录对应问句。多种原料分别登记，各自可以引用同一句预算或收益问题。固定配方计算的回执已给出同品质分批、能否成批、产物、剩余和售价；只问这些结果时用同一个计算目标。另问原因、方法、时间或风险时保留各自的证据要求。'
 
-SYSTEM+='\n判断玩家带着手头物品能否制作时，分别交代已满足的条件和仍需具备的条件。烹饪地点可用，并不能证明玩家已经学会配方或备齐原料；未给学习状态时以“学会配方并补齐…后可以”表述。询问配方来源或价格时应引用做法的来源，区分成品售价、食材售价和配方购买价。'
+SYSTEM+='\n判断玩家带着手头物品能否制作时，分别交代已满足的条件和仍需具备的条件。菜单没显示、厨房可用、好感达标都不足以判断玩家是否学会配方或收过信。未知时先说无法确定，再请玩家核对学习记录或邮件，只用条件句描述下一步。询问配方来源或价格时应引用做法的来源，区分成品售价、食材售价和配方购买价。问哪期节目教做法只需播期证据，不额外登记制作方法。'
 
 SYSTEM+='\n食物增益搭配属于知识比较。检索所问每件物品的 buff_profile 和 buff_stacking 规则，若一次取不全可并行分查。引用组合数值时，同一知识段须引用组合的全部 basis_fact_ids，交代普通品质且效果同时生效这一条件。unbuffed:preserve 仅指无增益食品，解释是否替换时写明条件。每组数值列一次，建议只讲取舍。图片身份尚未确认时，独立的任务规则仍可先查并交付。'
 SYSTEM+='\n用户追问时，给不同主体的独立问题分别登记目标，逐项回答，即使上一轮答过。检验用户提出的数值时明确给出引用支持的正确数值。区分阶段数与提交物品的总数。列举选项时检查总数与实际列表相符。回答图像问题时，视觉候选交给服务端展示，附带的知识段只写独立可证实的规则或条件。'
 SYSTEM+='\n知识段各答本目标，一般一两句话即可。Source 列出成品来源，只有 Recipe Source(s) 等配方证据能说明怎么学会。错过节目时联合检索菜谱首播与节目广播规则；随机安排不保证下次出现。寄出时间或其他获取渠道需要单独依据。不要附带没有被问到的玩法。'
 
+SYSTEM+='\n把玩家陈述的个人经历作为背景条件。只为明确的提问或操作要求登记目标，用 question_quotes 引用玩家真正想解决的问句。不要单独给接任务、已买材料、已有设备等背景登记知识目标。'
+
 RECOVERY_HINTS={
+    'BACKGROUND_AS_GOAL':'有目标只引用了玩家经历。把背景留在 user_quote，question_quotes 逐字引用实际提问，重新提交完整目标集。',
     'VISUAL_GOAL_REGION_REQUIRED':'从当前 selected_regions 选取该问对应的 region_id。多个区域分别登记目标；无法判断用户所指时先询问。',
     'QUARANTINED_EVIDENCE':'该依据与来源冲突或已被隔离。重新检索当前有效依据；没有其他来源时说明缺口。',
     'GOAL_RULE_REQUIRED':'先核对有没有对应能力。物品属性、增益搭配和单份食谱用 knowledge，检索各项依据，比较时引用搭配结果。真正需要调用计算器时才用 calculation/comparison 并填写 rule_ids。不要填无关规则。',
@@ -403,6 +406,24 @@ def repair_answer(client,answer,evidence,calculations,inputs,*,extra_errors=None
         except (ValueError,TypeError):report['error']='INVALID_REPAIR_JSON'
     return answer,report
 
+def unsupported_learning_claim(text, quote):
+    """Reject definitive diagnoses of a player's unobserved recipe state."""
+    negative=r'(?:还|尚)?(?:没有|没|未)(?:有)?(?:学会|学过|解锁|习得)'
+    if not isinstance(text,str) or not isinstance(quote,str):
+        return False
+    for clause in re.split(r'[。！？；\n]',text):
+        if not re.search(r'菜谱|食谱|配方',quote+clause):
+            continue
+        for state in (negative,r'已经(?:学会|学过|解锁|习得)'):
+            if re.search(r'(?:^|[，。！；])我(?:确实|确认|确定|还|尚)*'+state+r'[^？?。]*?(?:$|[，。！；])',quote):
+                continue
+            for claim in re.finditer(r'(?:你|缺的是|原因是|说明|表示|意味着|就是|因为)(?:的|这个|该|这道|菜谱|食谱|配方|料理|还|尚|肯定|一定|就是|仍然|其实|[：: ])*'+state,clause):
+                prefix=clause[:claim.start()].rsplit('，',1)[-1]
+                if not re.search(r'如果|若|假如|可能|是否|无法判断|不能确定|不代表|不能说明|不一定|无法确定|并不|并不能|不能|不$',prefix):
+                    return True
+    return False
+
+
 def validate_knowledge_sections(proposed,goals,evidence,inputs):
     parts={};errors=[]
     if not isinstance(proposed,list):return [],[{'reason':'INVALID_KNOWLEDGE_SECTIONS'}]
@@ -414,6 +435,10 @@ def validate_knowledge_sections(proposed,goals,evidence,inputs):
         if not isinstance(refs,list) or not all(isinstance(ref,str) for ref in refs):
             errors.append({'goal_id':section['goal_id'],'reason':'INVALID_EVIDENCE_REFS'});continue
         if g:refs=scoped_rule_refs(g,refs,evidence)
+        if g and unsupported_learning_claim(section['text'],g.get('user_quote','')):
+            errors.append({'goal_id':g['id'],'reason':'UNVERIFIED_PLAYER_RECIPE_STATE',
+                           'hint':'未明确说明学习状态。仅说明有证据的解锁条件，建议玩家确认是否收到信或学过配方。'})
+            continue
         check=validate_answer({'answer_text':section.get('text'),'claim_evidence_refs':refs,'calculation_trace_refs':[]},evidence,{},inputs)
         if not g or g['kind'] not in ('knowledge','explanation') or check['invalid_references'] or check['unsupported_numbers'] or not goal_evidence_matches(g,refs,evidence):
             errors.append({'goal_id':section.get('goal_id'),'reason':'SECTION_EVIDENCE_OR_GOAL_MISMATCH','validation':check});continue
@@ -675,9 +700,14 @@ class Agent:
         evidence={};provenance_only={};calculations={};visual_receipts={};unit_definitions=[];events=[];failures={};answer=None;server_terminal=False;interrupted=False;model_calls_used=0;start=time.perf_counter()
         staged_sections={};staging_attempted=False;grounding=[];reminded_goals=False
         reminded_visual=False
-        def check_grounding(*args,**kwargs):
+        def check_grounding(client,draft,*args,**kwargs):
+            if (not any('section' in g for g in kwargs.get('goal_constraints') or [])
+                    and unsupported_learning_claim(draft.get('answer_text'),message)):
+                return {'status':'CHECKED','verdict':'unsupported','section_results':[],
+                        'issues':[{'reason':'UNVERIFIED_PLAYER_RECIPE_STATE','claim':'请仅说明学习条件，无法从菜单推断存档状态。'}],
+                        'structured_calls':0,'execution_mode':'local_constraint'}
             remaining=0 if any(c.get('format_retries',0) for c in grounding) else 1
-            return grounding_check(*args,**kwargs,format_retry_budget=remaining)
+            return grounding_check(client,draft,*args,**kwargs,format_retry_budget=remaining)
         def check_sections(eligible,goals,current):
             if not eligible:return []
             eligible=[{**s,'text':project_cited_rule(s['text'],s['evidence_refs'],evidence,snapshot.records['entities'])}

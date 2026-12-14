@@ -35,6 +35,16 @@ verification/data/
 verification/results/
 verification/artifacts/
 
+# Presentation previews and packaged copies remain local deliverables.
+output/midterm_guizang/renders/
+output/midterm_guizang/validation/*.png
+output/*.zip
+/output/knowledge/
+output/midterm_guizang_v2/renders/
+output/midterm_guizang_v2/validation/*.png
+output/midterm_guizang_v3/renders/
+output/midterm_guizang_v3/validation/*.png
+
 # Local presentation files, exports, logs and secret material
 output/
 *.log

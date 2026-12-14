@@ -1,3 +1,4 @@
+import './account-menu.css';
 import { useRef, useState } from 'react';
 import { DropdownMenu } from 'radix-ui';
 import { ChevronsUpDown, LogOut, Settings, UserRound } from 'lucide-react';

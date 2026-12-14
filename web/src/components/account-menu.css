@@ -1,0 +1,158 @@
+/* Quiet account chrome; the pixel portrait belongs to the farm. */
+.account-trigger {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 56px;
+  padding: 8px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  text-align: left;
+  background: transparent;
+}
+.account-trigger:hover,
+.account-trigger[data-state='open'] {
+  background: #f0e7d3;
+  border-color: #deceb1;
+}
+.farmer-avatar {
+  display: block;
+  width: 36px;
+  height: 36px;
+  border: 1px solid #b8bd94;
+  border-radius: 8px;
+  flex-shrink: 0;
+  image-rendering: pixelated;
+}
+.account-username {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 14px;
+  font-weight: 500;
+}
+.account-trigger > svg:last-child {
+  color: var(--muted);
+  flex-shrink: 0;
+}
+.account-menu {
+  z-index: 80;
+  min-width: 208px;
+  max-width: calc(100vw - 32px);
+  padding: 4px;
+  background: var(--paper);
+  border: 1px solid #cbb798;
+  border-radius: 12px;
+  box-shadow: 0 8px 24px #00000014;
+  transform-origin: var(--radix-dropdown-menu-content-transform-origin);
+}
+.account-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 40px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  outline: none;
+  font-size: 14px;
+  cursor: pointer;
+  user-select: none;
+}
+.account-menu-item svg {
+  width: 18px;
+  height: 18px;
+  stroke-width: 1.5;
+  color: var(--muted);
+  flex-shrink: 0;
+}
+.account-menu-item[data-highlighted] {
+  background: var(--leaf-light);
+  color: #344b1e;
+}
+.account-menu-item[data-disabled] {
+  opacity: 0.5;
+  pointer-events: none;
+}
+.account-menu-logout {
+  color: #943e2b;
+}
+.account-menu-logout svg {
+  color: inherit;
+}
+.account-menu-logout[data-highlighted] {
+  background: #f4e3d9;
+  color: #843421;
+}
+.account-menu-separator {
+  height: 1px;
+  background: #e2d4be;
+  margin: 4px 8px;
+}
+.town-dialog.account-dialog {
+  width: min(400px, calc(100vw - 32px));
+  display: grid;
+  gap: 24px;
+  padding: 24px;
+}
+.account-profile {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-width: 0;
+}
+.account-profile .farmer-avatar {
+  width: 64px;
+  height: 64px;
+  border-radius: 12px;
+}
+.account-profile strong {
+  font-size: 20px;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.account-details {
+  margin: 0;
+  display: grid;
+  gap: 0;
+  font-size: 14px;
+}
+.account-details > div {
+  display: grid;
+  grid-template-columns: 80px minmax(0, 1fr);
+  gap: 16px;
+  padding: 16px 0;
+  border-top: 1px solid #e2d4be;
+}
+.account-details dt {
+  color: var(--muted);
+}
+.account-details dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 800px) {
+  .account-menu-item {
+    min-height: 44px;
+  }
+  .account-trigger {
+    min-height: 56px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .account-menu[data-state='open'] {
+    animation: account-appear 140ms ease-out;
+  }
+  @keyframes account-appear {
+    from {
+      opacity: 0;
+      transform: translateY(4px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+}

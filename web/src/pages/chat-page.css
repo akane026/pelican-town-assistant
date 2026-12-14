@@ -1,0 +1,428 @@
+.chat-page {
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+  padding: 0 38px;
+}
+.active-chat {
+  height: 100%;
+  min-height: min(420px, 100dvh);
+}
+.welcome-heading {
+  padding-top: clamp(20px, 4dvh, 48px);
+  flex-shrink: 0;
+  text-align: center;
+  margin-bottom: 24px;
+}
+.hero-sprout {
+  width: 64px;
+  height: 64px;
+  margin: 0 auto 12px;
+}
+.welcome-heading h1 {
+  font-family: 'Songti SC', 'SimSun', serif;
+  font-weight: 600;
+  font-size: clamp(1.6rem, 2.6vw, 2.35rem);
+  letter-spacing: 0.035em;
+}
+.welcome-heading p {
+  margin-top: 12px;
+  font-size: 1rem;
+  color: var(--muted);
+}
+.composer-area {
+  flex-shrink: 0;
+  width: min(100%, 860px);
+  margin: 0 auto;
+}
+.composer-status {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 12px;
+  padding: 12px 16px;
+  color: var(--ink);
+  background: #f3ead6;
+  border: 1px solid var(--wood-light);
+  border-radius: 8px;
+  font-size: 0.875rem;
+}
+.composer-status > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+}
+.composer-status .text-link {
+  min-height: 32px;
+}
+.composer {
+  border: 2px solid var(--wood);
+  border-radius: 7px;
+  padding: 20px 24px;
+  background: #fff9ed;
+  box-shadow: 0 2px 4px #00000008;
+}
+.composer:focus-within {
+  border-color: var(--leaf);
+  box-shadow: 0 0 0 2px var(--leaf-light);
+}
+.composer textarea {
+  border: none;
+  outline: none;
+  padding: 0;
+  resize: none;
+  font-size: 1.0625rem;
+  background: transparent;
+  min-height: 108px;
+}
+.composer textarea:focus-visible {
+  outline: none;
+}
+.composer-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-top: 16px;
+}
+.keyboard-hint {
+  margin-left: auto;
+  font-size: 0.6875rem;
+  color: #8a7963;
+}
+.send-button {
+  margin-left: auto;
+  min-width: 106px;
+}
+.prompt-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+  margin: 24px auto 0;
+  max-width: 760px;
+}
+.prompt-chip {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  border: 1px solid #e2d2b8;
+  border-radius: 8px;
+  background: transparent;
+  padding: 12px 8px;
+  font-weight: 500;
+  font-size: 0.9375rem;
+}
+.prompt-chip svg {
+  color: #799345;
+}
+.prompt-chip:nth-child(2) svg,
+.prompt-chip:nth-child(4) svg {
+  color: #c18e28;
+}
+.prompt-chip:hover {
+  background: #eaf0d1;
+  border-color: #bdc795;
+}
+.conversation-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 25px 0 16px;
+  max-width: 900px;
+  width: 100%;
+  margin: 0 auto;
+  flex-shrink: 0;
+}
+.conversation-header h1 {
+  font-size: 1.4rem;
+  margin-bottom: 4px;
+}
+.conversation-body {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  scrollbar-width: none;
+  overscroll-behavior: contain;
+  width: min(100%, 900px);
+  margin: 0 auto;
+  padding-bottom: 26px;
+}
+.active-chat .composer-area {
+  position: relative;
+  padding: 14px 0;
+  background: var(--paper);
+  z-index: 5;
+}
+.active-chat .composer {
+  padding: 14px 18px;
+}
+.active-chat .composer textarea {
+  min-height: 56px;
+  font-size: 1rem;
+}
+.message {
+  margin: 20px 0 24px;
+}
+.message-label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.8125rem;
+  color: #65813b;
+  margin-bottom: 10px;
+}
+.message-content {
+  padding: 18px 22px;
+  background: #fffbf2;
+  border: 1px solid #dfc6a0;
+  border-radius: 0 10px 10px 10px;
+  overflow-wrap: anywhere;
+}
+.user-message {
+  margin-left: auto;
+  max-width: 85%;
+}
+.user-message .message-label {
+  justify-content: flex-end;
+  color: #867358;
+}
+.user-message .message-content {
+  background: #edf0d5;
+  border-color: #d1d8ac;
+  border-radius: 10px 0 10px 10px;
+}
+.markdown {
+  line-height: 1.9;
+  font-size: 0.9375rem;
+}
+.markdown p + p {
+  margin-top: 14px;
+}
+.markdown ul,
+.markdown ol {
+  padding-left: 1.5em;
+  margin: 12px 0;
+}
+.markdown ul {
+  list-style-type: disc;
+}
+.markdown ol {
+  list-style-type: decimal;
+}
+.markdown h1,
+.markdown h2,
+.markdown h3 {
+  margin: 18px 0 10px;
+  font-size: 1.15rem;
+}
+.markdown code {
+  background: #f1e7d5;
+  padding: 2px 4px;
+  border-radius: 3px;
+  font-size: 0.875em;
+}
+.markdown pre {
+  padding: 14px;
+  background: #f1e7d5;
+  border-radius: 7px;
+}
+.markdown a {
+  color: var(--leaf);
+  text-decoration: underline;
+}
+.source-chips,
+.answer-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 12px;
+}
+.trace-section {
+  margin-top: 20px;
+  border-top: 1px solid #e3cfaf;
+}
+.trace-section > summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 16px 0;
+  cursor: pointer;
+  font-size: 0.875rem;
+}
+.trace-section > summary span {
+  margin-left: auto;
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+.small-empty {
+  display: grid;
+  justify-items: center;
+  gap: 15px;
+  padding: 50px 20px;
+  color: var(--muted);
+}
+.image-inspector {
+  border: 1px solid var(--wood-light);
+  border-radius: 10px;
+  background: #fff9ed;
+  padding: 20px;
+  margin: 20px 0;
+}
+.crop-area {
+  position: relative;
+  width: fit-content;
+  max-width: 100%;
+  margin: 16px 0;
+  touch-action: none;
+  user-select: none;
+  cursor: crosshair;
+}
+.crop-area img {
+  display: block;
+  max-height: 380px;
+  width: auto;
+  max-width: 100%;
+  object-fit: contain;
+}
+.crop-box {
+  position: absolute;
+  border: 2px solid #b7822c;
+  background: #f4bd3233;
+  pointer-events: none;
+}
+.candidate-panel {
+  padding-top: 20px;
+  margin-top: 16px;
+  border-top: 1px solid var(--wood-light);
+}
+
+@media (min-width: 1600px) {
+  .composer-area {
+    width: min(100%, 980px);
+  }
+}
+@media (max-width: 1150px) {
+  .chat-page {
+    padding: 0 30px;
+  }
+  .prompt-chip {
+    font-size: 0.8125rem;
+    gap: 6px;
+  }
+  .prompt-chip svg {
+    width: 20px;
+  }
+  .keyboard-hint {
+    display: none;
+  }
+}
+@media (max-width: 800px) {
+  .welcome-heading {
+    padding-top: 28px;
+  }
+  .welcome-heading h1 {
+    font-size: 1.9rem;
+  }
+}
+@media (max-width: 560px) {
+  .chat-page {
+    padding: 0 21px;
+  }
+  .welcome-heading {
+    padding-top: 24px;
+    margin-bottom: 29px;
+  }
+  .hero-sprout {
+    width: 62px;
+    height: 62px;
+    margin-bottom: 17px;
+  }
+  .welcome-heading h1 {
+    font-size: 1.7rem;
+    line-height: 1.5;
+    max-width: 300px;
+    margin: 0 auto;
+  }
+  .welcome-heading p {
+    font-size: 0.9375rem;
+    margin-top: 12px;
+    letter-spacing: 0.03em;
+  }
+  .composer {
+    padding: 14px 14px 13px;
+  }
+  .composer textarea {
+    font-size: 0.9375rem;
+    min-height: 112px;
+  }
+  .composer-toolbar {
+    gap: 10px;
+    margin-top: 5px;
+  }
+  .composer-toolbar .town-button {
+    font-size: 0.8125rem;
+    min-height: 38px;
+    padding: 8px 11px;
+  }
+  .send-button {
+    min-width: 76px;
+  }
+  .prompt-grid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 11px;
+    margin-top: 24px;
+  }
+  .prompt-chip {
+    font-size: 0.875rem;
+    padding: 12px 9px;
+    gap: 10px;
+  }
+  .conversation-header {
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .conversation-header h1 {
+    font-size: 1.2rem;
+  }
+  .conversation-header .muted {
+    font-size: 0.6875rem;
+  }
+  .message-content {
+    padding: 15px;
+  }
+  .user-message {
+    max-width: 92%;
+  }
+  .markdown {
+    font-size: 0.875rem;
+  }
+  .active-chat .composer-area {
+    padding-bottom: max(14px, env(safe-area-inset-bottom, 0px));
+  }
+  .active-chat .composer {
+    padding: 12px;
+  }
+  .image-inspector {
+    padding: 15px;
+  }
+}
+@media (max-height: 760px) {
+  .welcome-heading {
+    padding-top: 16px;
+    margin-bottom: 18px;
+  }
+  .hero-sprout {
+    width: 44px;
+    height: 44px;
+    margin-bottom: 8px;
+  }
+  .welcome-page .composer textarea {
+    height: 90px;
+    min-height: 90px;
+  }
+  .welcome-page .prompt-grid {
+    margin-top: 20px;
+  }
+}

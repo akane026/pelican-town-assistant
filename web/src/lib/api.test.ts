@@ -24,12 +24,20 @@ describe('workbench requests', () => {
     expect(fetcher.mock.calls[0][1].headers).toBeUndefined();
     expect(fetcher.mock.calls[1][1].headers.Authorization).toBeUndefined();
     expect(fetcher.mock.calls[2][1].headers.Authorization).toBe('Bearer synthetic-first-key');
-    expect(JSON.parse(fetcher.mock.calls[2][1].body)).toEqual(body);
+    expect(JSON.parse(fetcher.mock.calls[2][1].body)).toEqual({
+      ...body,
+      model_connection: {
+        provider: 'chatecnu',
+        baseUrl: 'https://chat.ecnu.edu.cn/open/api/v1',
+        model: '',
+        visionModel: '',
+      },
+    });
     setApiKey('synthetic-second-key');
     await api('/chat', body);
     expect(fetcher.mock.calls[3][1].headers.Authorization).toBe('Bearer synthetic-second-key');
     setApiKey('');
-    await expect(api('/chat', body)).rejects.toThrow('连接与隐私');
+    await expect(api('/chat', body)).rejects.toThrow('模型连接');
     expect(fetcher).toHaveBeenCalledTimes(4);
   });
   it('uses the bootstrap token for a write and preserves server conflict errors', async () => {

@@ -1,3 +1,4 @@
+import './graph-page.css';
 import {
   PixelMap,
   PixelCrop,
@@ -9,7 +10,7 @@ import {
   PixelBook,
 } from '@/components/pixel-icons';
 import { Sprout as PixelSprout } from '@/components/pixel-art';
-import { useEffect, useMemo, useRef, useState, type RefObject } from 'react';
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type RefObject } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import {
@@ -64,8 +65,36 @@ function ItemNode({ data }: NodeProps<EntityNode>) {
 }
 const nodeTypes = { entity: ItemNode };
 const emptyGraph: GraphData = { nodes: [], edges: [], snapshot_id: '', truncated: false };
-// Keep labels readable on small canvases; users can pan or choose “适应画布”.
-const initialFitOptions: FitViewOptions = { padding: '6%', minZoom: 0.75, maxZoom: 1 };
+const fitOptions: FitViewOptions = { padding: '6%', minZoom: 0.15, maxZoom: 1 };
+const narrowGraphQuery = '(max-width: 800px)';
+
+function subscribeToGraphWidth(listener: () => void) {
+  const media = window.matchMedia(narrowGraphQuery);
+  media.addEventListener('change', listener);
+  return () => media.removeEventListener('change', listener);
+}
+
+function readGraphWidth() {
+  return window.matchMedia(narrowGraphQuery).matches;
+}
+
+function neighborhood(data: GraphData, id?: string): GraphData {
+  if (!id) return data;
+  const edges = data.edges.filter((edge) => edge.subject === id || edge.object === id);
+  const related = new Set([id, ...edges.flatMap((edge) => [edge.subject, edge.object])]);
+  return { ...data, nodes: data.nodes.filter((node) => related.has(node.id)), edges };
+}
+
+function mostConnectedItem(data: GraphData) {
+  const degrees = new Map<string, number>();
+  for (const { subject, object } of data.edges) {
+    degrees.set(subject, (degrees.get(subject) ?? 0) + 1);
+    degrees.set(object, (degrees.get(object) ?? 0) + 1);
+  }
+  return data.nodes.reduce<string | null>((best, node) => {
+    return !best || (degrees.get(node.id) ?? 0) > (degrees.get(best) ?? 0) ? node.id : best;
+  }, null);
+}
 
 function FitOnResize({ container }: { container: RefObject<HTMLDivElement | null> }) {
   const { fitView } = useReactFlow();
@@ -74,7 +103,7 @@ function FitOnResize({ container }: { container: RefObject<HTMLDivElement | null
     let frame = 0;
     const observer = new ResizeObserver(() => {
       cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(() => void fitView(initialFitOptions));
+      frame = requestAnimationFrame(() => void fitView(fitOptions));
     });
     observer.observe(container.current);
     return () => {
@@ -85,28 +114,32 @@ function FitOnResize({ container }: { container: RefObject<HTMLDivElement | null
   return null;
 }
 
-export default function GraphPage() {
+export default function GraphPage({ canReview = false }: { canReview?: boolean }) {
   const canvas = useRef<HTMLDivElement>(null);
-  const { data: boot } = useBootstrap();
+  const bootstrap = useBootstrap();
+  const boot = bootstrap.data;
+  const narrow = useSyncExternalStore(subscribeToGraphWidth, readGraphWidth);
   const [params, setParams] = useSearchParams();
   const example = params.get('example') === '1';
   const center = params.get('id') || undefined;
   const taskId = params.get('task') || undefined;
   const filter = params.get('relation') || '';
-  const listView = params.get('view') === 'list';
+  const view = params.get('view');
+  const listView = view === 'list' || (view !== 'graph' && narrow);
+  const graphAvailable = example || Boolean(boot?.snapshot) || Boolean(taskId);
   const [search, setSearch] = useState('');
   const [term, setTerm] = useState('');
   const [selected, setSelected] = useState<string | null>(null);
   const [record, setRecord] = useState<string | null>(null);
   const graph = useQuery({
     queryKey: ['graph', center, taskId],
-    enabled: Boolean(boot?.snapshot && !example),
+    enabled: graphAvailable && !example,
     queryFn: ({ signal }) =>
       api<GraphData>(`/graph?${queryString({ id: center, task_id: taskId })}`, undefined, signal),
   });
   const searchQuery = useQuery({
     queryKey: ['entity-search', term, taskId],
-    enabled: Boolean(term && boot?.snapshot && !example),
+    enabled: Boolean(term && graphAvailable && !example),
     queryFn: ({ signal }) =>
       api<{ entities: SearchEntity[] }>(
         `/search?${queryString({ q: term, task_id: taskId })}`,
@@ -114,12 +147,17 @@ export default function GraphPage() {
         signal,
       ),
   });
-  const data = example ? exampleGraph : graph.data || emptyGraph;
-  const layout = useMemo(() => layoutGraph(data, filter), [data, filter]);
-  const [nodes, setNodes, onNodesChange] = useNodesState<EntityNode>(layout.nodes);
+  const exampleData = useMemo(() => neighborhood(exampleGraph, center), [center]);
+  const data = example ? exampleData : graph.data || emptyGraph;
+  const layout = useMemo(
+    () => (listView ? null : layoutGraph(data, filter)),
+    [data, filter, listView],
+  );
+  const listRelations = data.edges.filter((edge) => !filter || edge.predicate === filter);
+  const [nodes, setNodes, onNodesChange] = useNodesState<EntityNode>(layout?.nodes ?? []);
   useEffect(() => {
-    setNodes(layout.nodes);
-  }, [layout.nodes, setNodes]);
+    if (layout) setNodes(layout.nodes);
+  }, [layout, setNodes]);
   const displayNodes = useMemo(
     () =>
       nodes.map((node) => ({ ...node, data: { ...node.data, selected: node.id === selected } })),
@@ -144,8 +182,12 @@ export default function GraphPage() {
       return next;
     });
   }
+  if (!graphAvailable && bootstrap.isLoading) return <Loading />;
+  if (!graphAvailable && bootstrap.error)
+    return <ErrorState error={bootstrap.error} retry={() => void bootstrap.refetch()} />;
+
   return (
-    <div className="graph-page page">
+    <div className={`graph-page page ${listView ? 'graph-list-page' : ''}`}>
       <div className="page-heading">
         <div>
           <h1>
@@ -154,66 +196,78 @@ export default function GraphPage() {
           </h1>
           <p>探索物品的生长、加工与献祭关系</p>
         </div>
-        <div className="segmented">
-          <button
-            className={!listView ? 'active' : ''}
-            aria-pressed={!listView}
-            onClick={() => update({ view: null })}
-          >
-            <Network size={17} />
-            图谱
-          </button>
-          <button
-            className={listView ? 'active' : ''}
-            aria-pressed={listView}
-            onClick={() => update({ view: 'list' })}
-          >
-            <List size={17} />
-            列表
-          </button>
-        </div>
-      </div>
-      <div className="graph-toolbar">
-        <form
-          className="search-field"
-          onSubmit={(event) => {
-            event.preventDefault();
-            setTerm(search.trim());
-          }}
-        >
-          <Search size={20} />
-          <input
-            aria-label="搜索物品"
-            value={search}
-            onChange={(event) => setSearch(event.target.value)}
-            placeholder="搜索物品、作物或收集包…"
-          />
-          <button type="submit">搜索</button>
-        </form>
-        <label className="filter-select">
-          <span className="sr-only">关系筛选</span>
-          <select value={filter} onChange={(event) => update({ relation: event.target.value })}>
-            <option value="">全部关系</option>
-            {[...new Set(data.edges.map((edge) => edge.predicate))].map((predicate) => (
-              <option key={predicate} value={predicate}>
-                {relationLabel(predicate)}
-              </option>
-            ))}
-          </select>
-        </label>
-        {center && (
-          <button
-            className="chip"
-            onClick={() => {
-              update({ id: null });
-              setSelected(null);
-            }}
-          >
-            返回全图
-          </button>
+        {graphAvailable && (
+          <div className="segmented">
+            <button
+              className={!listView ? 'active' : ''}
+              aria-pressed={!listView}
+              onClick={() => {
+                if (!listView) return;
+                const focus = center ?? (narrow ? (selected ?? mostConnectedItem(data)) : null);
+                update({ view: 'graph', id: focus });
+                setSelected(null);
+              }}
+            >
+              <Network size={17} />
+              图谱
+            </button>
+            <button
+              className={listView ? 'active' : ''}
+              aria-pressed={listView}
+              onClick={() => {
+                update({ view: 'list' });
+                setSelected(null);
+              }}
+            >
+              <List size={17} />
+              列表
+            </button>
+          </div>
         )}
       </div>
-      {term && (
+      {graphAvailable && (
+        <div className="graph-toolbar">
+          <form
+            className="search-field"
+            onSubmit={(event) => {
+              event.preventDefault();
+              setTerm(search.trim());
+            }}
+          >
+            <Search size={20} />
+            <input
+              aria-label="搜索物品"
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+              placeholder="搜索物品、作物或收集包…"
+            />
+            <button type="submit">搜索</button>
+          </form>
+          <label className="filter-select">
+            <span className="sr-only">关系筛选</span>
+            <select value={filter} onChange={(event) => update({ relation: event.target.value })}>
+              <option value="">全部关系</option>
+              {[...new Set(data.edges.map((edge) => edge.predicate))].map((predicate) => (
+                <option key={predicate} value={predicate}>
+                  {relationLabel(predicate)}
+                </option>
+              ))}
+            </select>
+          </label>
+          {center && (
+            <button
+              className="chip"
+              onClick={() => {
+                update({ id: null });
+                setSelected(null);
+              }}
+            >
+              查看全图
+            </button>
+          )}
+        </div>
+      )}
+      {graphAvailable && term && (
         <div className="search-results">
           <strong>搜索结果</strong>
           {searchQuery.isFetching ? (
@@ -225,7 +279,7 @@ export default function GraphPage() {
                 key={result.entity_id}
                 onClick={() => {
                   setSelected(result.entity_id);
-                  if (!example) update({ id: result.entity_id });
+                  update({ id: result.entity_id, relation: null });
                   setTerm('');
                 }}
               >
@@ -241,38 +295,42 @@ export default function GraphPage() {
         </div>
       )}
       {searchQuery.error && <ErrorState error={searchQuery.error} />}
-      <div className="graph-context">
-        {example && (
-          <div className="example-note">
-            <span>交互示例 · 非知识库数据，不用于回答</span>
-            <button
-              className="text-link"
-              onClick={() => {
-                update({ example: null, id: null, relation: null });
-                setSelected(null);
-              }}
-            >
-              退出示例
-            </button>
-          </div>
-        )}
-        <div className="graph-legend">
-          <span>
-            <i className="green" />
-            生长
-          </span>
-          <span>
-            <i className="gold" />
-            加工
-          </span>
-          <span>
-            <i className="blue" />
-            献祭
-          </span>
-          <small>连线箭头表示关系方向</small>
+      {graphAvailable && (example || !listView) && (
+        <div className="graph-context">
+          {example && (
+            <div className="example-note">
+              <span>交互示例 · 非知识库数据，不用于回答</span>
+              <button
+                className="text-link"
+                onClick={() => {
+                  update({ example: null, id: null, relation: null });
+                  setSelected(null);
+                }}
+              >
+                退出示例
+              </button>
+            </div>
+          )}
+          {!listView && (
+            <div className="graph-legend">
+              <span>
+                <i className="green" />
+                生长
+              </span>
+              <span>
+                <i className="gold" />
+                加工
+              </span>
+              <span>
+                <i className="blue" />
+                献祭
+              </span>
+              <small>连线箭头表示关系方向</small>
+            </div>
+          )}
         </div>
-      </div>
-      {!example && !boot?.snapshot ? (
+      )}
+      {!graphAvailable ? (
         <div className="graph-empty">
           <EmptyState
             icon={<PixelMap size={64} />}
@@ -282,9 +340,11 @@ export default function GraphPage() {
                 <Button className="town-button" onClick={() => update({ example: '1' })}>
                   查看交互示例
                 </Button>
-                <Link className="chip" to="/knowledge">
-                  准备知识库
-                </Link>
+                {canReview && (
+                  <Link className="chip" to="/knowledge">
+                    准备知识库
+                  </Link>
+                )}
               </div>
             }
           >
@@ -299,16 +359,16 @@ export default function GraphPage() {
         <div className={`graph-workspace ${entity ? 'with-detail' : ''}`}>
           {listView ? (
             <div className="relation-list">
-              {layout.edges.length ? (
-                layout.edges.map((edge) => (
+              {listRelations.length ? (
+                listRelations.map((edge) => (
                   <button
                     className="relation-row"
                     key={edge.id}
-                    onClick={() => (example ? setSelected(edge.source) : setRecord(edge.id))}
+                    onClick={() => (example ? setSelected(edge.subject) : setRecord(edge.id))}
                   >
-                    <strong>{names.get(edge.source)}</strong>
-                    <span>{String(edge.label)}</span>
-                    <strong>{names.get(edge.target)}</strong>
+                    <strong>{names.get(edge.subject)}</strong>
+                    <span>{relationLabel(edge.predicate)}</span>
+                    <strong>{names.get(edge.object)}</strong>
                     <BookOpen size={17} />
                   </button>
                 ))
@@ -322,17 +382,17 @@ export default function GraphPage() {
                 key={`${data.snapshot_id}:${center}:${filter}`}
                 forceColorMode="light"
                 nodes={displayNodes}
-                edges={layout.edges}
+                edges={layout?.edges ?? []}
                 nodeTypes={nodeTypes}
                 onNodesChange={onNodesChange}
                 fitView
-                fitViewOptions={initialFitOptions}
-                minZoom={0.25}
+                fitViewOptions={fitOptions}
+                minZoom={0.15}
                 maxZoom={2}
                 nodesConnectable={false}
                 deleteKeyCode={null}
                 onNodeClick={(_, node) => setSelected(node.id)}
-                onNodeDoubleClick={(_, node) => !example && update({ id: node.id })}
+                onNodeDoubleClick={(_, node) => update({ id: node.id })}
                 onEdgeClick={(_, edge) => (example ? setSelected(edge.source) : setRecord(edge.id))}
                 ariaLabelConfig={{
                   'controls.zoomIn.ariaLabel': '放大图谱',
@@ -346,7 +406,7 @@ export default function GraphPage() {
                 <Background gap={24} size={1} color="#dfd4bd" />
                 <Controls showInteractive={false} />
               </ReactFlow>
-              <div className="canvas-hint">单击选择物品 · 双击展开关联 · 拖动与缩放</div>
+              <div className="canvas-hint">拖动平移 · 使用画布按钮缩放</div>
             </div>
           )}
           {entity && (
@@ -388,6 +448,17 @@ export default function GraphPage() {
                   </li>
                 ))}
               </ul>
+              {center !== entity.id && (
+                <Button
+                  className="town-button secondary"
+                  onClick={() => {
+                    update({ view: 'graph', id: entity.id, relation: null });
+                    setSelected(null);
+                  }}
+                >
+                  <Expand size={17} /> 查看关联图谱
+                </Button>
+              )}
               <hr />
               {example ? (
                 <p className="muted">这是图谱交互示例。真实数据会提供关系条件与 Wiki 来源。</p>
@@ -397,13 +468,6 @@ export default function GraphPage() {
                     <BookOpen size={18} />
                     查看原文与图片依据
                   </button>
-                  <Button
-                    className="town-button secondary"
-                    onClick={() => update({ id: entity.id })}
-                  >
-                    <Expand size={17} />
-                    展开关联物品
-                  </Button>
                   <Link
                     className="town-button"
                     to={`/chat?q=${encodeURIComponent(`请介绍${entity.name}的用途与关联物品。`)}`}

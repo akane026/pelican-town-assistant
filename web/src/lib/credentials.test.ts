@@ -17,5 +17,5 @@ it('restores the saved key after reloading the application module', async () => 
   vi.resetModules();
   const cleared = await import('./credentials');
   expect(cleared.hasApiKey()).toBe(false);
-  expect(() => cleared.requireApiKey()).toThrow('连接与隐私');
+  expect(() => cleared.requireApiKey()).toThrow('模型连接');
 });

@@ -12,6 +12,7 @@ export interface LibrarySource {
 }
 
 export interface LibraryDetail extends LibrarySource {
+  can_edit: boolean;
   content: string;
   text_content: string;
 }

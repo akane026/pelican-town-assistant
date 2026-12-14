@@ -286,7 +286,7 @@ class Retriever:
         from .rules import dependencies,matches_selector,missing_dependencies
         b=bundle.data();start=time.perf_counter();facts={f['id'] for f in b['facts']};rels={r['id'] for r in b['relations']};reads=0
         payload_context=payload_context or {}
-        existing=facts|rels;pending={}
+        existing=facts|rels;pending={};held_selectors=[]
         # A rule may discover another requirement from the first fact it
         # requests, e.g. the equipment identifies which directed edge to get.
         # Collect those selectors in this explicit retrieval, then apply the
@@ -296,7 +296,10 @@ class Retriever:
             group=self.s.domain['facts'] if sel['kind']=='fact' else self.s.domain['relations']
             for r in group:
                 reads+=1
-                if r['id'] not in self.quarantined and matches_selector(r,sel) and r['id'] not in existing:pending[r['id']]=r
+                if r['id'] in existing or not matches_selector(r,sel):continue
+                if r['id'] in self.quarantined:
+                    if sel not in held_selectors:held_selectors.append(sel)
+                else:pending[r['id']]=r
             if rule_request and index==len(selectors)-1 and pending:
                 proposed={**b,**{group:b[group]+[v for k,v in pending.items() if k in self.s.records[group]]
                                  for group in ('facts','relations')}}
@@ -324,10 +327,13 @@ class Retriever:
                 rejected.append(rid);continue
             facts,rels=proposed_facts,proposed_rels;added.append(rid)
         body=preview(facts,rels);missing=missing_dependencies(body,selectors)
-        status='BLOCKED' if pending and not added else 'INCOMPLETE_EVIDENCE' if missing else 'EVIDENCE_SUPPLEMENTED'
+        reason=None
+        if not added and pending:reason='SUPPLEMENT_EVIDENCE_BUDGET_NO_PROGRESS'
+        elif not added and any(sel in held_selectors for sel in missing):reason='QUARANTINED_EVIDENCE'
+        status='BLOCKED' if reason else 'INCOMPLETE_EVIDENCE' if missing else 'EVIDENCE_SUPPLEMENTED'
         def supplement_payload(value):
             return {**graph_payload(value,trace,phase='supplement',**seen),**payload_context,'supplement_status':status,
-                    'missing_dependency_count':len(missing),'reason':'SUPPLEMENT_EVIDENCE_BUDGET_NO_PROGRESS' if status=='BLOCKED' else None}
+                    'missing_dependency_count':len(missing),'reason':reason}
         payload=supplement_payload(body);visible_chars=chars(payload)
         if visible_chars>self.budgets['unicode_chars']:raise ValidationError('MODEL_EVIDENCE_ENVELOPE_EXCEEDS_BUDGET')
         trace.update(added_ids=added,selected_ids=sorted(facts|rels),budget_rejected_record_ids=rejected,missing_dependencies=missing,
@@ -343,7 +349,7 @@ class Retriever:
                  'cumulative_model_visible_evidence_chars':cumulative,'full_bundle_unicode_chars':chars(out),
                  'raw_trace_unicode_chars':chars(trace),'phase':'supplement'}
         write(ARTIFACTS/'retrieval'/(trace['trace_id'].split(':')[1]+'.json'),{**trace,'audit_schema':'retrieval-audit/v3.2','budget_receipt':receipt,'model_payload':payload,'bundle_id':out['bundle_id']})
-        return {'bundle_id':out['bundle_id'],'status':status,'reason':'SUPPLEMENT_EVIDENCE_BUDGET_NO_PROGRESS' if status=='BLOCKED' else None,
+        return {'bundle_id':out['bundle_id'],'status':status,'reason':reason,
                 'missing_dependencies':missing,'trace':trace,'facts':out['facts'],'relations':out['relations'],
                 'evidence_refs':out['evidence_refs'],'model_payload':payload,'budget_receipt':receipt,**payload_context}
 

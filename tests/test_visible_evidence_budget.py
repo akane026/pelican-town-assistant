@@ -42,7 +42,9 @@ def test_explicit_supplement_delivers_all_new_facts_and_sources_in_batches(snaps
     body=unpack(snapshot,initial)
     seen_records={r['id'] for k in ('facts','relations') for r in body[k]}
     seen_evidence={r['id'] for r in body['evidence_refs']}
-    chosen=[r for r in snapshot.domain['facts'] if r['id'] not in seen_records and len(canonical(r['value']))<200][:18]
+    chosen=[r for r in snapshot.domain['facts'] if r['id'] not in seen_records
+            and r['id'] not in retriever.quarantined and len(canonical(r['value']))<200][:18]
+    assert len(chosen)==18
     selectors=[{'kind':'fact','id':r['id']} for r in chosen]
     missing=selectors;last=initial;total=chars(initial['model_payload']);rounds=0
     from stardew_agent.rules import missing_dependencies
@@ -60,6 +62,29 @@ def test_explicit_supplement_delivers_all_new_facts_and_sources_in_batches(snaps
         assert body['initial_retrieval_refs']==[initial['trace']['trace_id']]
         missing=missing_dependencies(body,selectors)
     assert not missing and rounds>=2
+
+
+def test_supplement_delivers_valid_sibling_and_stops_on_held_record(snapshot):
+    retriever=Retriever(snapshot)
+    initial=retriever.retrieve('甘蓝生长',entity_ids=['entity:Kale'],candidate=True,method='B',task_id='budget-fixture',revision=1)
+    held=next(r for r in snapshot.domain['facts'] if r['predicate']=='growth time')
+    valid=next(r for r in snapshot.domain['facts'] if r['predicate']=='growth_days'
+               and r['id'] not in initial['trace']['selected_ids'])
+    assert held['id'] in retriever.quarantined
+    selectors=[{'kind':'fact','id':r['id']} for r in (held,valid)]
+    def supplement(last,selectors):
+        bundle=BundleStore().get(last['bundle_id'],task_id='budget-fixture',revision=1,snapshot_id=snapshot.id)
+        result=retriever.supplement(bundle,selectors,candidate=True)
+        for body in (result['model_payload'],unpack(snapshot,result)):
+            assert held['id'] not in {r['id'] for r in body['facts']}
+        return result
+    mixed=supplement(initial,selectors)
+    assert mixed['trace']['added_ids']==[valid['id']]
+    assert mixed['missing_dependencies']==[selectors[0]]
+    blocked=supplement(mixed,mixed['missing_dependencies'])
+    assert blocked['status']=='BLOCKED'
+    assert blocked['reason']==blocked['model_payload']['reason']=='QUARANTINED_EVIDENCE'
+    assert not blocked['trace']['added_ids']
 
 
 def test_single_oversized_record_is_blocked_without_hidden_bundle_addition(snapshot):

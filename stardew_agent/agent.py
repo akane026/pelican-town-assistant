@@ -417,7 +417,10 @@ def unsupported_learning_claim(text, quote):
         for state in (negative,r'已经(?:学会|学过|解锁|习得)'):
             if re.search(r'(?:^|[，。！；])我(?:确实|确认|确定|还|尚)*'+state+r'[^？?。]*?(?:$|[，。！；])',quote):
                 continue
-            for claim in re.finditer(r'(?:你|缺的是|原因是|说明|表示|意味着|就是|因为)(?:的|这个|该|这道|菜谱|食谱|配方|料理|还|尚|肯定|一定|就是|仍然|其实|[：: ])*'+state,clause):
+            pattern=r'(?:你|缺的是|原因是|说明|表示|意味着|就是|因为)(?:的|这个|该|这道|菜谱|食谱|配方|料理|还|尚|肯定|一定|就是|仍然|其实|[：: ])*'+state
+            if state == negative:
+                pattern+=r'|(?:还差|只差|缺的(?:步骤)?是|缺少的(?:步骤)?是)(?:的就是|的?是|一步|这一步|先|去|[：“「 ])*(?:学会|习得|解锁|学习)(?:这道|该|这个|对应的)?(?:食谱|菜谱|配方)'
+            for claim in re.finditer(pattern,clause):
                 prefix=clause[:claim.start()].rsplit('，',1)[-1]
                 if not re.search(r'如果|若|假如|可能|是否|无法判断|不能确定|不代表|不能说明|不一定|无法确定|并不|并不能|不能|不$',prefix):
                     return True

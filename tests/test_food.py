@@ -22,6 +22,11 @@ def test_menu_absence_cannot_decide_personal_recipe_history():
     from stardew_agent.agent import unsupported_learning_claim,validate_knowledge_sections
     quote='厨房升级了，菜单里没有这道菜，还差什么？'
     assert unsupported_learning_claim('缺的是菜谱未学会。',quote)
+    assert unsupported_learning_claim('还差学会菜谱这一步：请检查邮件。',quote)
+    assert unsupported_learning_claim('你只差解锁这个配方。',quote)
+    assert not unsupported_learning_claim('无法判断你是否还差学会菜谱这一步。',quote)
+    assert not unsupported_learning_claim('还差学会菜谱这一步。','我没学过菜谱。')
+    assert not unsupported_learning_claim('要制作这道菜，需要先学会食谱。',quote)
     assert unsupported_learning_claim('说明你已经学会配方了。',quote)
     assert not unsupported_learning_claim('如果你还没学会配方，先检查来信。',quote)
     assert not unsupported_learning_claim('菜单里没有不代表你没学过菜谱。',quote)

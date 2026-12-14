@@ -276,7 +276,13 @@ def make_server(host='127.0.0.1',port=8765):
             # remain same-origin only; no inline JavaScript is allowed.
             self.send_header('Content-Security-Policy',"default-src 'self'; img-src 'self' blob: data:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'; frame-ancestors 'none'; object-src 'none'; base-uri 'self'")
             if cookie:self.send_header('Set-Cookie',cookie)
-            self.end_headers();self.wfile.write(data)
+            try:
+                self.end_headers()
+                self.wfile.write(data)
+            except (BrokenPipeError, ConnectionResetError, ConnectionAbortedError):
+                # Navigation can cancel an in-flight image. A second HTTP reply
+                # would fail on the same socket, even for an otherwise valid GET.
+                self.close_connection = True
         def safe_host(self):
             return self.headers.get('Host','') in (f'127.0.0.1:{self.server.server_port}',f'localhost:{self.server.server_port}')
         def authorize(self,path,values,write=False):

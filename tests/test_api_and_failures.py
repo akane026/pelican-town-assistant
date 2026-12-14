@@ -13,6 +13,24 @@ def snapshot():return Snapshot(allow_candidate=True)
 def test_no_external_bind():
     with pytest.raises(ValidationError,match='LOOPBACK'):make_server('0.0.0.0')
 
+def test_cancelled_response_closes_connection_only():
+    from unittest.mock import Mock
+    with make_server(port=0) as server:
+        reply = server.RequestHandlerClass.reply
+        for exc in (BrokenPipeError, ConnectionResetError, ConnectionAbortedError):
+            for at_headers in (True, False):
+                handler = Mock(close_connection=False)
+                target = handler.end_headers if at_headers else handler.wfile.write
+                target.side_effect = exc()
+                reply(handler, 200, b'image')
+                assert handler.close_connection is True
+                handler.send_response.assert_called_once_with(200)
+                assert handler.wfile.write.call_count == int(not at_headers)
+        handler = Mock()
+        handler.wfile.write.side_effect = OSError('unrelated failure')
+        with pytest.raises(OSError, match='unrelated failure'):
+            reply(handler, 200, b'image')
+
 def test_api_origin_csrf_and_secret_boundary(tmp_path, monkeypatch, workbench_login):
     monkeypatch.setattr('stardew_agent.server.FRONTEND_DIST', tmp_path)
     (tmp_path / 'index.html').write_text('<div id="root"></div>', encoding='utf-8')

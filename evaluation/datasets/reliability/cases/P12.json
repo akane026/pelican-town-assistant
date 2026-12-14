@@ -1,0 +1,10 @@
+{
+  "id": "P12",
+  "source": "https://www.reddit.com/r/StardewValley/comments/1ybhwm1/",
+  "category": "跨任务",
+  "question": "第一年春24当天种防风草，每天浇水、没有加速，春28能收吗？要是只有四个金星，够交标准优质作物收集包的防风草那一栏吗？",
+  "expected": [
+    "4夜后春28能收",
+    "防风草需5个金星，不够"
+  ]
+}

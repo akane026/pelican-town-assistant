@@ -209,6 +209,22 @@ def project_cited_rule(text,refs,evidence,entities):
     rows=[evidence[r] for r in dict.fromkeys(refs)]
     calendar=calendar_explanation(rows,entities)
     if calendar:return calendar
+    pairs=buff_combinations(rows)
+    if (len(pairs)==2 and pairs[0]['while_both_active']==pairs[1]['while_both_active']
+            and set(refs)=={rid for p in pairs for rid in p['basis_fact_ids']}
+            and re.search(r'叠加|替换|覆盖|顶掉|速度|幸运|防御',text)
+            and not re.search(r'(?<!同一)时间|持续|分钟|秒|配方|材料|制作|学会',text)):
+        # Either of two same-slot items yields identical totals with the
+        # opposite slot. This does not establish equal duration or cost.
+        shared='food' if pairs[0]['food']==pairs[1]['food'] else 'drink'
+        other='drink' if shared=='food' else 'food'
+        common=visual_label(pairs[0][shared],entities)
+        choices=[visual_label(p[other],entities) for p in pairs]
+        slot='饮料' if other=='drink' else '食物'
+        labels=wiki_terms(rows)
+        totals='、'.join(f'{labels.get(k,k)} +{v}' for k,v in pairs[0]['while_both_active'].items())
+        return (f'{choices[0]}和{choices[1]}都占用{slot}增益位，后使用的会替换前一个，不能同时叠加。'
+                f'按普通品质计算，二选一搭配{common}，在两种效果同时生效时，合计都是{totals}。')
     pair=buff_preservation(rows)
     if pair is None:return text
     active,neutral=pair
@@ -559,6 +575,92 @@ def processing_rule_hint(snapshot, mode, subject, product):
            and r.get('method') in routes and answer_evidence_allowed(r,mode,snapshot=snapshot)}
     return next(iter(rules)) if len(rules)==1 else None
 
+def normalize_batch_subject(goal,quote,retriever,mode):
+    """A single ingredient cannot be a shared constraint across disjoint recipes."""
+    params=goal.get('params',{})
+    products=goal.get('product_ids',[])
+    stock=params.get('inventory')
+    if (goal.get('kind')!='comparison' or goal.get('rule_ids')!=['recipe_batches']
+            or not isinstance(stock,dict) or len(stock)!=len(products) or len(products)<2
+            or goal.get('inventory_scope','observed')!='observed'):return goal
+    subjects={'entity:'+k.replace(' ','_') for k in stock}
+    if any(eid and eid not in subjects for eid in (goal.get('entity_id'),params.get('entity_id'))):return goal
+    if not all(unique_identity_mention(eid,quote,retriever.identity_aliases) for eid in subjects):return goal
+    routes=[]
+    for product in products:
+        choices={eid for eid in subjects if processing_rule_hint(retriever.s,mode,eid,product)=='recipe_batches'}
+        if len(choices)!=1:return goal
+        routes.extend(choices)
+    if set(routes)!=subjects:return goal
+    normalized={**goal,'params':dict(params)}
+    normalized.pop('entity_id',None)
+    normalized['params'].pop('entity_id',None)
+    return normalized
+
+def require_visual_goal(task,goals,message):
+    """A text paragraph cannot serve as evidence for an explicit region identification."""
+    if not task.get('selected_regions') or any(g.get('kind') in ('visual_candidates','identification') for g in goals):
+        return goals
+    regions=registered_regions(task)
+    if len(regions)!=1:return goals
+    region=next(iter(regions))
+    if region in task['inputs'].get('confirmed_entities',{}):return goals
+    for clause in re.findall(r'[^。！？!?；;\n]+[？?]?',message):
+        if (not re.search(r'框里|框中|框选|框的|图中|图里|截图|气泡里',clause)
+                or not re.search(r'是什么|是哪|哪个物品|辨认|认认|认出来|识别',clause)
+                or re.search(r'不用|不要|不需要|无需|不必',clause)):continue
+        for i,goal in enumerate(goals):
+            if (goal.get('kind') in ('knowledge','explanation') and not goal.get('predicates')
+                    and goal.get('user_quote','').strip(' ？?')==clause.strip(' ？?')
+                    and all(q in clause for q in goal.get('question_quotes',[]))):
+                return [*goals[:i],dict(id=goal.get('id'),user_quote=clause,kind='visual_candidates',
+                                       region_id=region),*goals[i+1:]]
+        if len(goals)<16 and not any(g.get('id')=='region_request' for g in goals):
+            return [*goals,dict(id='region_request',user_quote=clause,kind='visual_candidates',region_id=region)]
+    return goals
+
+def planning_state(task):
+    """Keep full state in the audit store, never feed stale drafts or file paths back."""
+    view={k:task[k] for k in ('task_id','revision','snapshot_id','execution_mode','status','inputs',
+        'input_sources','current_turn_id','goal_spec','previous_goal_spec','inventory_plan_copy',
+        'missing_inputs','unregistered_questions','bundle_list_goal_ids','required_citations',
+        'next_action','bundle_policy','goal_execution_hints') if k in task}
+    view['user_turns']=[{'turn_id':t['turn_id'],'text':t['text']} for t in task.get('user_turns',[])[-6:]]
+    view['selected_regions']=[{k:r[k] for k in ('region_id','image_id','kind','bbox') if k in r}
+                              for r in task.get('selected_regions',[]) if isinstance(r,dict)]
+    return view
+
+def planning_history(history):
+    messages=[]
+    for row in history:
+        role=row['role'];content=row['content']
+        if role=='assistant' and isinstance(content,dict):
+            content=content.get('answer_text')
+        if role in ('user','assistant') and isinstance(content,str) and content.strip():
+            messages.append({'role':role,'content':content})
+    return messages
+
+def entity_hints(snapshot,message):
+    catalog=Retriever(snapshot)
+    if not hasattr(catalog,'resolve'):return []
+    return [{'entity_id':hit['entity_id'],'aliases':hit['matched_aliases']} for hit in catalog.resolve(message)
+            if unique_identity_mention(hit['entity_id'],message,catalog.identity_aliases)]
+
+def omitted_profiles(events,revision,evidence,snapshot):
+    """Return operand IDs only. Dropped values cannot serve as answer evidence."""
+    delivered={r.get('subject') for r in evidence.values() if r.get('predicate')=='buff_profile'}
+    omitted=set()
+    for event in events:
+        if event['task_revision']!=revision or event['tool']!='retrieve_knowledge':continue
+        trace=event['result'].get('trace',{})
+        seeds=set(trace.get('entity_inputs',[]))
+        if 'entity:Buffs' not in seeds:continue
+        for rid in trace.get('budget_rejected_record_ids',[]):
+            row=snapshot.records['facts'].get(rid,{})
+            if row.get('predicate')=='buff_profile' and row.get('subject') in seeds:
+                omitted.add(row['subject'])
+    return sorted(omitted-delivered)
+
 class Agent:
     def __init__(self,tasks=None,client=None,max_rounds=12,retrieval_method='D'):
         if retrieval_method not in ('A','A+','B','BQ','C','D'):raise ValidationError('UNKNOWN_RETRIEVAL_METHOD')
@@ -572,7 +674,8 @@ class Agent:
             turns={r['turn_id']:r['text'] for r in t.get('user_turns',[])}
             # Preserve the original call for auditing. A bundle-wide selection
             # asks for the full list, not one incoming item membership edge.
-            args={**args,'goals':[dict(g) for g in args['goals']]}
+            args={**args,'goals':[normalize_batch_subject(dict(g),latest_message,retriever,t['execution_mode']) for g in args['goals']]}
+            args['goals']=require_visual_goal(t,args['goals'],latest_message)
             normalized_lists=[]
             batch_subjects={g['entity_id'] for g in args['goals'] if g.get('entity_id')
                             and g.get('rule_ids')==['recipe_batches'] and g.get('params',{}).get('inventory')}
@@ -808,10 +911,34 @@ class Agent:
         task=self.tasks.begin_turn(task_id,message);owned_revision=task['revision']
         self.tasks.save_runtime(task_id,owned_revision,status='RUNNING')
         history=self.tasks.messages(task_id)[-12:]
-        messages=[{'role':'system','content':SYSTEM+'\nTASK_STATE:'+canonical(task)}]+[{'role':m['role'],'content':m['content'] if isinstance(m['content'],str) else canonical(m['content'])} for m in history]
+        messages=[{'role':'system','content':''}]+planning_history(history)
+        hints=entity_hints(snapshot,message)
+        early_completion=False;request_chars=0;reused_calculations=0
+        refresh_sections={};reminded_refresh=False
         evidence={};provenance_only={};calculations={};visual_receipts={};unit_definitions=[];events=[];failures={};answer=None;server_terminal=False;interrupted=False;model_calls_used=0;start=time.perf_counter()
         staged_sections={};staging_attempted=False;grounding=[];reminded_goals=False
         reminded_visual=False
+        def verified_runs(current):
+            return finalizable_calculation_receipts(current,calculations,evidence,provenance_only,events,
+                fingerprints={r:rule_fingerprint(r) for r in RULES})
+
+        def reusable_run(args):
+            for event in reversed(events):
+                if (event['task_revision']==owned_revision and event['tool']=='execute_rule'
+                        and event['arguments']==args and event['result'].get('run_id') in calculations):
+                    return verified_runs(self.tasks.get(task_id))[0].get(event['result']['run_id'])
+
+        def ready_to_render():
+            current=self.tasks.get(task_id)
+            if current['revision']!=owned_revision or current['status'] not in ('READY','RUNNING'):return False
+            # A broad unscoped explanation can be background for an individual
+            # decision. Leave the planner a chance to request missing operands.
+            if any(g['kind'] in ('knowledge','explanation') and not (g.get('entity_id') or g.get('predicates'))
+                   for g in current.get('goal_spec',{}).get('goals',[])):return False
+            verified,rejected=verified_runs(current)
+            visuals=current_visual_receipts(current,visual_receipts)
+            if rejected or len(visuals)!=len(visual_receipts):return False
+            return coverage(current,verified,evidence,list(staged_sections.values()),visual_receipts=visuals)['complete']
         def check_grounding(client,draft,*args,**kwargs):
             if (not any('section' in g for g in kwargs.get('goal_constraints') or [])
                     and unsupported_learning_claim(draft.get('answer_text'),message)):
@@ -851,11 +978,19 @@ class Agent:
             model_calls_used+=1
             omitted=unregistered_questions(task.get('goal_spec',{}))
             pending_visual=visual_hint()
+            absent=omitted_profiles(events,owned_revision,evidence,snapshot)
             pairs=buff_combinations(evidence.values())
             quotas=bundle_quotas(evidence.values())
             terms=wiki_terms(evidence.values())
             unlock=any(r.get('predicate') in ('recipe_mail','recipe_broadcast') for r in evidence.values())
-            messages[0]={'role':'system','content':SYSTEM+'\nTASK_STATE:'+canonical(task)
+            messages[0]={'role':'system','content':SYSTEM+'\nTASK_STATE:'+canonical(planning_state(task))
+                         +('\n原文名称索引，仅供选择工具参数，不是事实或玩家确认。已有 ID 无需重复解析。回答沿用玩家原名，不给物品编造别称：'+canonical(hints) if hints else '')
+                         +'\n能否达成个人目标须核对全部前提，通用背景不能代替个人判断。缺条件时用 request_clarification，缺截图或选区用 image_region，缺模组参数用 mod_rules。'
+                         +'\n追问前先用 update_task_state 保存用户已明确的物品和数量，后续仅更新新补充的条件，不要拼接上轮和本轮原话。分别核实收集包的单项条件和整包完成条件，引用该包的 requirements 与 choose_k。'
+                         +('\n比较中以下对象的增益超出上一证据包容量。请先按单个对象重新 retrieve_knowledge 查询 buff_profile，引用各自依据后再解释替换和叠加：'+canonical(absent) if absent else '')
+                         +'\n已知参数时可在同一批依次调用 set_task_goals、必要的 update_task_state 和 retrieve_knowledge。计算前先用返回的 bundle_id 并行 fetch_dependencies，再按各自返回的新包执行。'
+                         +('\n本轮已使用 save_explanations。仍有效的解释无需重写，其他解释请在最终 JSON 提交。仍有效目标：'+canonical(list(staged_sections)) if staging_attempted else '')
+                         +('\n输入修改使以下解释失效。请在新版本重新 retrieve_knowledge 查询对应知识，再在最终 JSON 给出解释：'+canonical(list(refresh_sections)) if refresh_sections else '')
                          +'\n'+pending_visual
                          +('\n收集包选项数 options 与必交种类数 required 如下。每种所需件数看 requirements。引用对应的两条 refs，明确写出几选几及缺少某项后的组合：'+canonical(quotas) if quotas else '')
                          +('\n已有有效结果。最后一次调用请交付已完成部分，勿重新登记目标。' if round_index+1==self.max_rounds and (calculations or staged_sections or visual_receipts) else '')
@@ -864,6 +999,7 @@ class Agent:
                          +('\n普通食物与饮料同时生效时的计算结果。两者共有的属性按数值相加，取舍也必须与合计一致：'+canonical(pairs[:16]) if pairs else '')
                          +('\n尚无目标关联这些原问；先修正目标的question_quotes，再取证：'+canonical(omitted) if omitted else '')
                          +f'\n本轮剩余 {self.max_rounds-round_index} 次 Agent 调用（含当前）。优先通过并行工具提交已经能核验的解释与计算。'}
+            request_chars+=len(canonical(messages))
             response=self.client.call(messages,label='v3_agent',tools=TOOLS,tool_choice='required' if not events else 'auto',temperature=0,max_tokens=3000)
             stop=interruption()
             if stop:answer=stop;server_terminal=True;interrupted=True;break
@@ -882,6 +1018,11 @@ class Agent:
                 try:answer=json.loads(content)
                 except ValueError:answer={'answer_text':response.get('content') or '', 'status':'INVALID_MODEL_OUTPUT'}
                 if not isinstance(answer,dict):answer={'answer_text':'模型输出不是所需的回答对象。','status':'INVALID_MODEL_OUTPUT'}
+                if refresh_sections and not reminded_refresh and round_index+1<self.max_rounds:
+                    reminded_refresh=True
+                    messages.append({'role':'assistant','content':content[:4000]})
+                    messages.append({'role':'user','content':'请先重新检索失效解释需要的证据。仅剩这些待重新取证的目标：'+canonical(list(refresh_sections))})
+                    answer=None;continue
                 if pending_visual and not reminded_visual and round_index+1<self.max_rounds:
                     messages.append({'role':'assistant','content':content[:4000]})
                     messages.append({'role':'user','content':pending_visual})
@@ -920,6 +1061,10 @@ class Agent:
                         # No following round can use the new bundle id. Leave the
                         # existing revision intact for normal receipt validation.
                         result={'status':'INSUFFICIENT_REPLAN_BUDGET','state_changed':False}
+                    elif name=='execute_rule' and (existing:=reusable_run(args)):
+                        reused_calculations+=1
+                        result={'status':'ALREADY_EXECUTED','existing_run_id':existing['run_id'],
+                                'outputs':existing['outputs'],'hint':'同一版本已有此计算，继续其他目标。'}
                     elif name=='save_explanations':
                         if staging_attempted:
                             result={'status':'STAGING_LIMIT','accepted_goal_ids':list(staged_sections)}
@@ -965,7 +1110,7 @@ class Agent:
                     failures[key]=failures.get(key,0)+1
                 if result.get('status') in RECOVERY_HINTS:result.setdefault('hint',RECOVERY_HINTS[result['status']])
                 event={'tool':name,'arguments':args,'result':result,'elapsed_seconds':time.perf_counter()-ts,'round':round_index,'task_revision':owned_revision,
-                       'execution_mode':'real_tool','model_execution_mode':response.get('execution_mode','unreported'),
+                       'execution_mode':'verified_reuse' if result.get('status')=='ALREADY_EXECUTED' else 'real_tool','model_execution_mode':response.get('execution_mode','unreported'),
                        'model_call_number':response.get('call_number'),'at':now()}
                 events.append(event);self.tasks.event(task_id,event)
                 if result.get('detail')=='REPEATED_TOOL_FAILURE':
@@ -974,6 +1119,10 @@ class Agent:
                     # Task revision changes invalidate earlier evidence and results
                     # even when a model updates state mid-tool-loop.
                     owned_revision=result['revision'];task=self.tasks.get(task_id)
+                    if name=='update_task_state':
+                        refresh_sections.update(staged_sections)
+                    else:
+                        refresh_sections.clear()
                     evidence.clear();provenance_only.clear();calculations.clear();visual_receipts.clear();unit_definitions.clear()
                     staged_sections.clear()
                 stop=interruption()
@@ -988,11 +1137,24 @@ class Agent:
                 for rec in delivered:
                     target=evidence if answer_evidence_allowed(rec,task['execution_mode'],snapshot=snapshot) else provenance_only
                     target[rec['id']]=rec
+                # A draft is never a receipt. Even identical references require
+                # a fresh semantic check under the changed player inputs.
+                for gid,old in list(refresh_sections.items()):
+                    if set(old['evidence_refs'])<=evidence.keys():
+                        del refresh_sections[gid]
                 if name=='request_clarification' and result.get('status')=='NEEDS_INPUT':
                     answer={'answer_text':result['question'],'status':'NEEDS_INPUT','missing_inputs':result['missing_fields'],
                             'knowledge_sections':result.get('knowledge_sections',[])};server_terminal=True;break
-                messages.append({'role':'tool','tool_call_id':call['id'],'content':canonical(result.get('model_payload',result))})
+                payload=result.get('model_payload',result)
+                if name in ('read_task_state','set_task_goals','update_task_state') and 'revision' in result:
+                    payload=planning_state(result)
+                messages.append({'role':'tool','tool_call_id':call['id'],'content':canonical(payload)})
             if answer:break
+            # Never cut a batch short. A later operation can invalidate all earlier work.
+            if round_index+1<self.max_rounds and (calculations or staged_sections) and ready_to_render():
+                early_completion=True
+                answer={'answer_text':''}
+                break
         if answer is None:answer={'answer_text':'已达到本轮工具循环上限，保留已取得的证据与计算。','status':'BUDGET_STOP'};server_terminal=True
         if not isinstance(answer,dict):answer={'answer_text':'模型输出格式无效，已保存工具记录。','status':'INVALID_MODEL_OUTPUT'}
         repairs=[];checked_sections=list(staged_sections.values());section_errors=[];current_state=self.tasks.get(task_id);inputs=current_state['inputs'];model_draft=None;exhaustion_finalization=None
@@ -1008,6 +1170,7 @@ class Agent:
         section_delivery=(proposed or checked_sections or calculations or explaining_clarification or len(knowledge_goals)>1)
         if (not server_terminal or explaining_clarification) and section_delivery:
             eligible,section_errors=validate_knowledge_sections(proposed,goals,evidence,inputs)
+            eligible=[s for s in eligible if s!=staged_sections.get(s['goal_id'])]
             checked_sections=list({s['goal_id']:s for s in [*checked_sections,*check_sections(eligible,goals,current_state)]}.values())
             accepted={s['goal_id'] for s in checked_sections}
             attempted={s['goal_id'] for s in eligible}
@@ -1050,16 +1213,22 @@ class Agent:
         stop=interruption()
         if stop:answer=stop;server_terminal=True;interrupted=True;calculations.clear();visual_receipts.clear();evidence.clear();checked_sections=[];current_state=self.tasks.get(task_id)
         fingerprints={r:rule_fingerprint(r) for r in RULES}
-        if server_terminal and not interrupted and answer.get('status')=='BUDGET_STOP':
+        failure=answer.get('status') if server_terminal and answer.get('status') in ('MODEL_ERROR','REPEATED_FAILURE_STOP') else None
+        if server_terminal and not interrupted and (answer.get('status')=='BUDGET_STOP' or failure):
             calculations,rejected=finalizable_calculation_receipts(current_state,calculations,evidence,provenance_only,events,fingerprints=fingerprints)
-            exhaustion_finalization={'trigger':'BUDGET_STOP','method':'current_receipt_projection/v1','applied':bool(calculations or checked_sections or visual_receipts),
+            exhaustion_finalization={'trigger':answer['status'],'method':'current_receipt_projection/v1','applied':bool(calculations or checked_sections or visual_receipts),
                 'included_run_ids':list(calculations),'included_section_goal_ids':[s['goal_id'] for s in checked_sections],
                 'rejected_receipts':rejected,'additional_model_calls':0,
                 'completion_scope':'registered_user_anchored_goals','independently_verified':False}
         goal_coverage=coverage(current_state,calculations,evidence,checked_sections,fingerprints=fingerprints,visual_receipts=visual_receipts)
         confirmed_support=any(g.get('confirmed_entity_id') for g in goal_coverage['goals']) and not interrupted
         if confirmed_support and exhaustion_finalization:exhaustion_finalization['applied']=True
-        if explaining_clarification:
+        # A planner may submit its grounded sections via the clarification
+        # tool with zero missing fields. Still apply normal final validation.
+        if (explaining_clarification and answer.get('missing_inputs')==[] and checked_sections
+                and goal_coverage['complete'] and not section_errors and len(knowledge_goals)==len(goals)):
+            server_terminal=False
+        elif explaining_clarification:
             if calculations or checked_sections or visual_receipts or confirmed_support:
                 from .answer_rendering import composite_answer
                 partial=composite_answer(calculations,snapshot.records['entities'],evidence,checked_sections,goal_coverage,
@@ -1069,9 +1238,14 @@ class Agent:
             else:answer['knowledge_sections']=[]
         if exhaustion_finalization and exhaustion_finalization['applied']:
             from .answer_rendering import composite_answer
+            terminal=answer
             answer=composite_answer(calculations,snapshot.records['entities'],evidence,checked_sections,goal_coverage,
                 candidate=current_state['execution_mode']!='released',display_aliases=read(ROOT/'configs/aliases.json'),visual_receipts=visual_receipts)
-            answer['answer_text']+='\n\n本轮工具预算已用完，以上为当前仍有效的已执行结果。尚未交付的解释或其他目标不会被视为完成。'
+            if failure:
+                answer.update({k:terminal[k] for k in ('reason','provider_status','failed_tool') if k in terminal})
+                answer['answer_text']+='\n\n'+terminal['answer_text']
+            else:
+                answer['answer_text']+='\n\n本轮工具预算已用完，以上为当前仍有效的已执行结果。尚未交付的解释或其他目标不会被视为完成。'
             server_terminal=False
         elif not server_terminal and (section_delivery or visual_receipts or confirmed_support):
             from .answer_rendering import composite_answer
@@ -1090,9 +1264,12 @@ class Agent:
                 answer.update(answer_text='已找到原始来源，但尚无已审核事实或关系支持本轮结论，当前只展示来源记录，等待知识审核。',status='PARTIAL_ANSWER')
         elif not server_terminal:
             answer['status']=('CANDIDATE_ANSWER' if current_state['execution_mode']!='released' else 'ANSWERED') if goal_coverage['complete'] else 'PARTIAL_ANSWER'
-            if visual_receipts and not calculations and not checked_sections and not confirmed_support:
+            if (visual_receipts and not calculations and not checked_sections and not confirmed_support
+                    and not goal_coverage['unregistered_questions']
+                    and not any(g['kind'] not in ('identification','visual_candidates') for g in goals.values())):
                 has_candidates=any(v['candidates'] and v.get('status')!='UNKNOWN' for v in visual_receipts.values())
                 answer['status']='NEEDS_CONFIRMATION' if has_candidates else 'NO_VISUAL_MATCH'
+            if failure:answer['status']='PARTIAL_ANSWER'
         current=self.tasks.get(task_id)
         if answer.get('status') in ('NEEDS_INPUT','PARTIAL_ANSWER','BUDGET_STOP','REPEATED_FAILURE_STOP','ANSWER_VALIDATION_FAILED'):
             append_open_questions(answer,goal_coverage)
@@ -1100,6 +1277,7 @@ class Agent:
               tool_events=events,calculation_traces=list(calculations.values()),visual_receipts=list(visual_receipts.values()),answer_repairs=repairs,grounding_checks=grounding,knowledge_section_errors=section_errors,
               goal_coverage=goal_coverage,provenance_only_refs=sorted(provenance_only),model_draft=model_draft,elapsed_seconds=time.perf_counter()-start,
               budget={'max_rounds':self.max_rounds,'rounds_used':round_index+1,'model_agent_calls':model_calls_used,'tool_calls':len(events),'max_tools_per_round':8,'answer_repair_calls':len(repairs),
+                  'early_completion':early_completion and not interrupted,'reused_calculations':reused_calculations,'agent_message_chars':request_chars,
                   'grounding_checks':len(grounding),'grounding_calls':sum(c.get('structured_calls',0) for c in grounding),
                   'grounding_format_repair_calls':sum(c.get('format_retries',0) for c in grounding),'max_grounding_format_repair_calls':1},
               review_warning='候选诊断，知识与规则尚未完成人工审核。' if current['execution_mode']!='released' else None)

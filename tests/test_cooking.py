@@ -74,3 +74,27 @@ def test_recipe_picture_must_be_in_its_own_ingredient_cell(tmp_path,monkeypatch)
     occurrences={o['id']:o for o in graph['occurrences']}
     bindings=[(occurrences[a['occurrence_id']]['locator'],edges[a['target_id']]['object']) for a in graph['anchors'] if a['target_kind']=='relation']
     assert sorted(bindings)==[('image[0]','entity:Milk'),('image[1]','entity:Berry')]
+
+
+@pytest.mark.parametrize('intro,duration,expected',[
+    ('Juice is a drink made with a Keg.','2m 10s',True),
+    ('Juice is a food.','2m 10s',False),
+    ('Juice is a drink.','2m 99s',False),
+    ('Other Juice is a drink.','2m 10s',False)])
+def test_drink_profile_needs_product_identity_buff_and_time(tmp_path,monkeypatch,intro,duration,expected):
+    monkeypatch.setattr(parsing,'ROOT',tmp_path)
+    path=tmp_path/'Juice.html'
+    row='<tr><td id="infoboxsection">{}</td><td>{}</td></tr>'
+    path.write_text('<p>'+intro+'</p><table id="infoboxtable">'
+        +row.format('Equipment','<a href="/Keg">Keg</a>')
+        +row.format('Ingredients','<a href="/Berry">Berry</a> (1)')
+        +row.format('Processing Time','10m')
+        +row.format('Buff(s)','Speed (+1)')+row.format('Buff Duration',duration)+'</table>')
+    source={'page_id':'Juice','sha256':file_hash(path),'raw_path':path.name,'revision_id':'1','url':'https://example.test/Juice'}
+    graph=parsing.extract_structural(parsing.parse_page(source,[]),[])
+    profiles=[f for f in graph['facts'] if f['predicate']=='buff_profile']
+    assert len(profiles)==int(expected)
+    if expected:
+        profile=profiles[0]
+        assert len(set(profile['evidence_ids']))==3
+        assert profile['value']=={'slot':'drink','effects':{'Speed':1},'duration':{'minutes':2,'seconds':10}}

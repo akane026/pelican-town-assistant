@@ -1,0 +1,11 @@
+{
+  "id": "P14",
+  "source": "https://www.reddit.com/r/StardewValley/comments/1m7j0ke/",
+  "category": "种植",
+  "question": "我第一年从旅行货车买到了红叶卷心菜种子。夏19早上就种，每天浇水，无加速，能在月底收吗？如果夏20再种呢？",
+  "expected": [
+    "9夜",
+    "夏19种28收",
+    "夏20太晚"
+  ]
+}

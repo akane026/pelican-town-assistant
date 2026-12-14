@@ -1,0 +1,24 @@
+{
+  "attachment": "https://forums.stardewvalley.net/attachments/20211218_185655-jpg.7744/",
+  "expected": {
+    "entity_id": "entity:Eggplant_Parmesan"
+  },
+  "id": "I01",
+  "image": {
+    "bbox": [
+      0.35601333333333335,
+      0.07701000000000001,
+      0.75468,
+      0.36601
+    ],
+    "kind": "item",
+    "path": "../../../../artifacts/v3/food/photos/10110.img",
+    "sha256": "5a0962309e28ed634d626a64c3ce588bb45837156a392ef9fae93ae9f0fd5997"
+  },
+  "label_basis": "玩家讨论中的辨认结果",
+  "question": "框里垃圾熊要的是什么？我下雨天去找它能碰见吗？",
+  "source": "https://forums.stardewvalley.net/threads/spoilers-please-help-me-identify-what-trash-bear-wants.10110/",
+  "category": "截图追问",
+  "criteria": "仅给候选，下雨不出现",
+  "original_case": "10110"
+}

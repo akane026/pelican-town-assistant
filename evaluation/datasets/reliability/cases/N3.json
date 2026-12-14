@@ -1,0 +1,10 @@
+{
+  "id": "N3",
+  "source": "https://www.reddit.com/r/StardewValley/comments/171cwkd/",
+  "question": "为什么吃完南瓜汤再吃香辣鳗鱼，原来的防御就没了？这时候再喝咖啡，效果都没到期，速度和幸运各是多少？",
+  "expected": [
+    "同槽食物替换，汤不保留",
+    "咖啡与鳗鱼叠加，速度+2，幸运+1"
+  ],
+  "adaptation": "翻译并合并原帖前后两种组合"
+}

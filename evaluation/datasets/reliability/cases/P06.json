@@ -1,0 +1,11 @@
+{
+  "id": "P06",
+  "source": "https://www.reddit.com/r/StardewValley/comments/1qj313b/",
+  "category": "增益",
+  "question": "蟹黄糕配三倍浓缩咖啡，普通品质，效果都在。跑速能叠吗，还有什么加成？",
+  "expected": [
+    "速度+2",
+    "防御+1",
+    "食物饮料叠加"
+  ]
+}

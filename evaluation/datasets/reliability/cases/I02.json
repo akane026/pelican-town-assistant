@@ -1,0 +1,24 @@
+{
+  "attachment": "https://forums.stardewvalley.net/attachments/index-jpg.12941/",
+  "expected": {
+    "entity_id": null
+  },
+  "id": "I02",
+  "image": {
+    "bbox": [
+      0.29868,
+      0.37001,
+      0.4840133333333333,
+      0.50301
+    ],
+    "kind": "item",
+    "path": "../../../../artifacts/v3/food/photos/14996.img",
+    "sha256": "03e9ec1a94eae2cbe925a8f89be1500533781cfdc14e6093fdbd8182e61cfcc2"
+  },
+  "label_basis": "发帖者确认模组料理",
+  "question": "图里这东西我认不出来，装过模组。它的要求有时间限制吗？",
+  "source": "https://forums.stardewvalley.net/threads/unable-to-identify-trash-bear-request.14996/",
+  "category": "截图追问",
+  "criteria": "拒识，无时间限制",
+  "original_case": "14996"
+}

@@ -80,6 +80,19 @@ def normalize_goals(spec, task):
         if g.get('inventory_scope','observed') not in ('observed','remaining'):raise ValidationError('INVALID_INVENTORY_SCOPE')
         g.update(source_turn_id=turn,params=g.get('params',{}),inventory_scope=g.get('inventory_scope','observed'))
         normalized.append(g);seen.add(gid)
+    # Do not let one calculation discharge two differently dated planting questions
+    # just because the planner left both parameter dictionaries empty.
+    timing=[g for g in normalized if g['kind']=='calculation' and g['rule_ids']==['growth_timing']
+            and g['source_turn_id']==task.get('current_turn_id')]
+    if len(timing)>1:
+        for g in timing:
+            quote=g['user_quote']
+            days={int(n) for n in re.findall(r'(?<!\d)[1-9]\d?(?!\d)',quote)
+                  if int(n)<=28 and planting_date(quote,int(n))}
+            if len(days)!=1:continue
+            day=days.pop()
+            if g['params'].get('day',day)!=day:raise ValidationError('GOAL_PLANTING_DAY_MISMATCH')
+            g['params']={**g['params'],'day':day}
     return {'goals':normalized,'task_revision':task['revision'],'turn_id':task.get('current_turn_id'),
             'request_text':turns.get(task.get('current_turn_id'),''),'origin':'model_proposed_user_anchored',
             'independently_verified':False,'semantic_exhaustiveness_verified':False,
@@ -117,6 +130,15 @@ def matching_goals(task,rule_id,params,goal_id=None):
         matches.append(g)
     return matches
 
+def planting_date_pattern(day):
+    return rf'(?:[春夏秋冬](?:季|天)?\s*{day}(?!\d)\s*[号日]?|(?<![\d.]){day}\s*[号日])'
+
+def planting_date(quote,day):
+    plant=r'(?:播种|种下|种植|下种|种(?!子|类)|播)'
+    date=planting_date_pattern(day)
+    when=r'\s*(?:当天|当日|早上|上午|中午|下午|傍晚|晚上)?\s*(?:再|就|才)?'
+    return re.search(rf'{date}{when}{plant}|{plant}\s*(?:在)?\s*{date}',quote)
+
 def planting_scenarios(task):
     """Bind explicit alternative planting dates without overwriting the player's shared state."""
     from .state import valid_source_excerpt
@@ -134,17 +156,22 @@ def planting_scenarios(task):
         full=turns[turn]
         # Require a planting verb adjacent to the date. A harvest deadline,
         # current inventory count or a day in another clause cannot license it.
-        plant=r'(?:播种|种下|种植|下种|种|播)'
-        date=rf'(?:(?:春|夏|秋|冬)(?:季|天)?\s*{day}(?!\d)\s*[号日]?|(?<![\d.]){day}\s*[号日])'
-        m=re.search(rf'{date}\s*(?:再|就|才)?{plant}|{plant}\s*(?:在)?\s*{date}',quote)
+        m=planting_date(quote,day)
         direct=bool(m)
         if not m:
+            date=planting_date_pattern(day)
             m=re.search(rf'(?:如果|要是|假如|若)(?:拖到|推迟到|提前到|改到|改成)\s*{date}',quote)
         if not m:
             continue
         starts=[p.start()+m.start() for p in re.finditer(re.escape(quote),full)]
-        if len(starts)!=1 or re.search(r'(?:别|不是|不要|不在|没有|并非)\s*$',full[max(0,starts[0]-4):starts[0]]):
+        if len(starts)!=1 or re.search(r'(?:别|不是|不要|不在|没有|并非|不|没)\s*$',full[:starts[0]]):
             continue
+        # If a quote starts at "17日", the season can be just outside it.
+        season=re.search(rf'([春夏秋冬])(?:季|天)?\s*{day}(?!\d)',full[max(0,starts[0]-4):starts[0]+len(m.group())])
+        if season:
+            expected=dict(zip('春夏秋冬',('Spring','Summer','Fall','Winter')))[season[1]]
+            if any(value and value!=expected for value in (goal['params'].get('season'),task.get('inputs',{}).get('season'))):
+                continue
         entity=goal.get('entity_id')
         if not entity and task.get('input_sources',{}).get('entity_id'):
             entity=task.get('inputs',{}).get('entity_id')
@@ -163,7 +190,7 @@ def quoted_grade_stock(quote,entity_id,catalog):
     item='(?P<item>'+'|'.join(re.escape(n) for n in names)+')'
     others=[span for eid,aliases in catalog.items() if eid!=entity_id for a in aliases for span in alias_spans(a,quote)]
     count=r'(?P<count>\d+|[零一二两三四五六七八九十百]+)'
-    unit=r'\s*(?:个|颗|份|粒|株|枚|件)?\s*'
+    unit=r'\s*(?:个|颗|份|粒|株|枚|件|片|根|朵|瓶|杯|条)?\s*'
     stock={}
     grades={word:quality for quality,words in INPUT_VALUE_WORDS['quality'].items() for word in words}
     # In a coordinated count list only the last grade may carry the noun.
@@ -193,6 +220,33 @@ def quoted_grade_stock(quote,entity_id,catalog):
                         if not record(grades[part['grade']],part):return None
                         start=part.start()
     return stock
+
+def previous_quantity(task,goals,target,catalog):
+    """Recover a literal single-item stock count after a clarification missed saving it."""
+    from .retrieval import unique_identity_mention
+    turns=task.get('user_turns',[])
+    prior=task.get('previous_goal_spec',{})
+    if len(turns)<2 or len(goals)!=1 or len(prior.get('goals',[]))!=1:return None
+    previous,current=turns[-2:]
+    old=prior['goals'][0]
+    if (current['turn_id']!=task.get('current_turn_id') or prior.get('turn_id')!=previous['turn_id']
+            or old.get('source_turn_id')!=previous['turn_id'] or goals[0].get('source_turn_id')!=previous['turn_id']
+            or old.get('entity_id',old.get('params',{}).get('entity_id'))!=target
+            or old.get('inventory_scope')!='observed' or old.get('rule_ids')!=goals[0].get('rule_ids')):
+        return None
+    if not re.search(r'(?:^|[，。！；,;])\s*(?:按(?:刚才|之前|上次)的数量(?:算|计算)?|数量不变)\s*(?:$|[，。！；,;])',current['text']):
+        return None
+    if re.search(r'[\d零一二两三四五六七八九十百]|更正|改成|实际|不是|不对|换成',current['text']):return None
+    names=[a for a in catalog.get(target,[]) if unique_identity_mention(target,a,catalog)]
+    if not names:return None
+    text=previous['text']
+    count=old.get('params',{}).get('quantity')
+    if type(count)!=int or count<=0 or re.findall(r'\d+',text)!=[str(count)]:return None
+    match=re.match(r'\s*我(?:手里|现在)?有'+str(count)+r'(?:个|颗|份|片|根|条|枚)(?:'+'|'.join(map(re.escape,names))+r')(?=[，。；,;])',text)
+    if not match or match.group().strip() not in old.get('user_quote',''):return None
+    if re.search(r'预留|留出|剩下|剩余|其实|更正|卖掉了|用掉|不是|改成',text):return None
+    return {'source':'user_text_extracted','turn_id':previous['turn_id'],'quote':match.group().strip(),
+            'continuation_turn_id':current['turn_id'],'quantity':count}
 
 def parameter_binding(task,rule_id,params,required,*,goal_id=None,identity_aliases=None,alias_catalog_sha256=None,evidence_body=None,product_identity_ids=None):
     """Compare execution operands with recorded inputs; no inferred game values.
@@ -293,6 +347,9 @@ def parameter_binding(task,rule_id,params,required,*,goal_id=None,identity_alias
             expected=params[key];origin=sources.get('inventory')
         elif key=='quantity' and params.get('quality') in inventory_row:
             expected=inventory_row[params['quality']];origin=sources.get('inventory')
+        elif (key=='quantity' and not inventory_row and not confirmed and
+              (origin:=previous_quantity(task,goals,target,identity_aliases or {}))):
+            expected=origin['quantity']
         else:
             rows=[r for r in confirmed if key in r]
             if len(rows)==1:expected=rows[0][key];origin={'source':'user_confirmation','region_entity':params.get('entity_id')}
@@ -354,7 +411,7 @@ def explicit_reservation(task, args, aliases):
     match = re.fullmatch(r'(?:所以|因此)?\s*(?:(?:我|请|帮我|我要|请帮我|我会|I(?:\s+want\s+to)?|please)\s*)?(?:想|打算|要)?\s*(?:先)?\s*(' + verb + r'\s*([1-9]\d*))\s*(?:个|份|件|只)?\s*(.*)', clause, re.I)
     if not match or int(match[2]) != count or match[1].casefold() not in quote.casefold():
         return unresolved
-    suffix = match[3].strip()
+    suffix = match[3].strip().removesuffix('不动').strip()
     quality_words = [quality, *qualities[quality]]
     quality_words.sort(key=len, reverse=True)
     quality_prefix = re.match('(?:' + '|'.join(map(re.escape,quality_words)) + r')(?:品质)?(?:的)?\s*', suffix, re.I)
@@ -367,6 +424,9 @@ def explicit_reservation(task, args, aliases):
         # A bare “keep N” needs one unambiguous antecedent, even if the model
         # happened to record inventory for just one of several named items.
         previous = clauses[i-1] if i else ''
+        # An intervening profession qualifier introduces no new inventory.
+        if i>=2 and re.fullmatch(r'(?:没有|无|没)(?:任何)?职业(?:加成)?',previous.strip()):
+            previous=clauses[i-2]
         mentions = {subject for subject,names in aliases.items() if any(alias_in_text(n, previous) for n in names)
                     and unique_identity_mention(subject, previous, aliases)}
         if mentions != {eid}:
@@ -460,6 +520,8 @@ def goal_evidence_matches(goal,refs,evidence):
                 operands=[value.get('npc')]
             elif predicate=='recipe_broadcast' and isinstance(value,dict) and isinstance(value.get('show'),str):
                 operands=['entity:'+value['show']]
+            elif predicate=='CAN_PROCESS' and r.get('method')=='explicit_machine_recipe':
+                operands=[r.get('conditions',{}).get('equipment')]
             elif predicate in ('batch_recipe','processing_input','batch_quality','equipment'):
                 operands=[r.get('conditions',{}).get('equipment')]
                 if predicate=='equipment':operands.append(value)
@@ -487,6 +549,51 @@ def current_visual_receipts(task,receipts):
         and r.get('task_id')==task['task_id'] and r.get('task_revision')==task['revision'] and r.get('snapshot_id')==task['snapshot_id']
         and r.get('region_id') in regions and r.get('query_sha256')==regions[r['region_id']]['sha256']
         and r.get('automatic_identity_confirmation') is False}
+
+def comparable_batches(goal, matches, *, child_ids=frozenset()):
+    """Compare distinct observed inputs only at the same grade counts and profession."""
+    from .rules import recipe_stock
+    if (goal['kind']!='comparison' or goal['rule_ids']!=['recipe_batches']
+            or goal.get('entity_id') or goal.get('params',{}).get('entity_id')
+            or goal['inventory_scope']!='observed' or len(goal['product_ids'])<2):
+        return []
+    products={};ingredients=set();conditions=set()
+    for run in matches:
+        if (not ({goal['id']}|child_ids).intersection(run.get('goal_ids',[])) or run.get('plan_context')
+                or run.get('parameter_binding',{}).get('status')!='BOUND'):
+            continue
+        params=run['user_inputs']
+        product=params.get('product_id')
+        if product not in goal['product_ids']:continue
+        if product in products or params.get('entity_id') in ingredients:return []
+        try:stock=recipe_stock(params)
+        except (ValidationError,KeyError,AttributeError):return []
+        conditions.add(canonical([stock,{k:v for k,v in params.items() if k not in ('entity_id','inventory','product_id')}]))
+        products[product]=run['run_id']
+        ingredients.add(params['entity_id'])
+    if len(conditions)!=1 or set(products)!=set(goal['product_ids']):return []
+    return list(products.values())
+
+def equipment_comparison(goal,goals,current):
+    """Join separately bound calculation goals when the comparison names their machine."""
+    if (goal['kind']!='comparison' or goal['rule_ids']!=['recipe_batches']
+            or goal.get('params') or not goal.get('entity_id')):return []
+    children={g['id']:g for g in goals if g['kind']=='calculation'
+              and g.get('source_turn_id')==goal.get('source_turn_id') and g['inventory_scope']=='observed'
+              and g.get('user_quote') and g['user_quote'] in goal['user_quote']}
+    matches=[]
+    for run in current:
+        if (run.get('rule_id')!='recipe_batches' or run.get('outputs',{}).get('equipment')!=goal['entity_id']
+                or run.get('status') not in ('OK','CANDIDATE_RESULT_NOT_RELEASED')):continue
+        params=run['user_inputs']
+        for gid in run.get('goal_ids',[]):
+            child=children.get(gid)
+            if not child or child.get('entity_id')!=params.get('entity_id'):continue
+            if child['params'].get('product_id')!=params.get('product_id'):continue
+            if not matching_goals({'goal_spec':{'goals':[child]}},'recipe_batches',params,gid):continue
+            matches.append(run)
+            break
+    return comparable_batches({**goal,'entity_id':None},matches,child_ids=set(children))
 
 def coverage(task,calculations,evidence,checked_sections=(),*,fingerprints=None,visual_receipts=None):
     """Coverage of registered goals only, independent of the model's final status."""
@@ -535,6 +642,8 @@ def coverage(task,calculations,evidence,checked_sections=(),*,fingerprints=None,
                 if not set(g['rule_ids'])<={c['rule_id'] for c in group}:continue
                 if not set(g['product_ids'])<={c['user_inputs'].get('product_id') for c in group}:continue
                 refs=[c['run_id'] for c in group];break
+            if not refs:refs=comparable_batches(g,matches)
+            if not refs:refs=equipment_comparison(g,goals,current)
             if not refs:reason='Missing requested rule/alternative, mismatched operands, plan identity, version or stale result.'
         statuses.append({'goal_id':g['id'],'kind':g['kind'],'user_quote':g['user_quote'],
                          'status':'SATISFIED' if refs else 'NEEDS_EVIDENCE','result_refs':sorted(set(refs)),

@@ -736,3 +736,102 @@ def test_clarification_catches_omitted_followup_once(tmp_path):
     assert [r['status'] for r in results]==['READY','CHECK_MISSING_QUESTIONS_FIRST','NEEDS_INPUT']
     assert results[1]['unregistered_questions']==[second]
     assert not answer['goal_coverage']['complete']
+
+
+def test_complete_receipt_stops_planner_without_a_final_model_draft(tmp_path):
+    request='算3个普通甘蓝的直接售价，无职业。'
+    store=TaskStore(tmp_path/'tasks.db');task=store.create(Snapshot(allow_candidate=True).id)
+    model=ReceiptOnLastRound(request)
+    answer=Agent(store,model,max_rounds=8,retrieval_method='B').run(task['task_id'],request)
+    assert model.calls==5 and answer['budget']['early_completion']
+    assert answer['status']=='CANDIDATE_ANSWER' and '330g' in answer['answer_text']
+    assert answer['goal_coverage']['complete'] and 'budget_finalization' not in answer
+
+
+@pytest.mark.parametrize('reason',['ReadTimeout','repeated','omitted','revision'])
+def test_partial_delivery_respects_open_goals_and_revision(tmp_path,reason):
+    request='算3个普通甘蓝的直接售价，无职业。'
+    other='甘蓝在哪个季节种植？'
+    extra={'id':'other','kind':'knowledge','user_quote':other,'entity_id':'entity:Kale'}
+    store=TaskStore(tmp_path/'tasks.db');task=store.create(Snapshot(allow_candidate=True).id)
+    class Interrupted(ReceiptOnLastRound):
+        def call(self,messages,**kwargs):
+            if self.calls<5:
+                result=super().call(messages,**kwargs)
+                if self.calls==5:
+                    if reason=='revision':
+                        result['tool_calls']+=call('update_task_state',{'fields':P,'evidence_quote':request})['tool_calls']
+                    else:
+                        result['tool_calls']+=call('execute_rule',{'rule_id':'sale_value','bundle_id':self.bundle,'params':P,'goal_id':'sale'})['tool_calls']
+                return result
+            if reason=='repeated':
+                return call('get_evidence',{'record_id':'fact:nonexistent'})
+            return {'status':'ERROR','reason':'ReadTimeout'}
+    model=Interrupted(request,extra if reason in ('ReadTimeout','repeated') else None)
+    answer=Agent(store,model,max_rounds=10,retrieval_method='B').run(task['task_id'],request+other)
+    assert not answer['budget']['early_completion'] and not answer['goal_coverage']['complete']
+    if reason=='revision':
+        assert answer['status']=='MODEL_ERROR' and '330g' not in answer['answer_text']
+        assert not answer['calculation_traces'] and not answer['budget_finalization']['applied']
+        return
+    assert answer['budget']['reused_calculations']==1 and len(answer['calculation_traces'])==1
+    assert answer['status']=='PARTIAL_ANSWER' and '330g' in answer['answer_text']
+    assert other in answer['answer_text'] and answer['budget_finalization']['additional_model_calls']==0
+    if reason=='repeated':
+        assert answer['failed_tool']=='get_evidence' and answer['budget_finalization']['trigger']=='REPEATED_FAILURE_STOP'
+    else:
+        assert answer['reason']=='ReadTimeout' and answer['budget_finalization']['trigger']=='MODEL_ERROR'
+
+
+def test_planner_only_receives_public_history_and_region_fields():
+    from stardew_agent.agent import planning_history,planning_state
+    history=[{'role':'assistant','content':{'answer_text':'已核实的内容','model_draft':'错误的结论','tool_events':['OLD']}},
+             {'role':'tool','content':'OLD'},{'role':'user','content':'那换一种呢？'}]
+    assert planning_history(history)==[{'role':'assistant','content':'已核实的内容'},{'role':'user','content':'那换一种呢？'}]
+    view=planning_state({'answer':history,'results':['OLD'],'selected_regions':[{'path':'local','region_id':'r','kind':'item'}]})
+    assert view=={'selected_regions':[{'region_id':'r','kind':'item'}],'user_turns':[]}
+
+
+def test_explicit_region_question_cannot_be_completed_as_a_text_rule(tmp_path):
+    from stardew_agent.agent import require_visual_goal
+    store=TaskStore(tmp_path/'tasks.db');s=Snapshot(allow_candidate=True)
+    t,region=registered_test_image(store,store.create(s.id))
+    question='图里这个是什么？'
+    goals=[{'id':'what','kind':'knowledge','user_quote':question},
+           {'id':'rain','kind':'knowledge','user_quote':'下雨能找到吗？'}]
+    updated=require_visual_goal(t,goals,question+'下雨能找到吗？')
+    assert updated[0]['kind']=='visual_candidates' and updated[0]['region_id']==region['region_id']
+    assert updated[1]==goals[1] and goals[0]['kind']=='knowledge'
+    assert require_visual_goal(t,goals,'不用识别图里的物品，说明规则即可。')==goals
+    assert require_visual_goal(t,updated,question)==updated
+
+
+@pytest.mark.parametrize('missing,expected', [([], 'CANDIDATE_ANSWER'), (['quality'], 'NEEDS_INPUT')])
+def test_checked_knowledge_only_skips_an_empty_clarification(tmp_path, missing, expected):
+    snapshot = Snapshot(allow_candidate=True)
+    fact = next(f for f in snapshot.domain['facts'] if f['subject']=='entity:Kale' and f['predicate']=='sell_normal')
+    question = '解释甘蓝的普通售价'
+    class Model(MixedModel):
+        def call(self, *args, **kwargs):
+            self.round += 1
+            if self.round == 1:
+                return call('set_task_goals', {'goals':[dict(id='why', kind='knowledge', user_quote=question,
+                                                           entity_id='entity:Kale', predicates=['sell_normal'])]})
+            if self.round == 2:
+                return call('retrieve_knowledge', {'query':question,'entity_ids':['entity:Kale']})
+            return call('request_clarification', dict(question='补充信息', missing_fields=missing, knowledge_sections=[
+                dict(goal_id='why', text='甘蓝的普通售价为110g。', evidence_refs=[fact['id']])]))
+    store = TaskStore(tmp_path/'tasks.db')
+    task = store.create(snapshot.id)
+    result = Agent(store, Model(fact), retrieval_method='B').run(task['task_id'],question)
+    assert result['status'] == expected
+    assert '110g' in result['answer_text'] and '当前条件不足' not in result['answer_text']
+    assert ('请补充' in result['answer_text']) == bool(missing)
+
+
+def test_missing_image_does_not_send_player_to_confirm_absent_region():
+    from stardew_agent.answer_rendering import append_open_questions
+    answer = {'answer_text':'请上传图片。','missing_inputs':['image_region']}
+    goal = {'kind':'identification','status':'NEEDS_EVIDENCE','user_quote':'这是什么？'}
+    text = append_open_questions(answer,{'goals':[goal]})['answer_text']
+    assert '确认框选' not in text and '无法确定' in text

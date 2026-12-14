@@ -1,0 +1,10 @@
+{
+  "id": "P09",
+  "source": "https://www.reddit.com/r/StardewValley/comments/zkktof/",
+  "category": "加工",
+  "question": "潘姆要淡啤酒，我往小桶里放小麦行不行？啤酒花和小麦分别会酿出什么？",
+  "expected": [
+    "小麦出啤酒不能替代",
+    "啤酒花出淡啤酒"
+  ]
+}

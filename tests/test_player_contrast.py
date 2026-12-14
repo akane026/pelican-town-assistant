@@ -217,3 +217,42 @@ def test_batch_and_single_grade_sales_have_separate_inputs(tmp_path):
         assert tasks.get(tid)['revision']==task['revision']
     sale['params']={'quality':'gold','quantity':3}
     assert agent.dispatch('set_task_goals',{'goals':[batch,sale]},tid,snapshot,quote)['status']=='READY'
+
+
+def test_planner_requests_omitted_evidence_only_in_current_revision():
+    from stardew_agent.agent import omitted_profiles
+    fact={'subject':'entity:Drink','predicate':'buff_profile','value':'NOT_VISIBLE'}
+    snapshot=SimpleNamespace(records={'facts':{'id':fact}})
+    events=[dict(task_revision=1,tool='retrieve_knowledge',result={'trace':{
+        'entity_inputs':['entity:Drink','entity:Buffs'],'budget_rejected_record_ids':['id']}})]
+    assert omitted_profiles(events,1,{},snapshot)==['entity:Drink']
+    assert not omitted_profiles(events,2,{},snapshot)
+    assert not omitted_profiles(events,1,{'id':fact},snapshot)
+
+
+def test_effect_selection_preserves_ranking_within_groups():
+    from stardew_agent.retrieval import selection_groups
+    rows=[dict(id=str(i),subject='s',predicate=p) for i,p in enumerate(['recipe_mail','buff_stacking','buff_profile'])]
+    assert list(selection_groups(rows,'D'))==[[r] for r in rows]
+    assert list(selection_groups(rows,'D',focus_effects=True,seeds=['s']))==[[rows[1]],[rows[2]],[rows[0]]]
+
+
+def test_specific_clarification_for_missing_region_and_mod_data():
+    from stardew_agent.answer_rendering import clarification_text
+    text=clarification_text({},['image_region','mod_rules'])
+    assert '上传截图' in text and '模组' in text and '职业' not in text
+
+
+def test_shared_subject_normalization_requires_unique_routes_and_all_mentions(monkeypatch):
+    import stardew_agent.agent as runtime
+    catalog=SimpleNamespace(s=None,identity_aliases={'entity:A':['小麦'],'entity:B':['茶叶']})
+    routes={('entity:A','p'),('entity:B','q')}
+    monkeypatch.setattr(runtime,'processing_rule_hint',lambda s,m,i,p:'recipe_batches' if (i,p) in routes else None)
+    goal=dict(kind='comparison',rule_ids=['recipe_batches'],product_ids=['p','q'],entity_id='entity:A',
+              params={'inventory':{'A':{'normal':3},'B':{'normal':3}},'entity_id':'entity:A'})
+    result=runtime.normalize_batch_subject(goal,'小麦和茶叶',catalog,'candidate_diagnostic')
+    assert 'entity_id' not in result and 'entity_id' not in result['params']
+    assert 'entity_id' in goal and 'entity_id' in goal['params']
+    assert runtime.normalize_batch_subject(goal,'小麦',catalog,'candidate_diagnostic')==goal
+    routes.add(('entity:B','p'))
+    assert runtime.normalize_batch_subject(goal,'小麦和茶叶',catalog,'candidate_diagnostic')==goal

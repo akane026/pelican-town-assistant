@@ -8,7 +8,7 @@ INPUT_VALUE_WORDS={
     'profession':{'none':['无职业','没有职业','无加成','没选职业加成','没有选择职业加成','没选加成职业'],'artisan':['工匠'],'tiller':['农耕人','耕种者']},
     'season':{'Spring':['春季','春天'],'Summer':['夏季','夏天'],'Fall':['秋季','秋天'],'Winter':['冬季','冬天']},
     'acceleration':{'none':['无加速','没有加速','不加速']},
-    'watered':{True:['每天浇水','每日浇水','一直浇水'],False:['未浇水','没有浇水','没浇水']}}
+    'watered':{True:['每天浇水','每日浇水','一直浇水','每天都浇水','每日都浇水'],False:['未浇水','没有浇水','没浇水']}}
 
 _NO_GROWTH_BOOST = re.compile(
     r'(?:没(?:有)?(?:使用|用)?|无|不(?:使用|用)?)(?:任何)?'
@@ -60,6 +60,14 @@ def check_extracted_values(fields,quote,full=None):
         if key in INPUT_VALUE_WORDS:
             terms=[str(value)]+INPUT_VALUE_WORDS[key].get(value,[])
             shorthand=False
+            if key=='watered' and value is True:
+                for clause in re.split(r'[,，。.;；!！\n]',full or quote):
+                    if not any(term.casefold() in quote.casefold() and term.casefold() in clause.casefold() for term in terms):
+                        continue
+                    if not re.search(r'并非|不是|没有|不确定|不清楚|能否|是否|有没有|没法|不能|没能|[吗么][？?]?$',clause.strip()):
+                        break
+                else:
+                    raise ValidationError('STATE_VALUE_NOT_IN_QUOTE:watered')
             if key in ('acceleration','profession') and value=='none' and 'none' not in quote.casefold():
                 pattern=_NO_GROWTH_BOOST if key=='acceleration' else _NO_PROFESSION
                 if not explicit_condition(pattern,quote,full or quote):
@@ -70,7 +78,7 @@ def check_extracted_values(fields,quote,full=None):
                 # A bounded calendar expression, not a lone seasonal character
                 # inside a plant name or an unrelated word such as 春卷.
                 dates=re.findall(re.escape(symbol)+r'(?:季)?\s*(?:第\s*)?([1-9]|1\d|2[0-8])'
-                                 r'(?:\s*(?:日|天|号)(?!\d)|(?=$|[，,。！？；：\s]|早上|上午|中午|下午|傍晚|晚上|当天|播种|种下|收获))',quote)
+                                 r'(?:\s*(?:日|天|号)(?!\d)|(?=$|[，,。！？；：\s]|早上|上午|中午|下午|傍晚|晚上|当天|(?:才|就|再)?(?:播种|下种|种(?!子|类))|收获))',quote)
                 shorthand=any('day' not in fields or int(d)==fields['day'] for d in dates)
                 if not shorthand:
                     # A season segment can establish the season, never a precise

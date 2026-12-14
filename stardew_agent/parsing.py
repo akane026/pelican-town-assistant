@@ -284,6 +284,18 @@ def extract_structural(bundle,assets,aliases=None):
             fact(main,'materials',amounts,'items',evidence(field['quote'],field['locator']))
     for block in bundle['text_blocks']:
         body=block['text']
+        if bundle['type']=='product':
+            # Machine products can also be consumables. Require explicit drink
+            # classification and both infobox cells, never infer it from a keg.
+            label=re.match(re.escape(page.replace('_',' '))+r' is a drink\b',body,re.I)
+            if label:
+                profile=standard_buff(info.get('Buff(s)',{}).get('value',''),info.get('Buff Duration',{}).get('value',''))
+                if profile:
+                    fid=fact(main,'buff_profile',{**profile,'slot':'drink'},'ordinary_buffs',
+                             evidence(label[0],block['locator']),{'quality':'normal'})
+                    for key in ('Buff(s)','Buff Duration'):
+                        ref=evidence(info[key]['quote'],info[key]['locator'])
+                        if ref not in facts[fid]['evidence_ids']:facts[fid]['evidence_ids'].append(ref)
         if body.startswith(page.replace('_',' ')+' is a television channel') and 'cooking recipes' in body:
             cycle=re.search(r'rotation of Sunday recipes repeats on a (\d+)-year schedule with (\d+) recipes',body)
             if cycle and all(s in body for s in ('On Wednesdays a random recipe that aired on a previous Sunday',

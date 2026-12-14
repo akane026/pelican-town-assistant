@@ -1,0 +1,10 @@
+{
+  "id": "P11",
+  "source": "https://www.reddit.com/r/StardewValley/comments/1qpwl2e/",
+  "category": "收集包",
+  "question": "夏天只出了四个金星甜瓜。标准优质作物收集包能用这四个加一个金星玉米凑一组吗？如果整组甜瓜都跳过，要交什么？",
+  "expected": [
+    "不能混凑",
+    "余下防风草、玉米、南瓜各5金星"
+  ]
+}

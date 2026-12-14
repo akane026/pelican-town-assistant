@@ -1,0 +1,10 @@
+{
+  "id": "P01",
+  "source": "https://www.reddit.com/r/StardewValley/comments/1jn1h3v/",
+  "category": "食谱",
+  "question": "修社区中心就差生鱼寿司了，之前完全没做过饭。要学的配方哪里能买、多少钱，做一份要哪些材料？",
+  "expected": [
+    "餐吧配方300g",
+    "任意鱼、海草、大米各1"
+  ]
+}

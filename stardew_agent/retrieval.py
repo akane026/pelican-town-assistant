@@ -130,10 +130,20 @@ def retrieval_mentions(query,hits):
             furthest=end
     return [eid for eid,own in matches.items() if own & outer]
 
-def selection_groups(pool, method):
+def selection_groups(pool, method, *, focus_effects=False, seeds=()):
     """Within the ranked pool, keep a requirement list and its quota together."""
     seen=set()
     pair={'requirements','choose_k'}
+    if focus_effects:
+        # Reserve the visible budget for the requested operands and stacking
+        # rule before including unrelated recipe sources for the same dishes.
+        pool=sorted(pool,key=lambda r:not (r['subject'] in seeds and r['predicate'] in ('buff_profile','buff_stacking')))
+    if method in ('C','D') and seeds:
+        def direct_route(row):
+            return (row['predicate']=='CAN_PROCESS' and row['subject'] in seeds
+                    and row.get('conditions',{}).get('equipment') in seeds
+                    and row.get('method')=='explicit_machine_recipe')
+        pool=sorted(pool,key=lambda row:not direct_route(row))
     for row in pool:
         if row['id'] in seen:continue
         if method in ('C','D') and row.get('predicate') in pair:
@@ -251,7 +261,9 @@ class Retriever:
             facts=[r['id'] for r in chosen if r['id'] in self.s.records['facts']]
             rels=[r['id'] for r in chosen if r['id'] in self.s.records['relations']]
             return self.bundles.prepare(self.s,facts,rels,seeds,task_id=task_id,revision=revision,trace=trace,candidate=candidate,alignment_ids=alignments)
-        for group in selection_groups(pool,method):
+        focus_effects=(method in ('C','D') and 'entity:Buffs' in seeds
+                       and any(word in query.lower() for word in FOCUSED_FACETS['buff_profile']+FOCUSED_FACETS['buff_stacking']))
+        for group in selection_groups(pool,method,focus_effects=focus_effects,seeds=seeds):
             if len(selected)>=budget['final_records']:break
             scope=group[0].get('conditions')
             if isinstance(scope,dict) and any(conditions.get(key) and scope.get(key) not in (None,conditions[key])

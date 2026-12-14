@@ -104,6 +104,22 @@ def request_case(client, case, manifest, report, key, install, confirm, vision_o
 
     report.update(answer=state["answer"], inputs=state["inputs"], events=detail["events"],
                   citation_drawers={ref:inspect_ref(ref) for ref in state["answer"].get("claim_evidence_refs", [])})
+    if case.get("turns"):
+        if confirm:
+            raise ValueError("Scripted followups cannot supply simulated image confirmation")
+        report["followups"] = []
+        for message in case["turns"]:
+            if not isinstance(message, str) or not message.strip():
+                raise ValueError("Expected a non-empty followup")
+            previous = len(detail["events"])
+            detail = turn(message)
+            state = detail["task"]
+            answer = state["answer"]
+            report["followups"].append({
+                "question": message, "answer": answer, "inputs": state["inputs"],
+                "events": detail["events"][previous:],
+                "citation_drawers": {ref: inspect_ref(ref) for ref in answer.get("claim_evidence_refs", [])},
+            })
     if confirm and len(report.get("match", {}).get("candidates", [])) == 1:
         chosen = report["match"]["candidates"][0]["entity_id"]
         if "entity_id" in case.get("expected", {}) and case["expected"]["entity_id"] != chosen:

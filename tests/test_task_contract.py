@@ -328,3 +328,133 @@ def test_recipe_accepts_only_an_unchanged_target_projection():
     row={'id':'p','subject':'entity:Drink','predicate':'batch_quality','conditions':{'equipment':'entity:Keg'}}
     assert goal_evidence_matches({'entity_id':'entity:Keg','predicates':['batch_quality']},['p'],{'p':row})
     assert not goal_evidence_matches({'entity_id':'entity:Jar'},['p'],{'p':row})
+
+
+def test_planting_options_do_not_borrow_deadline_negation_or_season():
+    from stardew_agent.task_contract import planting_scenarios
+    question='春16当天种下花椰菜，春17傍晚才播种，春28早上收获。不要春18播种。夏19播种。'
+    goals=[{'id':str(day),'kind':'calculation','rule_ids':['growth_timing'],'params':{'day':day,'season':'Spring'},
+            'entity_id':'entity:Cauliflower','source_turn_id':'one','user_quote':question} for day in (16,17,18,19,28)]
+    task={'goal_spec':{'goals':goals},'user_turns':[{'turn_id':'one','text':question}],'current_turn_id':'one'}
+    assert set(planting_scenarios(task))=={'16','17'}
+
+
+@pytest.mark.parametrize('text,accepted',[
+    ('春22种土豆',True),('春22才种下',True),('春22种子',False),('春22种类',False),('春222才播种',False)])
+def test_season_in_short_planting_phrase(text,accepted):
+    from stardew_agent.state import check_extracted_values
+    if accepted:
+        check_extracted_values({'season':'Spring','day':22},text)
+    else:
+        with pytest.raises(ValidationError):
+            check_extracted_values({'season':'Spring','day':22},text)
+
+
+def test_number_and_classifier_still_require_the_same_item_and_grade():
+    from stardew_agent.task_contract import quoted_grade_stock
+    catalog={'entity:Tea_Leaves':['茶叶'],'entity:Coffee_Bean':['咖啡豆']}
+    assert quoted_grade_stock('6片普通茶叶和5颗金星咖啡豆','entity:Tea_Leaves',catalog)=={'normal':6}
+    assert not quoted_grade_stock('大约6片普通茶叶','entity:Tea_Leaves',catalog)
+    assert not quoted_grade_stock('6片普通茶叶','entity:Coffee_Bean',catalog)
+
+
+def test_different_recipe_products_need_identical_observed_batch_terms(tmp_path):
+    from stardew_agent.task_contract import comparable_batches
+    goal={'id':'compare','kind':'comparison','rule_ids':['recipe_batches'],'inventory_scope':'observed',
+          'product_ids':['entity:Beer','entity:Pale_Ale']}
+    def run(item,product):
+        return dict(run_id=product,goal_ids=['compare'],parameter_binding={'status':'BOUND'},
+                    user_inputs=dict(entity_id='entity:'+item,product_id='entity:'+product,profession='none',
+                                     inventory={item:{'normal':4}}))
+    hops,wheat=run('Hops','Pale_Ale'),run('Wheat','Beer')
+    assert comparable_batches(goal,[hops,wheat])==['Pale_Ale','Beer']
+    for bad in ([hops], [hops,hops,wheat], [hops,dict(wheat,plan_context={'plan_id':'another'})],
+                [hops,dict(wheat,goal_ids=['other'])], [hops,dict(wheat,parameter_binding={'status':'NEEDS_INPUT'})]):
+        assert not comparable_batches(goal,bad)
+    for override in (dict(inventory={'Wheat':{'gold':4}}),dict(inventory={'Wheat':{'normal':3}}),dict(profession='artisan')):
+        assert not comparable_batches(goal,[hops,dict(wheat,user_inputs={**wheat['user_inputs'],**override})])
+
+
+def test_reservation_allows_profession_but_no_intervening_item(tmp_path):
+    for clause,ok in [('无职业',True),('没有职业加成',True),('无职业但还有甘蓝',False),('无职业，另有甘蓝',False)]:
+        task,args,catalog=reservation_inputs(tmp_path,f'我有7个普通甜瓜，{clause}，先留2个不动。')
+        result=explicit_reservation(task,args,catalog)
+        assert ('options' in result)==ok
+
+
+def test_machine_edge_can_only_support_its_own_equipment():
+    from stardew_agent.task_contract import goal_evidence_matches
+    edge={'subject':'entity:A','predicate':'CAN_PROCESS','object':'entity:B','method':'explicit_machine_recipe',
+          'conditions':{'equipment':'entity:Device'}}
+    assert goal_evidence_matches({'entity_id':'entity:Device'},['r'],{'r':edge})
+    assert not goal_evidence_matches({'entity_id':'entity:Other'},['r'],{'r':edge})
+
+
+def test_previous_quantity_requires_a_literal_unchanged_antecedent():
+    from stardew_agent.task_contract import previous_quantity
+    source='我有4个土豆，能卖多少？'
+    old=dict(entity_id='entity:Potato',params={'quantity':4},user_quote=source,
+             rule_ids=['sale_value'],source_turn_id='old',inventory_scope='observed')
+    task=dict(user_turns=[dict(turn_id='old',text=source),dict(turn_id='new',text='银星，无职业。按刚才的数量算。')],
+              current_turn_id='new',previous_goal_spec=dict(goals=[old],turn_id='old'))
+    def recover():
+        return previous_quantity(task,[old],'entity:Potato',{'entity:Potato':['土豆']})
+    assert recover()['quantity']==4 and recover()['turn_id']=='old'
+    for changed in ('银星','3个。按刚才的数量算。','不要按刚才的数量算。','数量不变，换成南瓜。'):
+        task['user_turns'][1]['text']=changed
+        assert not recover()
+    task['user_turns'][1]['text']='数量不变。'
+    for text in ('我没有4个土豆。','我有4个土豆，卖掉了2个。','我有4个南瓜。','假如我有4个土豆。'):
+        task['user_turns'][0]['text']=text
+        old['user_quote']=text
+        assert not recover()
+
+
+def test_machine_comparison_requires_equally_bound_batches_in_same_request():
+    from stardew_agent.task_contract import equipment_comparison
+    goal = dict(id='cmp', kind='comparison', entity_id='entity:Keg', user_quote='原料分开计算。哪批贵？',
+                source_turn_id='user', rule_ids=['recipe_batches'], inventory_scope='observed',
+                params={}, product_ids=['entity:Beer','entity:Pale_Ale'])
+    children, runs = [], []
+    for item, product in zip(['Wheat', 'Hops'], goal['product_ids']):
+        child = dict(goal, id=item, kind='calculation', entity_id='entity:'+item, user_quote='原料分开计算。',
+                     product_ids=[], params={'product_id':product})
+        children.append(child)
+        runs.append(dict(run_id='calc:'+item, status='OK', goal_ids=[item], rule_id='recipe_batches',
+                         parameter_binding={'status':'BOUND'}, outputs={'equipment':'entity:Keg'},
+                         user_inputs=dict(profession='none', entity_id=child['entity_id'], product_id=product,
+                                          inventory={item:{'normal':4}})))
+    assert equipment_comparison(goal, children, runs) == ['calc:Wheat','calc:Hops']
+    for change in [dict(source_turn_id='old'), dict(inventory_scope='remaining'), dict(user_quote='另一问')]:
+        assert not equipment_comparison(goal, [dict(children[0], **change), children[1]], runs)
+    for change in [dict(outputs={'equipment':'entity:Jar'}), dict(parameter_binding={'status':'UNKNOWN'}),
+                   dict(user_inputs=dict(runs[0]['user_inputs'], inventory={'Wheat':{'normal':3}})),
+                   dict(user_inputs=dict(runs[0]['user_inputs'], profession='artisan'))]:
+        assert not equipment_comparison(goal, children, [dict(runs[0], **change), runs[1]])
+
+
+def test_missing_day_in_alternative_goals_cannot_certify_both_from_one_run():
+    from stardew_agent.task_contract import planting_scenarios
+    quotes = ['夏22种萝卜，每天浇水、无加速，夏28能收吗？', '夏23才种结果会变吗？']
+    task = dict(task_id='dates', current_turn_id='one', revision=2, snapshot_id='s', execution_mode='released',
+                user_turns=[dict(turn_id='one', text=''.join(quotes))], inputs={'season':'Summer','day':22},
+                results=['a','b'])
+    goals = [dict(id=k, entity_id='entity:Radish', user_quote=q, rule_ids=['growth_timing'], kind='calculation')
+             for k,q in zip('ab',quotes)]
+    task['goal_spec'] = normalize_goals({'goals':goals},task)
+    assert [s['day'] for s in planting_scenarios(task).values()] == [22,23]
+    runs = {k:dict(run_id=k, task_revision=2, snapshot_id='s', status='OK', rule_id='growth_timing',
+                   user_inputs=dict(entity_id='entity:Radish', day=day)) for k,day in zip('ab',[22,23])}
+    assert coverage(task,{'a':runs['a']},{})['missing_goal_ids'] == ['b']
+    assert coverage(task,runs,{})['complete']
+    goals[1]['params'] = {'day':22}
+    with pytest.raises(ValidationError, match='GOAL_PLANTING_DAY_MISMATCH'):
+        normalize_goals({'goals':goals},task)
+
+
+def test_daily_watering_with_emphasis_requires_a_positive_statement():
+    from stardew_agent.state import check_extracted_values
+    check_extracted_values({'watered':True},'每天都浇水')
+    for clause in ['不是每天都浇水', '不确定有没有每天都浇水', '需要每天都浇水吗？']:
+        with pytest.raises(ValidationError, match='watered'):
+            check_extracted_values({'watered':True},'每天都浇水',clause)

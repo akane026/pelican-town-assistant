@@ -1,0 +1,11 @@
+{
+  "id": "N2",
+  "source": "https://www.reddit.com/r/StardewValley/comments/1dmn0zo/",
+  "question": "我有9个金星甜瓜，无职业加成。只看这批果子的最终总售价，直接卖、全做果酱、全酿果酒各多少钱？哪种最高？",
+  "expected": [
+    "直售3375g",
+    "果酱4950g",
+    "果酒6750g最高"
+  ],
+  "adaptation": "从收益口径争论改为固定一批果实，增加种类、数量、品质和职业"
+}

@@ -1,0 +1,10 @@
+{
+  "id": "N1",
+  "source": "https://www.reddit.com/r/StardewValley/comments/ztzxb4/",
+  "question": "第一年春16当天种下花椰菜，每天浇水且没有加速。春28早上能收吗？如果改成春17播种呢？",
+  "expected": [
+    "春16播种，12个有效夜晚后春28可收",
+    "春17播种，本季来不及"
+  ],
+  "adaptation": "原帖询问春16播种，增加相邻日期对照和浇水条件"
+}

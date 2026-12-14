@@ -208,12 +208,12 @@ class _ItemTexture:
                 best=max(best,float(corr[:h-th+1].max())-(.02 if height<th else 0))
         return min(1.,best)
 
-    def panel_score(self, template):
+    def panel_score(self, template, scales=range(48,93,4)):
         """Compare the selected channels at the same scale and position."""
         h,w=self.shape
         fit=min(w/template.width,h/template.height)
         best=(0.,0.)
-        for scale in range(48,93,4):
+        for scale in scales:
             tw=round(template.width*fit*scale/100)
             th=round(template.height*fit*scale/100)
             if min(tw,th)<7:continue
@@ -228,6 +228,26 @@ class _ItemTexture:
             best=max(best,(float(score[pos]),float(corr[pos].min())))
         return best
 
+
+def _tight_item_match(pixels, templates):
+    """Test a tight selection against template interiors, without inventing pixels."""
+    if len(templates)<2 or min(pixels.shape[:2])<20:
+        return None
+    panel=Image.fromarray((pixels*255).round().astype(np.uint8))
+    panel.thumbnail((40,40),Image.Resampling.BILINEAR)
+    texture=_ItemTexture(np.asarray(panel,dtype=np.float32)/255,np.arange(3))
+    scores=[]
+    for key,template in templates.items():
+        dx,dy=round(template.width*.10),round(template.height*.10)
+        core=template.crop((dx,dy,template.width-dx,template.height-dy))
+        scores.append((texture.panel_score(core,range(80,101,4)),key))
+    scores.sort(reverse=True)
+    (score,weakest),key=scores[0]
+    margin=score-scores[1][0][0]
+    # Less outline evidence requires all three channels and a larger margin.
+    if score>=.85 and weakest>=.75 and margin>=.15:
+        return key,min(score,1.),margin,[0,1,2]
+    return None
 
 def _panel_match(pixels, templates):
     """A screen photo can have a tilted light panel and a lost color channel."""
@@ -362,10 +382,13 @@ class VisualMatcher:
         if not candidates and kind=='item' and rank:
             templates={r['template_key']:self.gallery[r['template_key']]['template'] for r in rank}
             match=_panel_match(search.pixels,templates)
+            if not match:
+                match=_tight_item_match(search.pixels,templates)
+                if match:basis='tight_item_correlation'
             if match:
                 key,score,margin,channels=match
                 candidates=[r for r in rank if r['template_key']==key]
-                basis='panel_spatial_correlation'
+                basis=basis or 'panel_spatial_correlation'
                 for row in candidates:
                     row.update(texture_correlation=round(score,6),texture_margin=round(margin,6),
                                panel_channels=['RGB'[i] for i in channels])
@@ -376,5 +399,5 @@ class VisualMatcher:
                 **({'diagnostic_neighbors':ordered[:3]} if diagnostics else {}),
                 'threshold_pass':threshold_pass,'automatic_identity_confirmation':False,'calibration_status':'PENDING_INDEPENDENT_REVIEW',
                 'gallery_pixels':len(self.gallery),'gap':round(gap,6),
-                'snapshot_id':self.s.id,'method':'masked_spatial_correlation/v3.10','match_basis':basis,'score_is_probability':False,
+                'snapshot_id':self.s.id,'method':'masked_spatial_correlation/v3.11','match_basis':basis,'score_is_probability':False,
                 'quantity':'not_inferred','quality':'not_inferred','elapsed_seconds':time.perf_counter()-t,'limitations':['Thresholds are experimental and require independent review.','Identity requires user confirmation; shared pixels do not determine a unique entity.']}

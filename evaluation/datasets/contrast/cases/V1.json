@@ -1,0 +1,21 @@
+{
+  "id": "V1",
+  "source": "https://forums.stardewvalley.net/threads/what-is-this-item.52324/#post-239732",
+  "attachment": "https://forums.stardewvalley.net/attachments/1000012104-jpg.39009/",
+  "image": {
+    "bbox": [
+      0.47501,
+      0.04764069264069264,
+      0.52201,
+      0.13854978354978356
+    ],
+    "sha256": "1e522b3b1017911b2262bd6ebb235ebe27aeede6c6021421bb3f67309a68d0d3",
+    "kind": "item",
+    "path": "../images/39009.img"
+  },
+  "expected": {
+    "entity_id": "entity:Salmon_Dinner"
+  },
+  "question": "垃圾熊气泡里我框的是什么？如果看不清就告诉我，别猜。还有，等到换季，已经要的这道菜会变吗？",
+  "adaptation": "保留玩家图标辨认问题，追加独立任务规则。按论坛回复暂标，疑似模组图片只检查拒识。"
+}

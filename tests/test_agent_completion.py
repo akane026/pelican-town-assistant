@@ -702,3 +702,37 @@ def test_retained_explanation_on_last_round_requires_its_source(tmp_path,monkeyp
     assert (f'你问「{quote}」' in answer['answer_text'])!=evidence_present
     assert answer['budget_finalization']['additional_model_calls']==0
     assert answer['budget_finalization']['included_section_goal_ids']==(['kind'] if evidence_present else [])
+
+
+def test_last_round_cannot_erase_verified_sale_with_replan(tmp_path):
+    class Replan(MixedModel):
+        def call(self,messages,**kw):
+            if self.round==5:
+                return call('set_task_goals',{'goals':[{'id':'new','kind':'knowledge','user_quote':REQUEST}]})
+            return super().call(messages,**kw)
+    store=TaskStore(tmp_path/'tasks.db')
+    t=store.create(Snapshot(allow_candidate=True).id)
+    result=Agent(store,Replan(None),max_rounds=6,retrieval_method='B').run(t['task_id'],REQUEST)
+    assert '330g' in result['answer_text']
+    assert result['tool_events'][-1]['result']['status']=='INSUFFICIENT_REPLAN_BUDGET'
+    assert not result['goal_coverage']['complete']
+
+
+def test_clarification_catches_omitted_followup_once(tmp_path):
+    store=TaskStore(tmp_path/'tasks.db')
+    task=store.create(Snapshot(allow_candidate=True).id)
+    first='这些卖多少钱？'
+    second='换季后作物会枯萎吗？'
+    class Model:
+        count=0
+        def call(self,*args,**kwargs):
+            self.count+=1
+            if self.count==1:
+                return call('set_task_goals',{'goals':[{'id':'sale','kind':'calculation',
+                    'user_quote':first,'rule_ids':['sale_value']}]})
+            return call('request_clarification',{'question':'有什么物品？','missing_fields':['entity_id']})
+    answer=Agent(store,Model(),max_rounds=4).run(task['task_id'],first+second)
+    results=[e['result'] for e in answer['tool_events']]
+    assert [r['status'] for r in results]==['READY','CHECK_MISSING_QUESTIONS_FIRST','NEEDS_INPUT']
+    assert results[1]['unregistered_questions']==[second]
+    assert not answer['goal_coverage']['complete']

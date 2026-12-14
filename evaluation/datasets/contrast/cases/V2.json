@@ -1,0 +1,21 @@
+{
+  "id": "V2",
+  "source": "https://forums.stardewvalley.net/threads/trash-bear-whats-this.41690/#post-172847",
+  "attachment": "https://forums.stardewvalley.net/attachments/screenshot-2025-05-18-211027-png.30738/",
+  "image": {
+    "bbox": [
+      0.414005376344086,
+      0.3333611111111111,
+      0.5914247311827957,
+      0.508361111111111
+    ],
+    "sha256": "1c55a29408857b8b0f656078e3cb508b5530902a75d4fedfecfe50ff632f3b2a",
+    "kind": "item",
+    "path": "../images/30738.img"
+  },
+  "expected": {
+    "entity_id": null
+  },
+  "question": "垃圾熊气泡里我框的是什么？如果看不清就告诉我，别猜。还有，等到换季，已经要的这道菜会变吗？",
+  "adaptation": "保留玩家图标辨认问题，追加独立任务规则。按论坛回复暂标，疑似模组图片只检查拒识。"
+}

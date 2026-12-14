@@ -130,6 +130,21 @@ def retrieval_mentions(query,hits):
             furthest=end
     return [eid for eid,own in matches.items() if own & outer]
 
+def selection_groups(pool, method):
+    """Within the ranked pool, keep a requirement list and its quota together."""
+    seen=set()
+    pair={'requirements','choose_k'}
+    for row in pool:
+        if row['id'] in seen:continue
+        if method in ('C','D') and row.get('predicate') in pair:
+            group=[r for r in pool if r.get('subject')==row['subject']
+                   and r.get('conditions')==row.get('conditions') and r.get('predicate') in pair]
+            seen.update(r['id'] for r in group)
+            if len(group)!=2 or {r['predicate'] for r in group}!=pair:continue
+            yield group
+        else:
+            yield [row]
+
 class Retriever:
     def __init__(self,snapshot):
         self.s=snapshot
@@ -236,15 +251,17 @@ class Retriever:
             facts=[r['id'] for r in chosen if r['id'] in self.s.records['facts']]
             rels=[r['id'] for r in chosen if r['id'] in self.s.records['relations']]
             return self.bundles.prepare(self.s,facts,rels,seeds,task_id=task_id,revision=revision,trace=trace,candidate=candidate,alignment_ids=alignments)
-        for row in pool:
+        for group in selection_groups(pool,method):
             if len(selected)>=budget['final_records']:break
-            scope=row.get('conditions')
+            scope=group[0].get('conditions')
             if isinstance(scope,dict) and any(conditions.get(key) and scope.get(key) not in (None,conditions[key])
                                                for key in ('quality','profession','shop')):continue
-            proposal=preview(selected+[row],alignment_ids)
+            if len(selected)+len(group)>budget['final_records']:
+                rejected.extend(r['id'] for r in group);continue
+            proposal=preview(selected+group,alignment_ids)
             if chars(graph_payload(proposal,trace))>budget['unicode_chars']:
-                rejected.append(row['id']);continue
-            selected.append(row)
+                rejected.extend(r['id'] for r in group);continue
+            selected.extend(group)
         # Optional visual provenance must fit the same visible budget, including
         # its complete source quotations. It cannot silently expand the bundle.
         body=preview(selected,alignment_ids)

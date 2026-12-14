@@ -165,21 +165,33 @@ def quoted_grade_stock(quote,entity_id,catalog):
     count=r'(?P<count>\d+|[零一二两三四五六七八九十百]+)'
     unit=r'\s*(?:个|颗|份|粒|株|枚|件)?\s*'
     stock={}
+    grades={word:quality for quality,words in INPUT_VALUE_WORDS['quality'].items() for word in words}
+    # In a coordinated count list only the last grade may carry the noun.
+    # Walk backwards from that verified noun, never across a different item.
+    previous=re.compile(count+unit+r'(?P<grade>'+'|'.join(map(re.escape,grades))+r')\s*(?:和|与|及|、|以及)\s*$')
+    def record(quality,match):
+        if re.search(r'(?:至少|至多|大约|约|不到|没有|并非|不是|[\d.负半到至~～-])\s*$',quote[:match.start()]):return False
+        number=match['count']
+        values={int(number)} if number.isascii() else counted_chinese_integers(number+'个','个')
+        if len(values)!=1:return False
+        value=values.pop()
+        if quality in stock and stock[quality]!=value:return False
+        stock[quality]=value
+        return True
     for quality,words in INPUT_VALUE_WORDS['quality'].items():
         grade='(?:'+'|'.join(map(re.escape,[quality,*words]))+')'
-        label=grade+r'\s*'+item+r'(?:s\b)?'
+        label=grade+r'\s*(?:的\s*)?'+item+r'(?:s\b)?'
         patterns=(count+unit+label,label+r'\s*(?:有|共|[×x:：])?\s*'+count+unit)
         for pattern in patterns:
             for match in re.finditer(pattern,quote,re.I):
                 lo,hi=match.span('item')
                 if any(a<=lo and hi<=b for a,b in others):continue
-                if re.search(r'(?:至少|至多|大约|约|不到|没有|并非|不是|[\d.负半到至~～-])\s*$',quote[:match.start()]):return None
-                number=match['count']
-                values={int(number)} if number.isascii() else counted_chinese_integers(number+'个','个')
-                if len(values)!=1:return None
-                value=values.pop()
-                if quality in stock and stock[quality]!=value:return None
-                stock[quality]=value
+                if not record(quality,match):return None
+                if match.start('count')==match.start():
+                    start=match.start()
+                    while part:=previous.search(quote,0,start):
+                        if not record(grades[part['grade']],part):return None
+                        start=part.start()
     return stock
 
 def parameter_binding(task,rule_id,params,required,*,goal_id=None,identity_aliases=None,alias_catalog_sha256=None,evidence_body=None,product_identity_ids=None):

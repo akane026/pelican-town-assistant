@@ -1,0 +1,22 @@
+{
+  "id": "V5",
+  "source": "https://forums.stardewvalley.net/threads/which-food-item-is-this.30650/#post-135649",
+  "attachment": "https://forums.stardewvalley.net/attachments/img_8128-jpeg.23984/",
+  "question": "垃圾熊想要的是哪道菜？装过新作物模组，看不准就别猜。原版里它要几次料理，有交付时限吗？",
+  "image": {
+    "path": "../images/23984.img",
+    "kind": "item",
+    "bbox": [
+      0.34,
+      0.261,
+      0.557,
+      0.402
+    ],
+    "sha256": "67026f97cc0ac7606a20de6f543c0ae08816862923b3706e4a23582c8aceff0a"
+  },
+  "expected": {
+    "entity_id": null,
+    "rule": "原版要两次料理，没有交付时限"
+  },
+  "adaptation": "结合发帖人后续说明增加模组背景，追加原版规则追问。仅核对拒识行为。"
+}

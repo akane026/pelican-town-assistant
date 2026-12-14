@@ -69,7 +69,8 @@ def check_extracted_values(fields,quote,full=None):
                 symbol={'Spring':'春','Summer':'夏','Fall':'秋','Winter':'冬'}[value]
                 # A bounded calendar expression, not a lone seasonal character
                 # inside a plant name or an unrelated word such as 春卷.
-                dates=re.findall(re.escape(symbol)+r'(?:季)?\s*(?:第\s*)?([1-9]|1\d|2[0-8])\s*(?:日|天|号)(?!\d)',quote)
+                dates=re.findall(re.escape(symbol)+r'(?:季)?\s*(?:第\s*)?([1-9]|1\d|2[0-8])'
+                                 r'(?:\s*(?:日|天|号)(?!\d)|(?=$|[，,。！？；：\s]|早上|上午|中午|下午|傍晚|晚上|当天|播种|种下|收获))',quote)
                 shorthand=any('day' not in fields or int(d)==fields['day'] for d in dates)
                 if not shorthand:
                     # A season segment can establish the season, never a precise

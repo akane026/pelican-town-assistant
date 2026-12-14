@@ -218,6 +218,8 @@ def calculation_answer(calculations,entities,evidence,*,candidate,display_aliase
             remaining=out.get('remaining_in_season_nights')
             cutoff=f"本季还剩 {remaining} 个夜晚，" if remaining is not None else ""
             outcome=f"可在{season}第 {out['first_harvest_day']} 日首次采收。" if out['within_season'] else cutoff+"本季无法首次采收。"
+            if out['within_season'] and remaining==out['effective_growth_nights']:
+                outcome+="正好用完本季剩余的生长夜晚。如果成熟前漏浇导致少生长一晚，本季就来不及采收。"
             paragraphs.append(f"首次成熟｜{label}：{season}第 {p['day']} 日播种，种下后过夜才开始累计。需要 {out['effective_growth_nights']} 个有效生长夜晚。{outcome}条件为每日浇水、无生长加速。")
         elif rule=='stage_remaining':
             low,high=out['remaining_growth_nights'];interval=f'{low}' if low==high else f'{low}—{high}'

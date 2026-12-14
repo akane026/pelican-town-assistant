@@ -75,6 +75,48 @@ def test_missing_visual_inputs_are_visible_blockers(protocol):
     assert not r['formal_ready']
 
 
+def test_submission_cannot_drop_questions_or_calculations(protocol):
+    protocol['protocol']['submission_ids']=[f'q{i}' for i in range(60)]
+    case=protocol['cases'][0]
+    case['category']='calculation'
+    case['required_rules']=['sale_value']
+    case['expected_goals']=[dict(id='only',kind='knowledge',turn=0)]
+    check=validate_protocol(protocol)
+    assert 'INCOMPLETE_SUBMISSION_SET' in check['errors']
+    assert case['id']+':RULE_BINDING_REQUIRED' in check['formal_blockers']
+    assert case['id']+':RULE_BINDING_MISMATCH' in check['formal_blockers']
+
+
+def test_incomplete_formal_scoring_cannot_use_subset_denominator(protocol,tmp_path,monkeypatch):
+    from stardew_agent import evaluation_protocol as ep
+    run=synthetic_run(protocol,tmp_path)
+    run.update(mode='formal',execution_origin='live_online',frozen_path='fixture',freeze_id='fixture')
+    rehash(run)
+    monkeypatch.setattr(ep,'verify_frozen',lambda *_:{'freeze_id':'fixture'})
+    with pytest.raises(ValidationError,match='FORMAL_FULL_DATASET_REQUIRED'):
+        score_run(protocol,run)
+
+
+def test_repeated_regions_do_not_count_twice(protocol):
+    turn=protocol['cases'][0]['turns'][0]
+    turn['rois']=[[0,0,1,1],[0,0,1,1]]
+    assert any('DUPLICATE_EVALUATION_REGION' in err for err in validate_protocol(protocol)['errors'])
+    turn['rois'][1]=[.2,.2,.9,.8]
+    assert not validate_protocol(protocol)['errors']
+
+
+def test_score_summary_does_not_convert_blocked_input_to_a_grade(protocol,tmp_path):
+    run=synthetic_run(protocol,tmp_path,cases=('PM-02','PM-09'))
+    score=score_run(protocol,run)
+    assert sum(g['cases'] for g in score['by_category'].values())==2
+    assert all(g['formal_mean_score'] is None for g in score['by_category'].values())
+    assert next(r for r in score['rows'] if r['case_id']=='PM-09')['score'] is None
+    assert score['total_case_seconds']==sum(r['wall_seconds'] for r in score['rows'])
+    score['status']='FORMAL_SCORED'
+    with pytest.raises(ValidationError,match='FORMAL_FULL_DATASET_REQUIRED'):
+        compare_runs([score,copy.deepcopy(score)])
+
+
 def test_complete_multiturn_export_and_blank_human_decisions(protocol, tmp_path):
     result = export_review(protocol, tmp_path / 'review')
     md = (tmp_path / 'review/完整逐轮待审目录.md').read_text()

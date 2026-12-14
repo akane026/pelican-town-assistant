@@ -86,12 +86,31 @@ def _assets(bundle):
     return {s['id']: s for s in bundle['sources'] if s.get('kind') in ('real_screenshot', 'synthetic_image', 'wiki_template')}
 
 
+def _regions(turn):
+    from .core import validate_bbox
+    boxes = turn.get('rois', [turn.get('roi', [0, 0, 1, 1])])
+    if ('rois' in turn and 'roi' in turn or not isinstance(boxes, list) or not 1 <= len(boxes) <= 8
+            or turn.get('image_kind', 'item') not in ('item', 'stage')):
+        raise ValidationError('INVALID_EVALUATION_REGIONS')
+    for box in boxes:
+        validate_bbox(box)
+    if len({tuple(box) for box in boxes}) != len(boxes):
+        raise ValidationError('DUPLICATE_EVALUATION_REGION')
+    return boxes
+
+
 def validate_protocol(bundle):
+    from .rules import RULES
     errors, blockers = [], []
     cases, sources, protocol = bundle['cases'], bundle['sources'], bundle['protocol']
     ids = [c.get('id') for c in cases]
     if not cases or None in ids or len(ids) != len(set(ids)):
         errors.append('EMPTY_OR_DUPLICATE_CASE_IDS')
+    if 'submission_ids' in protocol:
+        requested = protocol['submission_ids']
+        if (not isinstance(requested,list) or not all(isinstance(x,str) for x in requested)
+                or len(requested) != 60 or len(set(requested)) != 60 or set(requested) != set(ids)):
+            errors.append('INCOMPLETE_SUBMISSION_SET')
     if any(not isinstance(cid, str) or not re.fullmatch(r'[A-Za-z0-9_-]+', cid) for cid in ids):
         errors.append('UNSAFE_CASE_ID')
     source_ids = [s.get('id') for s in sources]
@@ -139,22 +158,38 @@ def validate_protocol(bundle):
             errors.append(prefix + 'SELF_DERIVED_EXPECTATION')
         if c.get('independence') == 'post_implementation_development' and c.get('claim_scope') == 'blind_test':
             errors.append(prefix + 'DEVELOPMENT_SET_CLAIMED_BLIND')
+        if c.get('category') in ('calculation','composition') and not any(g.get('kind')=='calculation' for g in goals):
+            blockers.append(prefix+'RULE_BINDING_REQUIRED')
+        if 'submission_ids' in protocol:
+            if {g.get('turn') for g in goals} != set(range(len(turns))):
+                blockers.append(prefix+'UNSCORED_TURN')
+            required = c.get('required_rules')
+            if (not isinstance(required,list) or not all(isinstance(r,str) and r in RULES for r in required)
+                    or Counter(str(g.get('rule_id')) for g in goals if g.get('kind')=='calculation') != Counter(required)):
+                blockers.append(prefix+'RULE_BINDING_MISMATCH')
         for g in goals:
             if type(g.get('turn')) is not int or not 0 <= g['turn'] < len(turns):
                 errors.append(prefix + 'GOAL_TURN_OUT_OF_RANGE')
             if g.get('kind') not in ('calculation', 'status', 'knowledge', 'state'):
                 errors.append(prefix + 'GOAL_KIND')
-            if g.get('kind') == 'calculation' and (not g.get('rule_id') or not isinstance(g.get('expected_outputs'), dict)):
+            if g.get('kind') == 'calculation' and (not isinstance(g.get('rule_id'),str) or g['rule_id'] not in RULES
+                    or not isinstance(g.get('expected_outputs'), dict) or not g['expected_outputs']):
                 errors.append(prefix + 'CALCULATION_GOAL_SCHEMA')
             if g.get('kind') == 'status' and not g.get('allowed_statuses'):
                 errors.append(prefix + 'STATUS_GOAL_SCHEMA')
         for i, t in enumerate(turns):
+            try:
+                _regions(t)
+            except ValidationError as exc:
+                errors.append(prefix+str(exc))
             if any(k.startswith('expected') or k in ('gold', 'answer', 'target_labels') for k in t):
                 errors.append(prefix + 'EXPECTED_DATA_IN_PUBLIC_TURN')
             for image_id in t.get('image_ids', []):
                 image = src.get(image_id)
-                if not image:
+                if not image or image_id not in _assets(bundle):
                     blockers.append(prefix + 'MISSING_IMAGE:' + image_id)
+                elif image.get('split') and c.get('split') and image['split'] != c['split']:
+                    errors.append(prefix + 'IMAGE_CASE_SPLIT_MISMATCH')
                 elif image.get('kind') == 'wiki_template' and c.get('claim_scope') == 'independent_real_screenshot':
                     errors.append(prefix + 'WIKI_TEMPLATE_AS_REAL_QUERY')
             if t.get('requires_image') and not t.get('image_ids'):
@@ -351,8 +386,11 @@ def _turn_images(bundle, turn, tasks, task_id):
             raise ValidationError('VISUAL_INPUT_BYTES_MISMATCH')
         uploaded = store.upload(p.read_bytes(), task_id)
         uploads.append(uploaded)
-        region = store.region(uploaded['image_id'], task_id, turn.get('roi', [0, 0, 1, 1]))
-        registered.append(region)
+        for box in _regions(turn):
+            region = store.region(uploaded['image_id'], task_id, box)
+            if 'image_kind' in turn:
+                region['kind'] = turn['image_kind']
+            registered.append(region)
     task = tasks.update(task_id, task['revision'], {})
     tasks.save_runtime(task_id, task['revision'], uploaded_images=uploads, selected_regions=registered)
 
@@ -477,6 +515,9 @@ def run_cases(bundle, output, *, snapshot_id=None, method='D', mode='exploratory
     if frozen and snapshot_id != frozen['knowledge']['snapshot_id']:
         raise ValidationError('FORMAL_SNAPSHOT_MISMATCH')
     selected = set(case_ids or [c['id'] for c in bundle['cases']])
+    if mode == 'formal' and (selected != {c['id'] for c in bundle['cases']}
+                             or case_ids is not None and len(case_ids) != len(selected)):
+        raise ValidationError('FORMAL_FULL_DATASET_REQUIRED')
     if not selected <= {c['id'] for c in bundle['cases']}:
         raise ValidationError('UNKNOWN_EVALUATION_CASE')
     out = Path(output)
@@ -601,6 +642,10 @@ def score_run(bundle, run, *, judgments=None):
     reviewed = {key: row for key, row in zip(keys, judgments.get('reviews', []))}
     expected = {c['id']: c for c in bundle['cases']}
     row_ids = [r.get('case_id') for r in run.get('rows', [])]
+    if len(run['case_ids']) != len(set(run['case_ids'])):
+        raise ValidationError('RUN_CASE_SET_MISMATCH')
+    if run['mode']=='formal' and set(row_ids)!=set(expected):
+        raise ValidationError('FORMAL_FULL_DATASET_REQUIRED')
     if len(row_ids) != len(set(row_ids)) or set(row_ids) != set(run.get('case_ids', [])) or not set(row_ids) <= set(expected):
         raise ValidationError('RUN_CASE_SET_MISMATCH')
     rows = []
@@ -628,13 +673,24 @@ def score_run(bundle, run, *, judgments=None):
             goals.append({'goal_id': goal['id'], 'turn': goal['turn'], 'automatic_check': passed, 'basis': basis,
                           'human_reviewed': human_valid, 'outcome': outcome, 'initial_evidence_group_coverage': coverage})
         outcome = 'BLOCKED_INPUT' if any(g['outcome'] == 'BLOCKED_INPUT' for g in goals) else 'FAIL' if any(g['outcome'] == 'FAIL' for g in goals) else 'PASS' if all(g['outcome'] == 'PASS' for g in goals) else 'PENDING_HUMAN'
-        rows.append({'case_id': case['id'], 'outcome': outcome, 'goals': goals,
+        rows.append({'case_id': case['id'], 'category': case['category'], 'outcome': outcome, 'goals': goals,
+                     'score': {'PASS': 1, 'FAIL': 0}.get(outcome),
                      'stage_metrics': [t.get('metrics', {}) for t in row['turns']],
                      'wall_seconds': sum(t.get('wall_seconds', 0) for t in row['turns'])})
     counts = dict(Counter(r['outcome'] for r in rows))
     eligible = (run['mode'] == 'formal' and run['execution_origin'] == 'live_online'
                 and not counts.get('PENDING_HUMAN') and not counts.get('BLOCKED_INPUT') and len(rows) == len(run['case_ids']))
+    groups = {}
+    for row in rows:
+        group = groups.setdefault(row['category'], {'cases':0, 'passed':0, 'unscored':0, 'seconds':0})
+        group['cases'] += 1
+        group['passed'] += row['outcome']=='PASS'
+        group['unscored'] += row['score'] is None
+        group['seconds'] += row['wall_seconds']
+    for group in groups.values():
+        group['formal_mean_score'] = group['passed']/group['cases'] if eligible else None
     summary = {'schema': SCHEMA, 'status': 'FORMAL_SCORED' if eligible else 'EXPLORATORY_OR_PENDING_REVIEW',
+               'by_category':groups,'total_case_seconds':sum(r['wall_seconds'] for r in rows),
                'run_hash': run['run_hash'], 'hashes': run['hashes'], 'snapshot_id': run['snapshot_id'],
                'method': run['method'], 'comparison_family': run['comparison_family'], 'budgets': run['budgets'],
                'comparison_policy': run['comparison_policy'],
@@ -653,6 +709,11 @@ def score_run(bundle, run, *, judgments=None):
 def compare_runs(scores):
     if len(scores) < 2:
         raise ValidationError('COMPARISON_REQUIRES_TWO_RUNS')
+    for s in scores:
+        if s.get('status') == 'FORMAL_SCORED' and (not s.get('full_dataset_run')
+                or len(set(s['case_ids'])) != s['dataset_cases'] or len(s['rows']) != s['dataset_cases']
+                or {r['case_id'] for r in s['rows']} != set(s['case_ids'])):
+            raise ValidationError('FORMAL_FULL_DATASET_REQUIRED')
     if any(s.get('code_changed') for s in scores):
         raise ValidationError('CODE_CHANGED_DURING_RUN')
     if any(s.get('model_identity_changed') for s in scores):

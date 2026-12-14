@@ -1,0 +1,160 @@
+{
+  "budgets": {
+    "candidate_entities": 30,
+    "edge_reads": 120,
+    "final_records": 12,
+    "hops": 3,
+    "images": 4,
+    "pages": 5,
+    "unicode_chars": 6000
+  },
+  "cases_path": "evaluation/datasets/submission/cases.json",
+  "comparison_families": {
+    "product_workflow": {
+      "adapter": "stardew_agent.product_baseline:make_live_product",
+      "baseline": "A separately implemented user-facing text/multimodal retrieval workflow, not B renamed.",
+      "capability_differences": [
+        "Baseline retrieves original frozen text/table chunks, has no graph traversal and no deterministic calculator.",
+        "Both use the same text model; baseline uses a separate vision observation when reference/query images are present.",
+        "Numeric and semantic baseline answers require independent review, not tool receipt scoring."
+      ],
+      "measure": [
+        "task_success",
+        "name_input_burden",
+        "confirmations",
+        "latency",
+        "evidence_support"
+      ],
+      "methods": [
+        "product",
+        "D"
+      ],
+      "status": "EXPLORATORY_ADAPTER_IMPLEMENTED"
+    },
+    "structure_ablation": {
+      "B": "Flat multimodal records",
+      "BQ": "B plus shared question/pixel reranker",
+      "C": "Graph expansion without shared reranker",
+      "D": "C plus shared question/pixel reranker",
+      "measure": [
+        "initial_retrieval",
+        "supplementation",
+        "final_all_goals",
+        "cost"
+      ],
+      "methods": [
+        "B",
+        "BQ",
+        "C",
+        "D"
+      ],
+      "shared": [
+        "snapshot",
+        "public_inputs",
+        "visual_entry",
+        "model",
+        "output_budget",
+        "supplement_permissions"
+      ]
+    }
+  },
+  "dataset_id": "submission60-v2",
+  "expected_policy": "Explicit source values/arithmetic authored independently of calculator execution; human source review required. Runtime TaskSpec and model self-judgments are never gold.",
+  "gold_review": {
+    "actor_kind": "human",
+    "candidate_not_formal": true,
+    "knowledge_review_separate": true,
+    "review_origin": "explicit_human_review"
+  },
+  "knowledge_snapshot_id": "135004091698d204260babba7f5b7a15dd2dc801a0b879fc4c54cdfc71560f29",
+  "legacy_original_hash": "f313fc369efd0d9fd9dfb2e4fc38708e4c68538d593302d855b803965711d40f",
+  "limits": [
+    "Development regression set. No holdout claim.",
+    "Human review of answers, visual identities, and knowledge required.",
+    "Screenshots require local originals. No redistribution."
+  ],
+  "model_policy": {
+    "provider": "ChatECNU",
+    "same_model_for_paired_runs": true,
+    "temperature": 0,
+    "text_model_role": "configured_text_model",
+    "vision_model_role": "configured_vision_model"
+  },
+  "schema": "stardew/post-midterm-evaluation/v1",
+  "sources_path": "evaluation/datasets/submission/sources.json",
+  "status": "CANDIDATE_PROTOCOL_HUMAN_REVIEW_PENDING",
+  "submission_ids": [
+    "V3-01",
+    "V3-02",
+    "V3-03",
+    "V3-04",
+    "V3-05",
+    "V3-06",
+    "V3-07",
+    "V3-08",
+    "V3-09",
+    "V3-10",
+    "V3-11",
+    "V3-12",
+    "V3-13",
+    "V3-14",
+    "V3-15",
+    "V3-16",
+    "V3-17",
+    "V3-18",
+    "V3-19",
+    "V3-20",
+    "V3-21",
+    "V3-22",
+    "V3-23",
+    "V3-24",
+    "V3-25",
+    "V3-26",
+    "V3-27",
+    "V3-28",
+    "V3-29",
+    "V3-30",
+    "V3-31",
+    "V3-32",
+    "V3-33",
+    "V3-34",
+    "V3-35",
+    "V3-36",
+    "V3-37",
+    "V3-38",
+    "V3-39",
+    "V3-40",
+    "V3-41",
+    "V3-42",
+    "V3-43",
+    "V3-44",
+    "V3-45",
+    "V3-46",
+    "V3-47",
+    "V3-48",
+    "V3-49",
+    "V3-50",
+    "V3-51",
+    "V3-52",
+    "V3-53",
+    "V3-54",
+    "V3-55",
+    "V3-56",
+    "V3-57",
+    "V3-58",
+    "V3-59",
+    "V3-60"
+  ],
+  "version": 2,
+  "visual_policy": {
+    "capture_family_same_split": true,
+    "known_entity_template_allowed": true,
+    "thresholds": "Calibrate on development only, freeze before held-out scoring.",
+    "tracks": [
+      "known_entity_new_capture",
+      "new_entity_after_gallery_extension",
+      "open_set_rejection"
+    ],
+    "wiki_or_synthetic_is_not_real_screenshot": true
+  }
+}

@@ -30,7 +30,9 @@ def prepared(s,rule,params):
         b=store.get(out['bundle_id'],task_id='synthetic-test',revision=1,snapshot_id=s.id)
         missing=missing_dependencies(b.data(),dependencies(rule,params,b.data())['selectors'])
         if not missing:return b
-        out=r.supplement(b,missing,candidate=True)
+        # Match Agent.fetch_dependencies, including prerequisites discovered
+        # from machine, route and batch records within a single request.
+        out=r.supplement(b,missing,candidate=True,rule_request=(rule,params))
     return store.get(out['bundle_id'],task_id='synthetic-test',revision=1,snapshot_id=s.id)
 
 def test_new_crop_same_sale_algorithm(snapshot):

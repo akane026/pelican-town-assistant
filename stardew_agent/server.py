@@ -174,7 +174,14 @@ class Workbench:
             tid=q['id'];t=self.tasks.get(tid);content={'task':t,'messages':self.tasks.messages(tid),'events':self.tasks.events(tid)}
             if q.get('format')=='md':
                 lines=['# 星露谷助手任务导出','',f'模式：{t["execution_mode"]}',f'快照：{t["snapshot_id"]}',f'任务版本：{t["revision"]}','']
-                for m in content['messages']:lines += [f'## {m["role"]}','',m['content'] if isinstance(m['content'],str) else m['content'].get('answer_text',canonical(m['content'])),'']
+                for m in content['messages']:
+                    body=m['content']
+                    lines += [f'## {m["role"]}','',body if isinstance(body,str) else body.get('answer_text',canonical(body)),'']
+                    if m['role']=='assistant' and isinstance(body,dict):
+                        for row in body.get('calculation_details',[]):
+                            lines += ['### 计算过程 · '+row['title'],'',*['- '+line for line in row['lines']],'']
+                            lines += [f'- 依据 {i} `{rid}`' for i,rid in enumerate(body.get('claim_evidence_refs',[]),1) if rid in row['record_ids']]
+                            lines += ['- 原文记录 '+'、'.join(row['evidence_ids']),'']
                 lines+=['## 工具与证据记录','','```json',json.dumps(content['events'],ensure_ascii=False,indent=2),'```']
                 return '\n'.join(lines)
             return content

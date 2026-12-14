@@ -22,6 +22,9 @@ const task: Task = {
   answer: {
     answer_text: '测试专用答案，来自已绑定的历史版本。',
     claim_evidence_refs: ['fact:test'],
+    calculation_details: [
+      { run_id: 'test', title: '直接出售', lines: ['110 × 3 = 330 g', '依据 1'] },
+    ],
   },
 };
 const response = (data: unknown) =>
@@ -79,6 +82,15 @@ function renderTask() {
   );
 }
 describe('existing task interactions', () => {
+  it('reveals the saved calculation without recomputing it', async () => {
+    renderTask();
+    const summary = await screen.findByText('计算过程 · 直接出售');
+    const detail = summary.closest('details')!;
+    expect(detail.open).toBe(false);
+    fireEvent.click(summary);
+    expect(detail.open).toBe(true);
+    expect(screen.getByText('110 × 3 = 330 g')).toBeVisible();
+  });
   it('loads evidence from the task snapshot rather than the newest candidate', async () => {
     renderTask();
     fireEvent.click(await screen.findByRole('button', { name: '依据 1' }));

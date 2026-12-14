@@ -978,6 +978,8 @@ class Agent:
                   'grounding_format_repair_calls':sum(c.get('format_retries',0) for c in grounding),'max_grounding_format_repair_calls':1},
               review_warning='候选诊断，知识与规则尚未完成人工审核。' if current['execution_mode']!='released' else None)
         if exhaustion_finalization:answer['budget_finalization']=exhaustion_finalization
+        from .answer_rendering import calculation_details
+        answer['calculation_details']=calculation_details(answer,calculations,current,fingerprints)
         answer.pop('buff_combinations',None)
         pairs=buff_combinations([evidence[r] for r in answer.get('claim_evidence_refs',[]) if r in evidence])
         if pairs:answer['buff_combinations']=pairs
@@ -987,7 +989,7 @@ class Agent:
                 answer.pop('buff_combinations',None)
                 changed=self.tasks.get(task_id)
                 answer.update(status='CANCELLED' if changed['status']=='CANCELLED' else 'STATE_CHANGED',answer_text='任务状态已改变，本轮结果不再有效。',
-                    task_revision=changed['revision'],calculation_traces=[],claim_evidence_refs=[],calculation_trace_refs=[],visual_receipts=[],visual_trace_refs=[],
+                    task_revision=changed['revision'],calculation_traces=[],calculation_details=[],claim_evidence_refs=[],calculation_trace_refs=[],visual_receipts=[],visual_trace_refs=[],
                     goal_coverage=coverage(changed,{},{}))
                 if exhaustion_finalization:answer['budget_finalization']={**exhaustion_finalization,'applied':False,'included_run_ids':[],'included_section_goal_ids':[],'invalidated_by':answer['status']}
                 interrupted=True

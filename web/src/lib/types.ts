@@ -6,6 +6,7 @@ export interface Answer extends JsonObject {
   status?: string;
   claim_evidence_refs?: string[];
   calculation_trace_refs?: string[];
+  calculation_details?: { run_id: string; title: string; lines: string[] }[];
 }
 export interface Upload {
   image_id: string;

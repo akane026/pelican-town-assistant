@@ -185,6 +185,17 @@ function Conversation({
                 </Markdown>
               </div>
               {typeof message.content !== 'string' &&
+                message.content.calculation_details?.map((detail) => (
+                  <details className="calculation-detail" key={detail.run_id}>
+                    <summary>计算过程 · {detail.title}</summary>
+                    <ol>
+                      {detail.lines.map((line, index) => (
+                        <li key={index}>{line}</li>
+                      ))}
+                    </ol>
+                  </details>
+                ))}
+              {typeof message.content !== 'string' &&
                 Boolean(message.content.claim_evidence_refs?.length) && (
                   <div className="source-chips">
                     {message.content.claim_evidence_refs?.map((id, i) => (

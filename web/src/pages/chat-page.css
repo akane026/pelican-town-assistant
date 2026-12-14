@@ -180,6 +180,26 @@
   border-radius: 0 10px 10px 10px;
   overflow-wrap: anywhere;
 }
+.calculation-detail {
+  margin-top: 10px;
+  padding: 10px 14px;
+  background: #f5f3e3;
+  border: 1px solid #ded4b7;
+  border-radius: 8px;
+  font-size: 0.88rem;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+.calculation-detail summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.calculation-detail ol {
+  padding-left: 1.4rem;
+  margin: 8px 0 0;
+  list-style: decimal;
+  font-variant-numeric: tabular-nums;
+}
 .user-message {
   margin-left: auto;
   max-width: 85%;

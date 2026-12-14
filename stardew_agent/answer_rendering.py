@@ -5,6 +5,43 @@ from .core import ValidationError,canonical
 
 QUALITY={'normal':'普通','silver':'银星','gold':'金星','iridium':'铱星'}
 SEASONS={'Spring':'春季','Summer':'夏季','Fall':'秋季','Winter':'冬季'}
+
+
+def calculation_details(answer, calculations, task, fingerprints):
+    """Project cited receipts from this revision only, without redoing arithmetic."""
+    if answer.get('status') not in ('ANSWERED','CANDIDATE_ANSWER','PARTIAL_ANSWER','NEEDS_INPUT'):
+        return []
+    details=[]
+    refs=answer.get('calculation_trace_refs') or []
+    for run_id, receipt in calculations.items():
+        explanation=receipt.get('explanation')
+        if (not explanation or run_id not in refs or run_id!=receipt.get('run_id')
+                or receipt.get('task_id')!=task.get('task_id')
+                or receipt.get('task_revision')!=task.get('revision')
+                or receipt.get('snapshot_id')!=task.get('snapshot_id')
+                or receipt.get('status') not in ('OK','CANDIDATE_RESULT_NOT_RELEASED')
+                or not receipt.get('rule_fingerprint')
+                or receipt['rule_fingerprint']!=fingerprints.get(receipt['rule_id'])):
+            continue
+        p=receipt['user_inputs']
+        subject=p['entity_id'].removeprefix('entity:').replace('_',' ')
+        if p.get('product_id'):
+            subject+=' → '+p['product_id'].removeprefix('entity:').replace('_',' ')
+        labels=[]
+        if 'quality' in p:labels.append(QUALITY.get(p['quality'],p['quality']))
+        if 'profession' in p:labels.append({'none':'无职业加成','tiller':'耕种人'}.get(p['profession'],p['profession']))
+        if 'season' in p:labels.append(SEASONS.get(p['season'],p['season']))
+        if 'stage' in p:labels.append(f"阶段 {p['stage']}")
+        source_ids=receipt['used_fact_ids']+receipt['used_relation_ids']
+        positions={rid:i+1 for i,rid in enumerate(answer.get('claim_evidence_refs') or [])}
+        sources=[f'依据 {positions[rid]}' if rid in positions else rid for rid in source_ids]
+        lines=[explanation['formula'],explanation['scope'],*receipt['intermediate_steps'],
+               ' · '.join(sources),
+               f"{receipt['rule_id']} v{receipt['rule_version']} · {receipt['rule_fingerprint'][:12]} · 快照 {receipt['snapshot_id'][:12]}"]
+        details.append({'title':' · '.join([explanation['title'],subject,*labels]),'lines':lines,
+                        'run_id':run_id,'record_ids':source_ids,'evidence_ids':receipt['used_evidence_ids']})
+    return details
+
 INPUT_LABELS={'entity_id':'物品或作物身份','product_id':'希望比较的加工产物','quantity':'数量','quality':'品质',
     'profession':'职业情况','day':'游戏日期','season':'季节','watered':'浇水情况','acceleration':'生长加速情况',
     'inventory':'实际库存','completed':'已经完成的收集要求','user_level':'相关技能等级','stage':'作物生长阶段',

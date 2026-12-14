@@ -6,6 +6,23 @@ from .evidence import VerifiedBundle
 from verification.calculators import process_value,crafting,stage_remaining,integer
 
 QUALITY={'normal':0,'silver':1,'gold':2,'iridium':3}
+FORMULAS = {
+    'sale_value': ('直接出售', '总售价 = 对应品质与职业的单价 × 数量',
+                   '采用图谱中的整数单价，未计入种子或其他成本。'),
+    'growth_timing': ('首次采收', '播种日 + 有效生长夜晚数 ≤ 季末日时，本季可收获',
+                      '适用季节内每日浇水、无加速，按整夜累计。仅判断本季首次采收。'),
+    'stage_remaining': ('阶段估计', '剩余夜晚 = 本阶段剩余夜晚 + 后续各阶段夜晚之和',
+                        '每日浇水、无加速。未知阶段进度时保留整数区间，已成熟时为零。'),
+    'processing_value': ('加工比较', '加工单价 = 向下取整（普通品质单价 × 倍率 + 固定加价），差额 = 加工销售额 − 原料直售额',
+                         '无职业加成。先按单件取整再乘数量，不估算工期或历史成本。'),
+    'recipe_batches': ('固定配方', '各品质批数 = 库存整除每批用量，总售价 = 产物售价 + 余料直售价',
+                       '各品质独立取整，余料保留原品质。无职业加成，不估算排产日期。'),
+    'crafting_gap': ('制作缺口', '各项缺口 = max(0, 单件用量 × 制作数量 − 已有数量)',
+                     '按整件核对材料和耕种等级，未提供的材料按零库存计算，不推断是否已学配方。'),
+    'bundle_reserve': ('献祭预留', '剩余项数 = max(0, 需选项数 − 已完成的不同项数)',
+                       '按整件统计达到最低品质的库存，各方案从低到高独立分配，不改动实际库存。'),
+}
+
 def execute(rule_id,bundle:VerifiedBundle,params,*,formal=False):
     body=bundle.data();dep=dependencies(rule_id,params,body);missing=missing_dependencies(body,dep['selectors'])
     if dep['missing_inputs']:return {'status':'NEEDS_INPUT','missing_inputs':dep['missing_inputs']}
@@ -37,14 +54,23 @@ def execute(rule_id,bundle:VerifiedBundle,params,*,formal=False):
             if day>last:raise ValidationError('DATE_OUT_OF_RANGE')
             out={'first_harvest_day':day+duration,'within_season':day+duration<=last,'effective_growth_nights':duration,
                  'remaining_in_season_nights':last-day,'season':params['season']}
-            steps=[f'{day} + {duration} = {day+duration}; last season day {last}']
+            steps=[f'季末第 {last} 日 − 播种第 {day} 日 = 剩余 {last-day} 夜',
+                   f'第 {day} 日 + {duration} 个有效夜晚 = 第 {day+duration} 日' if out['within_season']
+                   else f'需要 {duration} 夜，超过本季剩余的 {last-day} 夜']
         else:
             durations=get(e,'stage_durations','growth_nights');stage=integer(params['stage'],'stage',1);interval=stage_remaining(durations,stage)
             if params.get('elapsed_in_stage') is not None:
                 elapsed=integer(params['elapsed_in_stage'],'elapsed_in_stage')
                 if stage>len(durations) or elapsed>=durations[stage-1]:raise ValidationError('STAGE_ELAPSED_CONFLICT')
                 exact=sum(durations[stage-1:])-elapsed;interval=[exact,exact]
-            out={'remaining_growth_nights':interval,'stage':stage};steps=['Only confirmed effective growth nights narrow the interval.']
+            out={'remaining_growth_nights':interval,'stage':stage}
+            if stage>len(durations):
+                steps=['已进入成熟阶段，剩余 0 夜']
+            elif params.get('elapsed_in_stage') is not None:
+                steps=[f'当前及后续阶段共 {sum(durations[stage-1:])} 夜 − 本阶段已过 {elapsed} 夜 = {exact} 夜']
+            else:
+                steps=[f'后续阶段共 {sum(durations[stage:])} 夜，当前阶段还需 1 至 {durations[stage-1]} 夜',
+                       f'合计还需 {interval[0]} 至 {interval[1]} 个有效夜晚']
     elif rule_id=='recipe_batches':
         operands={}
         for sel in dep['selectors']:
@@ -66,6 +92,8 @@ def execute(rule_id,bundle:VerifiedBundle,params,*,formal=False):
         for grade,quantity in stock.items():
             complete,left[grade]=divmod(quantity,batch['input_count'])
             price=operands.get('sell_'+grade,0)
+            if quantity:
+                steps.append(f"{grade} 品质 {quantity} ÷ {batch['input_count']} = {complete} 批，余 {left[grade]} 个，原料单价 {price}g")
             batches+=complete
             direct+=quantity*price
             remainder+=left[grade]*price
@@ -75,16 +103,23 @@ def execute(rule_id,bundle:VerifiedBundle,params,*,formal=False):
              'batches':batches,'output_count':output,'leftover_by_quality':left,'leftover_count':sum(left.values()),
              'unit_value_g':operands['fresh_sale_price'],'direct_g':direct,'products_g':sales,'remainder_g':remainder,
              'products_and_remainder_g':sales+remainder,'incremental_value_g':sales+remainder-direct,'schedule_supported':False}
-        steps=['Divide each quality stack into complete batches; retain remainders at their original quality.',
-               f"{output} × {operands['fresh_sale_price']} + {remainder} = {sales+remainder} g"]
+        steps.extend([f"{batches} 批 × 每批 {batch['output_count']} 个 = {output} 个产物",
+                      f"{output} × {operands['fresh_sale_price']}g + 余料 {remainder}g = {sales+remainder}g",
+                      f"与直售相比 {sales+remainder}g − {direct}g = {sales+remainder-direct}g"])
     elif rule_id=='processing_value':
         p=params['product_id'];formula=get(p,'value_formula','g');machine=get(p,'equipment','entity')
         get(e,'category','category');base=get(e,'sell_normal','g');raw=get(e,'sell_'+params['quality'],'g')
         out=process_value(base,raw,formula['multiplier'],formula['offset'],params['quantity']);out['equipment']=machine;out['schedule_supported']=False
-        steps=[f"floor({base} × {formula['multiplier']} + {formula['offset']}) = {out['unit_value_g']} g per processed item"]
+        steps=[f"向下取整（{base}g × {formula['multiplier']} + {formula['offset']}g）= 每件 {out['unit_value_g']}g",
+               f"{out['unit_value_g']}g × {params['quantity']} = {out['sales_g']}g，直售 {raw}g × {params['quantity']} = {out['raw_opportunity_cost_g']}g",
+               f"{out['sales_g']}g − {out['raw_opportunity_cost_g']}g = {out['incremental_value_g']}g"]
     elif rule_id=='crafting_gap':
-        out=crafting(get(e,'materials','items'),params['quantity'],params['inventory'],get(e,'farming_level','level'),params['user_level'])
-        steps=['required quantity × target count − observed inventory, floored at zero']
+        materials=get(e,'materials','items')
+        level=get(e,'farming_level','level')
+        out=crafting(materials,params['quantity'],params['inventory'],level,params['user_level'])
+        steps=[f"{item} 缺口 max(0, {count} × {params['quantity']} − {params['inventory'].get(item,0)}) = {out['missing_materials'][item]} 个"
+               for item,count in materials.items()]
+        steps.append(f"耕种等级要求 {level} 级，当前 {params['user_level']} 级")
     elif rule_id=='bundle_reserve':
         req=get(e,'requirements','requirements');choose=get(e,'choose_k','requirements')
         if not isinstance(params['completed'],list):return {'status':'INVALID_INPUT','field':'completed','expected':'array of completed item names; [] means none'}
@@ -117,9 +152,16 @@ def execute(rule_id,bundle:VerifiedBundle,params,*,formal=False):
                 reserve[row['item']]=alloc
             options.append({'reserved':reserve,'remaining':remaining})
         out={'choose_remaining':needed,'options':options,'inventory_observed_unchanged':True,'normalized_inventory':inventory,'status':'FEASIBLE' if options else 'INSUFFICIENT_INVENTORY'}
-        steps=['Choose required remaining options; allocate each inventory item once in each independent plan copy.']
+        steps=[f'还需 max(0, {choose} − {len(completed)}) = {needed} 项']
+        for row in req:
+            if row['item'] in completed:continue
+            valid=sum(n for q,n in inventory.get(row['item'],{}).items() if QUALITY[q]>=QUALITY[row['quality']])
+            steps.append(f"{row['item']} 达到 {row['quality']} 及以上的库存 {valid} 个，需要 {row['quantity']} 个")
+        steps.append(f'{len(eligible)} 项材料达标，独立可行方案共 {len(options)} 个')
     used={f['id']:f for f in used};rels={r['id']:r for r in relations}
+    title,formula_text,scope=FORMULAS[rule_id]
     trace={'run_id':ident('calculation',body['bundle_id'],rule_id,params),'status':'OK' if formal else 'CANDIDATE_RESULT_NOT_RELEASED',
+        'explanation':{'title':title,'formula':formula_text,'scope':scope},
         'rule_id':rule_id,'rule_version':RULES[rule_id]['rule_version'],'rule_fingerprint':rule_fingerprint(rule_id),'bundle_id':body['bundle_id'],'snapshot_id':body['snapshot_id'],
         'task_id':body['task_id'],'task_revision':body['task_revision'],'user_inputs':params,'evidence_inputs':list(used.values()),
         'outputs':out,'intermediate_steps':steps,'used_fact_ids':list(used),'used_relation_ids':list(rels),

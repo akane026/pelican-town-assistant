@@ -21,7 +21,15 @@ export function Evidence({ data, taskId }: { data: RecordPayload; taskId?: strin
     <div className="evidence-content">
       <div className="tag">来源版本 {data.snapshot_id.slice(0, 10)}</div>
       <h3>{recordTitle(data.record)}</h3>
-      {data.quarantined && <p role="status">这条记录已隔离，仅供核对来源。</p>}
+      {data.quarantined && (
+        <p role="status">
+          这条记录已隔离，仅供核对来源。
+          {data.schema_hold === 'UNKNOWN_PREDICATE' &&
+            '请先核对关系方向、单位与适用条件，再映射到已定义的谓词。'}
+          {data.schema_hold === 'MODEL_ALIGNMENT_NOT_VISUALLY_CONFIRMED' &&
+            '缺少有效的物体区域确认，需重新核对图像与对应实体。'}
+        </p>
+      )}
       {data.record.predicate ? (
         <p>
           {readable(data.record.predicate)} · {readable(data.record.object ?? data.record.value)}

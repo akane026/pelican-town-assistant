@@ -201,6 +201,7 @@ class Snapshot:
                 'counts':{k:len(v) for k,v in self.domain.items()}}
 
 def review_export(snapshot_id):
+    from .normalization import schema_hold
     s=Snapshot(snapshot_id,allow_candidate=True);queue=[]
     from .capabilities import snapshot_quarantined_ids
     from .graph_conflicts import fact_conflicts, relation_type_conflicts
@@ -210,14 +211,17 @@ def review_export(snapshot_id):
         for row in s.domain[group]:
             from .capabilities import record_dependencies
             queue.append({'id':row['id'],'record_type':group,'candidate':row,'evidence':[s.records['evidence'][e] for e in row['evidence_ids']],
-                          'quarantined':row['id'] in blocked,'conflict_ids':row.get('conflict_ids',[]),
+                          'quarantined':row['id'] in blocked,'schema_hold':schema_hold(group,row),
+                          'conflict_ids':row.get('conflict_ids',[]),
                           'dependency_ids':record_dependencies(row),
                           'images':[s.records['regions'][rid] for rid in row.get('region_ids',[])],
                           'action':None,'actor':None,'reason':None})
     queue.sort(key=lambda item:not item['quarantined'])
+    holds=Counter(r['schema_hold'] for r in queue if r['schema_hold'])
     path=ARTIFACTS/'review'/snapshot_id;write(path/'queue.json',{'snapshot_id':snapshot_id,'status':'PENDING_HUMAN','conflicts':disputes,'items':queue})
     # Short queue links to complete records; no fabricated signatures or defaults to approve.
     compact={'snapshot_id':snapshot_id,'status':'PENDING_HUMAN','count':len(queue),'items':queue[:16],
+             'schema_holds':dict(holds),
              'conflict_count':len(disputes),'quarantined_count':len(blocked),'conflicts':disputes[:16],
              'full_queue':str((path/'queue.json').relative_to(ROOT))}
     write(path/'compact.json',compact);return compact

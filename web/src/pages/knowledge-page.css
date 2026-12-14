@@ -123,6 +123,15 @@
   font-size: 1rem;
   margin: 0 8px 16px;
 }
+.review-filter {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 8px 12px;
+}
+.review-filter input {
+  width: auto;
+}
 .review-row {
   width: 100%;
   text-align: left;

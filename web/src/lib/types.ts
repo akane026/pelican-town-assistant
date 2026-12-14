@@ -84,6 +84,7 @@ export interface SearchEntity {
 export interface RecordDetail {
   snapshot_id: string;
   quarantined?: boolean;
+  schema_hold?: string | null;
   record: JsonObject & { id: string };
   evidence: { id: string; quote: string; url: string; page_id: string; locator: string }[];
   assets: { id: string; width: number; height: number }[];
@@ -96,7 +97,12 @@ export interface ReviewData {
   total: number;
   offset: number;
   decisions_count: number;
-  items: { record: JsonObject & { id: string }; decision?: { action: string; reason: string } }[];
+  quarantined_count: number;
+  items: {
+    record: JsonObject & { id: string };
+    quarantined: boolean;
+    decision?: { action: string; reason: string };
+  }[];
   quality: JsonObject;
 }
 export interface MatchResult {

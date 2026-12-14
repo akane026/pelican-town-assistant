@@ -4,6 +4,7 @@ import copy, re
 from .core import *
 from .parsing import parse_page,extract_structural,entity_id
 from .visual import extract_visual,align_graph
+from .normalization import normalize_model_type
 
 TEXT_PROMPT='''Extract only source-supported candidate entities and directed relations from the supplied paragraphs. Return {entities:[{name,type}],relations:[{subject,predicate,object,quote,block_id,conditions}],facts:[{subject,predicate,value,unit,quote,block_id,conditions}]}. Every quote must be an exact substring of the cited text block. Preserve negation and conditions. Use no outside knowledge. Empty lists are valid. Do not invent rules or executable formulas. All output is unreviewed.'''
 
@@ -81,7 +82,9 @@ def merge_graphs(graphs):
     for g in graphs:
         for k in groups:
             for value in g.get(k,[]):
-                value=copy.deepcopy(value);old=merged[k].get(value['id'])
+                value=copy.deepcopy(value)
+                if k=='entities':value=normalize_model_type(value)
+                old=merged[k].get(value['id'])
                 if old:
                     identity = {'facts': ('subject','predicate','conditions','value','unit'),
                                 'relations': ('subject','predicate','object','direction','conditions'),

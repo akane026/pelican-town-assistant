@@ -3,6 +3,7 @@ from __future__ import annotations
 import copy
 from collections import defaultdict
 from .core import digest
+from .normalization import schema_hold
 
 GROUPS = ('entities','facts','relations','evidence','assets','occurrences','regions','observations','alignments')
 CRITICAL = ('facts','relations','alignments')
@@ -152,7 +153,7 @@ def quarantined_record_ids(domain):
         for row in domain.get(group,[]):
             for parent in record_dependencies(row):
                 children[parent].add(row['id'])
-            if (row.get('review_status') in ('conflicted','rejected','rejected_human')
+            if (schema_hold(group,row) or row.get('review_status') in ('conflicted','rejected','rejected_human')
                     or row.get('scope_replaced_by') or row.get('scope_review_required')):
                 blocked.add(row['id'])
     pending=list(blocked)
@@ -212,6 +213,8 @@ def dependency_checker(domain, approvals=None):
     records = {r['id']: r for k in GROUPS for r in domain.get(k, [])}
     critical = {r['id'] for k in CRITICAL for r in domain.get(k, [])}
     group_ids={k:{r['id'] for r in domain.get(k,[])} for k in GROUPS}
+    holds={r['id']:reason for group in CRITICAL for r in domain.get(group,[])
+           if (reason:=schema_hold(group,r))}
 
     def check(record_id, stack=()):
         if record_id in stack:
@@ -219,6 +222,8 @@ def dependency_checker(domain, approvals=None):
         row = records.get(record_id)
         if row is None:
             return _result('MISSING_KNOWLEDGE', id=record_id, reason='MISSING_DEPENDENCY_RECORD')
+        if record_id in holds:
+            return _result('INVALID_DEPENDENCY', id=record_id, reason=holds[record_id])
         if row.get('method') == 'source_grounded_category_join' and len(row.get('support_fact_ids',[]))<2:
             return _result('INVALID_DEPENDENCY', id=record_id, reason='DERIVATION_WITHOUT_INPUTS')
         if row.get('method')=='stage_sequence_illustration/v1' and len(row.get('support_alignment_ids',[]))<2:

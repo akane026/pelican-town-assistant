@@ -4,8 +4,14 @@ import copy
 from .core import digest, ident, ValidationError, validate_graph
 
 GROUPS = ('entities','facts','relations','evidence','assets','occurrences','regions','observations','alignments')
+# Map only the type field of extracted nodes. In particular a plant is not
+# necessarily a crop, and an object is not necessarily usable equipment.
+MODEL_TYPES = {'tool':'Tool','object':'Object','person':'NPC','date':'Date',
+               'clothing':'Clothing','dye':'Dye','quality':'Quality','item_category':'Category',
+               'plant':'Plant','farm_map':'FarmMap','event':'Event','mechanic':'Mechanic'}
 CANONICAL_TYPES = {'Crop','CropStage','Season','Category','Seed','Item','Equipment','EquipmentType',
-                   'Product','Recipe','Rule','RuleSubject','Entity','NPC','Location','Shop','Bundle','Quest'}
+                   'Product','Recipe','Rule','RuleSubject','Entity','NPC','Location','Shop','Bundle','Quest',
+                   *MODEL_TYPES.values()}
 FACT_PREDICATES = {'growth_days','season','category','sell_normal','sell_silver','sell_gold','sell_iridium',
     'stage_durations','duration','grows_into','regrowth','base_yield','season_days','watered_growth','materials',
     'farming_level','processing_minutes','value_formula','equipment','machine_day','choose_k','quality_bundle','requirements',
@@ -17,6 +23,26 @@ RELATION_PREDICATES = {'GROWS_IN_SEASON','INSTANCE_OF','HAS_STAGE','NEXT_STAGE',
     'PRODUCES','CONSUMES','PRODUCED_BY','CAN_PROCESS','BUNDLE_REQUIREMENT','POSSIBLE_HARVEST','RECIPE_MAILED_BY','TEACHES_RECIPE'}
 DEFAULT_POLICY = {'version':'conservative-case/v1','type_map':{t.lower():t for t in CANONICAL_TYPES},
                   'predicate_map':{},'entity_map':{}}
+
+
+def normalize_model_type(node):
+    old = node.get('type')
+    if node.get('method') == 'llm_candidate' and old in MODEL_TYPES:
+        return {**node, 'type':MODEL_TYPES[old], 'source_type':old}
+    return node
+
+
+def schema_hold(group, row):
+    """A model label cannot grant itself the semantics of a registered rule."""
+    if group == 'alignments':
+        if (row.get('confirmation_level') == 'legacy_model_candidate' or
+                ('mllm_alignment' in row.get('method','') and row.get('confirmation_level') != 'visual_checked')):
+            return 'MODEL_ALIGNMENT_NOT_VISUALLY_CONFIRMED'
+    elif group in ('facts','relations') and row.get('method') == 'llm_candidate':
+        known = FACT_PREDICATES if group == 'facts' else RELATION_PREDICATES
+        if row.get('predicate') not in known:
+            return 'UNKNOWN_PREDICATE'
+    return None
 
 
 def _replace(value, mapping, key=None):

@@ -16,6 +16,7 @@ from .online_vision import ImageStore,VisualMatcher
 from .retrieval import Retriever
 from .alignment_labels import eligible_alignment
 from .capabilities import snapshot_quarantined_ids
+from .normalization import schema_hold
 from .rules import RULES,rule_audit,record_rule_review,rule_fingerprint,dependencies
 
 FRONTEND_DIST = ROOT / 'web' / 'dist'
@@ -156,13 +157,18 @@ class Workbench:
             assets=[s.records['assets'][i] for i in {r['asset_id'] for r in regions}]
             obsids={a['observation_id'] for a in aligns if a.get('observation_id')}
             sources=([record] if rid in s.records['evidence'] else [s.records['evidence'][i] for i in record.get('evidence_ids',[])])
-            return {'snapshot_id':s.id,'record':record,'evidence':sources,'quarantined':quarantined,
+            kind=next(k for k in s.records if rid in s.records[k])
+            return {'snapshot_id':s.id,'record':record,'evidence':sources,'quarantined':quarantined,'schema_hold':schema_hold(kind,record),
                     'alignments':aligns,'regions':regions,'assets':assets,'observations':[s.records['observations'][i] for i in obsids]}
         if path=='/api/review':
             decisions={x['id']:x for x in self.reviews(s)['decisions']};kind=q.get('kind','alignments');kind=kind if kind in ('facts','relations','alignments') else 'alignments'
             items=s.domain[kind];needle=q.get('q','').lower();items=[r for r in items if needle in canonical(r).lower()]
+            blocked=snapshot_quarantined_ids(s)
+            held=[r for r in items if r['id'] in blocked]
+            if q.get('quarantined')=='1':items=held
             offset=max(0,int(q.get('offset',0)))
-            return {'snapshot_id':s.id,'kind':kind,'total':len(items),'offset':offset,'items':[{'record':r,'decision':decisions.get(r['id'])} for r in items[offset:offset+30]],
+            return {'snapshot_id':s.id,'kind':kind,'total':len(items),'offset':offset,'quarantined_count':len(held),
+                    'items':[{'record':r,'decision':decisions.get(r['id']),'quarantined':r['id'] in blocked} for r in items[offset:offset+30]],
                     'decisions_count':len(decisions),'quality':read(s.directory/'quality.json')}
         if path=='/api/export':
             tid=q['id'];t=self.tasks.get(tid);content={'task':t,'messages':self.tasks.messages(tid),'events':self.tasks.events(tid)}
@@ -248,6 +254,8 @@ class Workbench:
             if d.get('snapshot_id')!=s.id:raise ValidationError('REVIEW_SNAPSHOT_MISMATCH')
             if not any(d['id'] in s.records[k] for k in ('facts','relations','alignments')):raise ValidationError('UNKNOWN_REVIEW_RECORD')
             if d.get('action') not in ('approve','reject','defer') or not str(d.get('reason','')).strip():raise ValidationError('REVIEW_REASON_REQUIRED')
+            if d['action']=='approve' and d['id'] in snapshot_quarantined_ids(s):
+                raise ValidationError('QUARANTINED_EVIDENCE')
             review=self.reviews(s);record={'id':d['id'],'action':d['action'],'reason':d['reason'],'actor':'local_user','at':now(),'via':'same_origin_workbench','reviewer_id':d.get('reviewer_id')}
             review['decisions']=[x for x in review['decisions'] if x['id']!=record['id']]+[record];write(DATA/'reviews'/(s.id+'.json'),review)
             append(ARTIFACTS/'review/actions.jsonl',{'snapshot_id':s.id,**record});return record

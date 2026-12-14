@@ -8,6 +8,7 @@ from .knowledge import Snapshot, build_snapshot
 from .parsing import extract_structural, parse_page
 from .graph_conflicts import relation_type_conflicts
 from .visual import align_graph
+from .normalization import MODEL_TYPES, normalize_model_type
 
 
 PREDICATES = {'buy_price', 'buy_price_range', 'shop_stock', 'sell_normal','sell_silver','sell_gold','sell_iridium',
@@ -135,6 +136,7 @@ def refreshed_graph(graph, *, repairs=None):
     narrowed=narrow_store_scopes(facts,offers,evidence,dependent_ids)
     if updated or narrowed:
         graph = derive_graph([{**graph, 'facts':list(facts.values()), 'evidence':list(evidence.values())}])
+    graph = {**graph, 'entities':[normalize_model_type(e) for e in graph['entities']]}
     return graph, sorted(added), len(sources)
 
 
@@ -150,8 +152,11 @@ def refresh_sources(snapshot_id=None, *, activate=False):
         graph, added, num_sources = refreshed_graph(snapshot.domain, repairs=repairs)
         result = snapshot
         if graph != snapshot.domain:
-            policy = {'version':'frozen-source-refresh/v7', 'predicates':sorted(PREDICATES)}
+            policy = {'version':'frozen-source-refresh/v8', 'predicates':sorted(PREDICATES), 'model_types':MODEL_TYPES}
+            old_types = {e['id']:e['type'] for e in snapshot.domain['entities']}
             migration = {'parent_snapshot_id':snapshot.id, 'policy_hash':digest(policy),
+                         'entity_type_changes':[{'id':e['id'],'from':old_types[e['id']],'to':e['type']}
+                             for e in graph['entities'] if e['id'] in old_types and old_types[e['id']]!=e['type']],
                          'import_kind':'frozen_source_refresh', 'added_fact_ids':added, 'recipe_repairs':repairs,
                          'scope_corrections':{r['id']:r['narrowed_from'] for r in graph['facts'] if r.get('narrowed_from')}}
             # Preserve the local contribution ledger for later edits. Its

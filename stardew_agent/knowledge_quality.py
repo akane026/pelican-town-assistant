@@ -1,8 +1,8 @@
 """Structural and visual-contract checks, separate from human semantic review."""
 from collections import Counter
 from .core import ValidationError, validate_bbox
-from .capabilities import GROUPS, audit_release_dependencies
-from .normalization import CANONICAL_TYPES, FACT_PREDICATES, RELATION_PREDICATES
+from .capabilities import CRITICAL, GROUPS, audit_release_dependencies, quarantined_record_ids
+from .normalization import CANONICAL_TYPES, FACT_PREDICATES, RELATION_PREDICATES, schema_hold
 
 
 def validate_visual_links(domain, strict=False):
@@ -59,9 +59,16 @@ def audit_graph(domain):
             if row['predicate'] not in known:issues.append({'code':'UNKNOWN_PREDICATE','id':row['id'],'value':row['predicate']})
     # Treat every critical record as hypothetically approved only for structural
     # dependency diagnostics. This does not change its actual review status.
-    deps=audit_release_dependencies(domain,{r['id'] for k in ('facts','relations','alignments') for r in domain.get(k,[])})
+    critical={r['id'] for k in CRITICAL for r in domain.get(k,[])}
+    deps=audit_release_dependencies(domain,critical)
+    excluded=quarantined_record_ids(domain) | set(deps['blocked_ids'])
+    retained=audit_release_dependencies(domain,critical-excluded)
+    reasons=Counter(schema_hold(k,r) or 'CONFLICT_OR_DEPENDENCY' for k in CRITICAL
+                    for r in domain.get(k,[]) if r['id'] in excluded)
     return {'schema':'graph-quality/v1','status':'CANDIDATE_REVIEW_REQUIRED','counts':{k:len(domain.get(k,[])) for k in GROUPS},
             'types':dict(Counter(r['type'] for r in domain.get('entities',[]))),
             'confirmation_levels':dict(Counter(r.get('confirmation_level','legacy_unspecified') for r in domain.get('alignments',[]))),
             'issues':issues,'visual_links':visual,'dependency_audit':deps,
+            'diagnostic_subset':{'quarantined_ids':sorted(excluded),'reasons':dict(reasons),
+                                 'hypothetical_dependencies':{k:retained[k] for k in ('checked','status','blocked_ids')}},
             'limitations':['Structural checks and model agreement are not human semantic ground truth.']}

@@ -5,7 +5,7 @@ from .alignment_labels import LABEL_POLICY, check_legacy_bundle_labels, eligible
 from .capabilities import quarantined_record_ids, record_dependencies, snapshot_quarantined_ids
 from .core import *
 
-EVIDENCE_POLICY='dependency-closure/v1+'+LABEL_POLICY
+EVIDENCE_POLICY='dependency-closure/v2+'+LABEL_POLICY
 
 def _policy_signature(encoded):
     return hmac.new(secret(),(EVIDENCE_POLICY+'\0'+encoded).encode(),'sha256').hexdigest()

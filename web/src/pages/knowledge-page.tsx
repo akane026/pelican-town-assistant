@@ -123,17 +123,22 @@ function ReviewPanel() {
   const kind = params.get('kind') || 'relations';
   const offset = Math.max(0, Number(params.get('offset')) || 0);
   const search = params.get('q') || '';
+  const quarantined = params.get('quarantined') === '1' ? '1' : undefined;
   const [draft, setDraft] = useState(search);
   const [selected, setSelected] = useState<string | null>(null);
   const [reason, setReason] = useState('');
   const { run, pending, notify } = useAction();
   const review = useQuery({
-    queryKey: ['review', kind, offset, search, boot.data?.snapshot?.snapshot_id],
+    queryKey: ['review', kind, offset, search, quarantined, boot.data?.snapshot?.snapshot_id],
     queryFn: ({ signal }) =>
-      api<ReviewData>(`/review?${queryString({ kind, offset, q: search })}`, undefined, signal),
+      api<ReviewData>(
+        `/review?${queryString({ kind, offset, q: search, quarantined })}`,
+        undefined,
+        signal,
+      ),
   });
   const record = useQuery({
-    queryKey: ['record', selected],
+    queryKey: ['record', selected, boot.data?.snapshot?.snapshot_id],
     enabled: Boolean(selected),
     queryFn: ({ signal }) =>
       api<RecordDetail>(`/record?${queryString({ id: selected! })}`, undefined, signal),
@@ -188,6 +193,16 @@ function ReviewPanel() {
               <h2>
                 待核对记录 <small>{review.data.total}</small>
               </h2>
+              <label className="review-filter">
+                <input
+                  type="checkbox"
+                  checked={Boolean(quarantined)}
+                  onChange={(event) =>
+                    update({ quarantined: event.target.checked ? '1' : '0', offset: '0' })
+                  }
+                />
+                仅看隔离记录（{review.data.quarantined_count}）
+              </label>
               {review.data.items.length ? (
                 review.data.items.map((item) => (
                   <button
@@ -203,6 +218,7 @@ function ReviewPanel() {
                       {readable(item.record.predicate || item.record.method || '图文对齐')}
                     </small>
                     <span className="tag">
+                      {item.quarantined ? '已隔离 · ' : ''}
                       {statusLabels[item.decision?.action || 'candidate']}
                     </span>
                   </button>
@@ -262,7 +278,11 @@ function ReviewPanel() {
                         <Button
                           key={action}
                           className={`town-button ${action === 'approve' ? '' : 'secondary'}`}
-                          disabled={pending || !reason.trim()}
+                          disabled={
+                            pending ||
+                            !reason.trim() ||
+                            (action === 'approve' && record.data?.quarantined)
+                          }
                           onClick={() =>
                             void run(async () => {
                               await api('/review', {

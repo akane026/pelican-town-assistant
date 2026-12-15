@@ -1,0 +1,14 @@
+{
+  "id": "F02",
+  "category": "钓鱼",
+  "source": "https://www.reddit.com/r/StardewValley/comments/1wgr129/",
+  "question": "秋天雨天，我早上一直在河里钓不到大眼鱼。应该换地方还是换时段？不用特殊鱼饵。",
+  "expected": [
+    "河流可行",
+    "中午12点到凌晨2点",
+    "不保证必出"
+  ],
+  "references": [
+    "https://stardewvalleywiki.com/Walleye"
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "id": "X04",
+  "category": "联合决策",
+  "source": "constructed",
+  "question": "标准优质作物包还差一整项。手里6个金星甜瓜，只需交甜瓜这项，不考虑职业，交完剩下直接卖值多少？",
+  "expected": [
+    "交5个",
+    "剩1个",
+    "375g"
+  ],
+  "references": [
+    "https://stardewvalleywiki.com/Bundles",
+    "https://stardewvalleywiki.com/Melon"
+  ]
+}

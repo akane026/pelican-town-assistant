@@ -1,0 +1,13 @@
+{
+  "id": "J03",
+  "category": "节日",
+  "source": "https://www.reddit.com/r/StardewValley/comments/mff1vk/",
+  "question": "花舞节被拒绝了。我和艾利欧特只有三心，至少需要几心才能邀请他？花舞节在春天几号？",
+  "expected": [
+    "至少四心",
+    "春24"
+  ],
+  "references": [
+    "https://stardewvalleywiki.com/Flower_Dance"
+  ]
+}

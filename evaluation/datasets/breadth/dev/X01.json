@@ -1,0 +1,15 @@
+{
+  "id": "X01",
+  "category": "联合决策",
+  "source": "constructed",
+  "question": "7个普通草莓，无职业。直售、做果酒和做果酱分别能卖多少？只按最终销售额哪项高？",
+  "expected": [
+    "840g、2520g、2030g",
+    "果酒"
+  ],
+  "references": [
+    "https://stardewvalleywiki.com/Strawberry",
+    "https://stardewvalleywiki.com/Wine",
+    "https://stardewvalleywiki.com/Jelly"
+  ]
+}

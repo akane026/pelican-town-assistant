@@ -1,0 +1,14 @@
+{
+  "id": "M08",
+  "category": "矿洞",
+  "source": "constructed",
+  "question": "同样第一次下到100层，普通矿井和沙漠骷髅洞明天分别从哪里继续？",
+  "expected": [
+    "普通矿井电梯到100",
+    "骷髅洞从第1层"
+  ],
+  "references": [
+    "https://stardewvalleywiki.com/The_Mines",
+    "https://stardewvalleywiki.com/Skull_Cavern"
+  ]
+}

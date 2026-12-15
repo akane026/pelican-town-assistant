@@ -488,6 +488,18 @@ def scoped_rule_refs(goal,refs,evidence):
     """Link a cited general rule to an unambiguous, already visible goal operand."""
     refs=crop_rule_refs(goal,refs,evidence)
     target=goal.get('entity_id')
+    # A source excerpt can point back to a unique fact already present in
+    # this turn. Never infer an operand from an ambiguous or absent record.
+    from .wiki_rules import FACETS
+    for ref in list(refs):
+        if ref not in evidence or not ref.startswith('evidence:'):continue
+        candidates=[k for k,row in evidence.items() if k.startswith('fact:') and ref in row.get('evidence_ids',[])]
+        if len(candidates)!=1:continue
+        key=candidates[0]
+        fact=evidence[key]
+        if fact.get('predicate') not in FACETS or key in refs:continue
+        if target and fact.get('subject')!=target:continue
+        refs=[*refs,key]
     if not target:return refs
     cited=[evidence[r] for r in dict.fromkeys(refs) if r in evidence]
     if any(r.get('predicate')=='buff_stacking' for r in cited):
@@ -518,6 +530,8 @@ def goal_evidence_matches(goal,refs,evidence):
             value=r.get('value')
             if predicate=='recipe_mail' and isinstance(value,dict):
                 operands=[value.get('npc')]
+            elif predicate in ('floor_reward','mine_access') and isinstance(value,dict):
+                operands=[value.get('item' if predicate=='floor_reward' else 'required_key')]
             elif predicate=='recipe_broadcast' and isinstance(value,dict) and isinstance(value.get('show'),str):
                 operands=['entity:'+value['show']]
             elif predicate=='CAN_PROCESS' and r.get('method')=='explicit_machine_recipe':

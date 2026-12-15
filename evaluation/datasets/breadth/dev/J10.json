@@ -1,0 +1,13 @@
+{
+  "id": "J10",
+  "category": "节日",
+  "source": "constructed",
+  "question": "展台摆满了六种类别，再加第七种，单独看类别这一项能不能再多5分？",
+  "expected": [
+    "不能",
+    "6类共30分已达上限"
+  ],
+  "references": [
+    "https://stardewvalleywiki.com/Stardew_Valley_Fair"
+  ]
+}

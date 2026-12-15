@@ -1,0 +1,13 @@
+{
+  "id": "J02",
+  "category": "节日",
+  "source": "https://www.reddit.com/r/StardewValley/comments/1umfm7h/",
+  "question": "第一年夏威夷宴会，特意留了一个金星花椰菜。能放进汤里吗，州长会给最高评价吗？",
+  "expected": [
+    "可以入汤",
+    "最高评价"
+  ],
+  "references": [
+    "https://stardewvalleywiki.com/Luau"
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "id": "F06",
+  "category": "钓鱼",
+  "source": "constructed",
+  "question": "不用魔法鱼饵，冬天下午三点在镇上海边，金枪鱼和沙丁鱼哪一种有机会？",
+  "expected": [
+    "均可",
+    "6至19点"
+  ],
+  "references": [
+    "https://stardewvalleywiki.com/Tuna",
+    "https://stardewvalleywiki.com/Sardine"
+  ]
+}

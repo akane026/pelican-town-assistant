@@ -1,0 +1,15 @@
+{
+  "id": "J09",
+  "category": "节日",
+  "source": "constructed",
+  "question": "展览会秋16下午两点半赶到镇上还来得及吗？跟春天复活节截止时间一样吗？",
+  "expected": [
+    "展览会15点截止",
+    "复活节14点截止",
+    "展览会来得及"
+  ],
+  "references": [
+    "https://stardewvalleywiki.com/Stardew_Valley_Fair",
+    "https://stardewvalleywiki.com/Egg_Festival"
+  ]
+}

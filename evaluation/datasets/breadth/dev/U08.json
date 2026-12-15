@@ -1,0 +1,13 @@
+{
+  "id": "U08",
+  "category": "边界",
+  "source": "constructed",
+  "question": "周日送过一次，周一又送过一次，周二是普通村民生日。是不是生日这天可以连送三份？",
+  "expected": [
+    "周上限例外",
+    "仍只能当天一份"
+  ],
+  "references": [
+    "https://stardewvalleywiki.com/Friendship"
+  ]
+}

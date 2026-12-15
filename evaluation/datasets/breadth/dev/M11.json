@@ -1,0 +1,13 @@
+{
+  "id": "M11",
+  "category": "矿洞",
+  "source": "constructed",
+  "question": "第一次进骷髅洞和再进一次，起始楼层会随最深记录变化吗？",
+  "expected": [
+    "每次从第1层开始",
+    "无电梯"
+  ],
+  "references": [
+    "https://stardewvalleywiki.com/Skull_Cavern"
+  ]
+}

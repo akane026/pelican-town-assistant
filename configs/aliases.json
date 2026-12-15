@@ -1,4 +1,8 @@
 {
+ "The_Mines":["矿井","普通矿洞","普通矿井"],"Skull_Cavern":["骷髅洞穴","骷髅洞","沙漠矿洞"],"Skull_Key":["骷髅钥匙"],
+ "Friendship":["友谊","好感","好感度","送礼","礼物","生日","花束","约会"],
+ "Flower_Dance":["花舞节"],"Egg_Festival":["复活节","彩蛋节"],"Luau":["夏威夷宴会","百乐宴","夏威夷宴"],
+ "Festival_of_Ice":["冰雪节"],"Stardew_Valley_Fair":["星露谷展览会","展览会","秋季展览会","展台"],
  "Trash_Bear":["垃圾熊","垃圾小熊"],"Buffs":["增益规则","增益叠加","食物加成"],
  "Caroline":["卡洛琳"],"Clint":["克林特"],"Demetrius":["德米特里厄斯"],"Emily":["艾米丽"],"Evelyn":["艾芙琳"],
  "George":["乔治"],"Gus":["格斯"],"Jodi":["乔迪"],"Kent":["肯特"],"Leo":["雷欧"],"Lewis":["刘易斯"],
@@ -9,5 +13,5 @@
  "Potato":["土豆","马铃薯"],"Potato_Seeds":["土豆种子"],"Cauliflower":["花椰菜"],"Cauliflower_Seeds":["花椰菜种子"],
  "Green_Bean":["青豆"],"Bean_Starter":["青豆种子"],"Kale":["甘蓝"],"Kale_Seeds":["甘蓝种子"],"Garlic":["大蒜"],"Garlic_Seeds":["大蒜种子"],
  "Radish":["萝卜"],"Radish_Seeds":["萝卜种子"],
- "Tomato":["番茄"],"Tomato_Seeds":["番茄种子"],"Keg":["小桶","酿酒桶"],"Preserves_Jar":["罐头瓶"],"Wine":["果酒"],"Jelly":["果酱"],"Pickles":["腌菜"],"Juice":["蔬菜汁","榨汁"],"Quality_Crops_Bundle":["高品质作物收集包","优质作物收集包"],"Spring_Crops_Bundle":["春季作物收集包"],"Summer_Crops_Bundle":["夏季作物收集包"]
+ "Tomato":["番茄"],"Tomato_Seeds":["番茄种子"],"Keg":["小桶","酿酒桶"],"Preserves_Jar":["罐头瓶"],"Wine":["果酒"],"Jelly":["果酱"],"Pickles":["腌菜"],"Juice":["蔬菜汁","榨汁"],"Quality_Crops_Bundle":["高品质作物收集包","优质作物收集包","优质作物包"],"Fall_Crops_Bundle":["秋季作物收集包","秋季收集包"],"Spring_Crops_Bundle":["春季作物收集包"],"Summer_Crops_Bundle":["夏季作物收集包"]
 }

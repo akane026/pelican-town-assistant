@@ -1,0 +1,16 @@
+{
+  "id": "X03",
+  "category": "联合决策",
+  "source": "constructed",
+  "question": "无职业，6个普通南瓜里先留1个。余下直接卖与腌制的收入分别多少？请顺带告诉我标准秋季收集包要的南瓜数量。",
+  "expected": [
+    "留1剩5",
+    "1600g和3450g",
+    "秋季包1个"
+  ],
+  "references": [
+    "https://stardewvalleywiki.com/Pumpkin",
+    "https://stardewvalleywiki.com/Pickles",
+    "https://stardewvalleywiki.com/Bundles"
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "id": "L11",
+  "category": "改口",
+  "source": "constructed",
+  "question": "我和可约会的村民八心没送花束，不聊天还掉好感吗？",
+  "turns": [
+    "如果我刚给了花束，还是八心呢？"
+  ],
+  "expected": [
+    "未约会不掉",
+    "交往后八心会降"
+  ],
+  "references": [
+    "https://stardewvalleywiki.com/Friendship"
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "id": "F03",
+  "category": "钓鱼",
+  "source": "https://www.reddit.com/r/StardewValley/comments/1wfolxs/",
+  "question": "夏天在海边等鲟鱼，早晚都不见。该换水域吗？冬天还有机会吗？",
+  "expected": [
+    "山区湖",
+    "夏冬",
+    "6点至19点"
+  ],
+  "references": [
+    "https://stardewvalleywiki.com/Sturgeon"
+  ]
+}

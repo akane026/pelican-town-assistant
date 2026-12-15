@@ -1,0 +1,13 @@
+{
+  "id": "M12",
+  "category": "矿洞",
+  "source": "constructed",
+  "question": "普通矿井首次到了119层就回家。下次电梯能到哪，离骷髅钥匙还差几层？",
+  "expected": [
+    "115层再下5层",
+    "钥匙在120层"
+  ],
+  "references": [
+    "https://stardewvalleywiki.com/The_Mines"
+  ]
+}

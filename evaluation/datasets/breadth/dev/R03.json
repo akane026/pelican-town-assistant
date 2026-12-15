@@ -1,0 +1,13 @@
+{
+  "id": "R03",
+  "category": "村民",
+  "source": "https://www.reddit.com/r/StardewValley/comments/1vdc750/",
+  "question": "可结婚村民八心没送花束，之后不搭话还掉好感吗？送了花束之后多少心停止掉？",
+  "expected": [
+    "未约会8心停",
+    "送花束后10心停"
+  ],
+  "references": [
+    "https://stardewvalleywiki.com/Friendship"
+  ]
+}

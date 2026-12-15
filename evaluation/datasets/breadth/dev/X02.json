@@ -1,0 +1,16 @@
+{
+  "id": "X02",
+  "category": "联合决策",
+  "source": "constructed",
+  "question": "我有9个普通草莓，先留3个不动。我没有职业加成。剩下全做果酱还是直接卖，差额多少？",
+  "expected": [
+    "剩6个",
+    "果酱1740g",
+    "直卖720g",
+    "差1020g"
+  ],
+  "references": [
+    "https://stardewvalleywiki.com/Strawberry",
+    "https://stardewvalleywiki.com/Jelly"
+  ]
+}

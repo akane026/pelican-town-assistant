@@ -21,7 +21,9 @@ FACETS={
  'NEXT_STAGE':['阶段','变化','生长'], 'CONSUMES':['材料','原料','加工'], 'PRODUCES':['产出','加工','用途']}
 
 # Specific player intents outrank incidental context such as the season name.
+from .wiki_rules import FACETS as WIKI_FACETS
 FOCUSED_FACETS = {
+ **WIKI_FACETS,
  'buff_profile': ('加成','增益','叠加','速度','跑速','防御','幸运','最大能量','持续','buff','luck','speed'),
  'buff_stacking': ('加成','增益','叠加','搭配','一起吃','同时','顶掉','累加','buff','stack'),
  'festival_buff': ('沙漠节','厨师','festival','chef'),
@@ -140,6 +142,8 @@ def selection_groups(pool, method, *, focus_effects=False, seeds=()):
         pool=sorted(pool,key=lambda r:not (r['subject'] in seeds and r['predicate'] in ('buff_profile','buff_stacking')))
     if method in ('C','D') and seeds:
         def direct_route(row):
+            if row['predicate']=='BEST_SOUP_ITEM':
+                return row['subject'] in seeds and row['object'] in seeds
             return (row['predicate']=='CAN_PROCESS' and row['subject'] in seeds
                     and row.get('conditions',{}).get('equipment') in seeds
                     and row.get('method')=='explicit_machine_recipe')
@@ -199,6 +203,19 @@ class Retriever:
                 and any(word in query.lower() for word in FOCUSED_FACETS['season_days']+FOCUSED_FACETS['unwatered_growth'])
                 and 'entity:Calendar' not in seeds):
             seeds.append('entity:Calendar')
+        if method in ('C','D') and any(w in query.lower() for w in ('采收','收获','几轮','收几','能收','harvest')):
+            outputs=[r['object'] for seed in seeds for r in self.s.adj.get(seed,[])
+                     if r['predicate']=='GROWS_INTO' and r['id'] not in self.quarantined]
+            seeds=list(dict.fromkeys(seeds+outputs[:3]))
+        if method in ('C','D') and seeds:
+            # Look up an item's origin and use without guessing either
+            # location. Only follow typed ID fields in unquarantined facts.
+            owners=[]
+            for row in self.s.domain['facts']:
+                field={'floor_reward':'item','mine_access':'required_key'}.get(row['predicate'])
+                if field and row['id'] not in self.quarantined and isinstance(row['value'],dict):
+                    if row['value'].get(field) in seeds:owners.append(row['subject'])
+            seeds=list(dict.fromkeys(seeds+owners[:3]))
         if (method in ('C','D') and 'entity:Buffs' in self.s.records['entities']
                 and any(word in query.lower() for word in FOCUSED_FACETS['buff_profile']+FOCUSED_FACETS['buff_stacking'])):
             # A tool call may name a comparison dish but supply IDs only for
@@ -219,10 +236,22 @@ class Retriever:
         base_scores={}
         for r in all_rows:
             access['index_records_scored']+=1;score=relevance(query,r,seeds if method!='A' else ())
+            if method in ('C','D') and r['subject'] in seeds and (not r.get('object') or r['object'] in seeds):
+                score+=1.25
             base_scores[r['id']]=score
             for eid in r['evidence_ids']:
                 p=self.s.records['evidence'][eid]['page_id'];page_scores[p]=max(page_scores[p],score)
         pages=sorted(page_scores,key=lambda p:(-page_scores[p],p))[:budget['pages']]
+        if method in ('C','D'):
+            # Reserve one source per named subject before spending the rest
+            # on neighbors. Never pull a page outside the original page cap.
+            preferred=[]
+            for seed in seeds:
+                direct=[r for r in all_rows if r['subject']==seed and not r.get('object') and r['evidence_ids']]
+                if direct:
+                    best=max(direct,key=lambda r:base_scores[r['id']])
+                    preferred.append(self.s.records['evidence'][best['evidence_ids'][0]]['page_id'])
+            pages=list(dict.fromkeys(preferred+pages))[:budget['pages']]
         page_phase=time.perf_counter()-start
         pool=[r for r in all_rows if any(self.s.records['evidence'][eid]['page_id'] in pages for eid in r['evidence_ids'])]
         nodes=set(seeds);distance={n:0 for n in nodes};traversed=[]
@@ -247,7 +276,7 @@ class Retriever:
         # BQ and D share exactly this generic reranker. No graph-path feature is passed.
         rank_trace=None
         if method in ('BQ','D'):
-            pool=sorted(pool,key=lambda r:(-relevance(query,r,seeds),r['id']))
+            pool=sorted(pool,key=lambda r:(-base_scores[r['id']],r['id']))
             from .reranking import rerank
             pool,rank_trace=rerank(self.s,pool,query,conditions,seeds,query_regions,rerank_model,image_budget=budget['images'])
         trace={'trace_id':ident('retrieval',self.s.id,query,seeds,conditions,method,time.time_ns()),'method':method,'query':query,

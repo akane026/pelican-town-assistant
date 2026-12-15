@@ -1,0 +1,13 @@
+{
+  "id": "F05",
+  "category": "钓鱼",
+  "source": "constructed",
+  "question": "秋天雨夜十一点，海滩还能钓到鳗鱼吗？持续到几点？",
+  "expected": [
+    "可钓",
+    "16点至凌晨2点"
+  ],
+  "references": [
+    "https://stardewvalleywiki.com/Eel"
+  ]
+}

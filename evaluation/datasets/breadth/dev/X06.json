@@ -1,0 +1,15 @@
+{
+  "id": "X06",
+  "category": "联合决策",
+  "source": "constructed",
+  "question": "做一份南瓜汤要什么？普通品质南瓜汤和咖啡同时生效，幸运、防御和速度各有多少？",
+  "expected": [
+    "南瓜和奶各一",
+    "幸运2、防御2、速度1"
+  ],
+  "references": [
+    "https://stardewvalleywiki.com/Pumpkin_Soup",
+    "https://stardewvalleywiki.com/Coffee",
+    "https://stardewvalleywiki.com/Buffs"
+  ]
+}

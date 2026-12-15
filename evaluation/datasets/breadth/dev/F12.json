@@ -1,0 +1,14 @@
+{
+  "id": "F12",
+  "category": "钓鱼",
+  "source": "constructed",
+  "question": "夏季晴天，上午十一点和下午一点，哪个时段在镇上海边能同时钓到金枪鱼和河豚？",
+  "expected": [
+    "下午一点均可",
+    "十一点没有河豚"
+  ],
+  "references": [
+    "https://stardewvalleywiki.com/Tuna",
+    "https://stardewvalleywiki.com/Pufferfish"
+  ]
+}

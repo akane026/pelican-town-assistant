@@ -1,0 +1,17 @@
+{
+  "id": "L05",
+  "category": "追问",
+  "source": "constructed",
+  "question": "花舞节上午十点到，我和一个可邀请村民只有三心，可以跳舞吗？",
+  "turns": [
+    "如果四心了呢？地点也告诉我。"
+  ],
+  "expected": [
+    "三心不够",
+    "四心达到门槛",
+    "煤矿森林"
+  ],
+  "references": [
+    "https://stardewvalleywiki.com/Flower_Dance"
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "id": "M06",
+  "category": "矿洞",
+  "source": "constructed",
+  "question": "第一次下普通矿井，走了四层天黑了。下次能坐电梯去第4层吗？",
+  "expected": [
+    "不能",
+    "5层首个存点",
+    "梯子从1层开始"
+  ],
+  "references": [
+    "https://stardewvalleywiki.com/The_Mines"
+  ]
+}

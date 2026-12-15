@@ -229,7 +229,9 @@ def parse_page(source,assets):
         if description:
             info['Description'] = {'value':tx(description),'quote':tx(description),'locator':'#infoboxtable/description'}
     kind='crop' if 'Seed' in info and 'Growth Time' in info else 'seed' if 'Crop' in info else 'equipment' if 'Ingredients' in info else 'reference'
-    if ({'Equipment','Ingredients','Processing Time'}<=info.keys() and
+    if {'Location','Season','Time','Weather','Behavior','Difficulty'}<=info.keys():
+        kind='fish'
+    elif ({'Equipment','Ingredients','Processing Time'}<=info.keys() and
             (len(info['Equipment']['links'])==1 or 'Artisan_Goods' in info.get('Source',{}).get('links',[]))):
         kind='product'
     elif {'Recipe Source(s)','Ingredients'}<=info.keys() and 'Cooking' in info.get('Source',{}).get('links',[]):
@@ -275,7 +277,9 @@ def extract_structural(bundle,assets,aliases=None):
             fid=fact(product,'recipe_mail',{'npc':npc,'minimum_hearts':hearts},'friendship_hearts',ev)
             rid=edge(product,'RECIPE_MAILED_BY',npc,ev,{'minimum_hearts':hearts})
             rels[rid]['support_fact_ids']=[fid]
-    main=node(page,{'crop':'Crop','seed':'Seed','equipment':'Equipment','product':'Product','cooked_product':'Product'}.get(bundle['type'],'Item'))
+    from .wiki_rules import REFERENCE_TYPES, extract_rules
+    main=node(page,REFERENCE_TYPES.get(page) or {'crop':'Crop','seed':'Seed','equipment':'Equipment','product':'Product','cooked_product':'Product'}.get(bundle['type'],'Item'))
+    extract_rules(bundle, main, node, fact, edge, evidence, facts)
     if ('Crafting' in info.get('Source',{}).get('links',[]) and 'Ingredients' in info and
             info.get('Recipe Source',{}).get('value')=='Starter'):
         amounts=cooking_ingredients(info['Ingredients'])
@@ -458,6 +462,7 @@ def extract_structural(bundle,assets,aliases=None):
             fact(main,'harvest_window',window,'season_days',evidence(block['text'],block['locator']),method='text_pattern')
             break
     for label,pred,unit in [('Growth Time','growth_days','growth_nights'),('Season','season','season'),('Crop','grows_into','entity')]:
+        if bundle['type']=='fish':continue
         if label not in info:continue
         if mixed and pred in ('growth_days','season'):continue
         row=info[label];val=row['value'];ev=evidence(row['quote'],row['locator'])

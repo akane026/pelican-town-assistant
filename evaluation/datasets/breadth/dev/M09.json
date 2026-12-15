@@ -1,0 +1,13 @@
+{
+  "id": "M09",
+  "category": "矿洞",
+  "source": "constructed",
+  "question": "有骷髅钥匙进骷髅洞之后，是否也会解锁每五层一次的永久存点？",
+  "expected": [
+    "钥匙用于进入",
+    "没有电梯和存点"
+  ],
+  "references": [
+    "https://stardewvalleywiki.com/Skull_Cavern"
+  ]
+}

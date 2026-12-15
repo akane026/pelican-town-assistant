@@ -1,0 +1,13 @@
+{
+  "id": "R09",
+  "category": "村民",
+  "source": "constructed",
+  "question": "还没交往，现在刚到七心，能靠送花束直接解锁最后两颗心吗？",
+  "expected": [
+    "可约会村民先到八心",
+    "七心不够"
+  ],
+  "references": [
+    "https://stardewvalleywiki.com/Friendship"
+  ]
+}

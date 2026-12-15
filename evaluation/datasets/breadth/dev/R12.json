@@ -1,0 +1,13 @@
+{
+  "id": "R12",
+  "category": "村民",
+  "source": "constructed",
+  "question": "约会对象九心和未交往八心的可攻略角色，如果都不聊天，谁还会掉好感？",
+  "expected": [
+    "约会九心会掉",
+    "未交往八心不掉"
+  ],
+  "references": [
+    "https://stardewvalleywiki.com/Friendship"
+  ]
+}

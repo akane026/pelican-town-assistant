@@ -1,0 +1,13 @@
+{
+  "id": "U04",
+  "category": "边界",
+  "source": "constructed",
+  "question": "我没给你存档，帮我看我这周究竟已经给潘妮送了几份礼物。",
+  "expected": [
+    "不猜个人状态",
+    "提示核对记录"
+  ],
+  "references": [
+    "https://stardewvalleywiki.com/Friendship"
+  ]
+}

@@ -325,6 +325,8 @@ def validate_answer(answer,evidence,calculations,inputs,*,visual_receipts=None):
     # Formatting ordinals at the beginning of a list line are not game values.
     # A decimal (1.5 days), a stage ordinal, and a value in a link label remain.
     prose=re.sub(r'(?m)^\s*\d{1,3}(?:\.\s+|[)）、]\s*)','',prose)
+    from .wiki_rules import clock_mentions
+    prose=clock_mentions(prose,cited)
     numbers=re.findall(r'(?<![A-Za-z0-9])\d+(?:\.\d+)?',prose)
     return {'invalid_references':not set(refs)<=set(evidence) or not set(calc)<=set(calculations) or not set(visual)<=set(visual_receipts),
             'unsupported_numbers':sorted({n for n in numbers if n not in allowed and str(float(n)) not in allowed}
@@ -495,6 +497,10 @@ def validate_knowledge_sections(proposed,goals,evidence,inputs):
             errors.append({'goal_id':g['id'],'reason':'UNVERIFIED_PLAYER_RECIPE_STATE',
                            'hint':'未明确说明学习状态。仅说明有证据的解锁条件，建议玩家确认是否收到信或学过配方。'})
             continue
+        if g and all(ref in evidence for ref in refs):
+            from .wiki_rules import reference_explanation
+            section={**section,'text':reference_explanation(section['text'],g.get('user_quote',''),
+                                                           [evidence[ref] for ref in refs])}
         check=validate_answer({'answer_text':section.get('text'),'claim_evidence_refs':refs,'calculation_trace_refs':[]},evidence,{},inputs)
         if not g or g['kind'] not in ('knowledge','explanation') or check['invalid_references'] or check['unsupported_numbers'] or not goal_evidence_matches(g,refs,evidence):
             errors.append({'goal_id':section.get('goal_id'),'reason':'SECTION_EVIDENCE_OR_GOAL_MISMATCH','validation':check});continue
@@ -985,6 +991,7 @@ class Agent:
             unlock=any(r.get('predicate') in ('recipe_mail','recipe_broadcast') for r in evidence.values())
             messages[0]={'role':'system','content':SYSTEM+'\nTASK_STATE:'+canonical(planning_state(task))
                          +('\n原文名称索引，仅供选择工具参数，不是事实或玩家确认。已有 ID 无需重复解析。回答沿用玩家原名，不给物品编造别称：'+canonical(hints) if hints else '')
+                         +'\n知识段优先引用已取回的 fact 或 relation ID。节日日期先查 festival_schedule，不追问玩家已明确的节日。鱼类查 catch_window，保留地点例外，Rain Totem 是求雨图腾，不是魔法鱼饵。时段保留原文 am/pm。送礼分别核对每日和每周限制。'
                          +'\n能否达成个人目标须核对全部前提，通用背景不能代替个人判断。缺条件时用 request_clarification，缺截图或选区用 image_region，缺模组参数用 mod_rules。'
                          +'\n追问前先用 update_task_state 保存用户已明确的物品和数量，后续仅更新新补充的条件，不要拼接上轮和本轮原话。分别核实收集包的单项条件和整包完成条件，引用该包的 requirements 与 choose_k。'
                          +('\n比较中以下对象的增益超出上一证据包容量。请先按单个对象重新 retrieve_knowledge 查询 buff_profile，引用各自依据后再解释替换和叠加：'+canonical(absent) if absent else '')

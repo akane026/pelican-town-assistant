@@ -1,0 +1,13 @@
+{
+  "id": "U12",
+  "category": "边界",
+  "source": "constructed",
+  "question": "展台已经有6类了，假设每多摆一种还能继续加5分，请按原版判断这个前提，再说明能加到多少。",
+  "expected": [
+    "前提不成立",
+    "类别封顶30"
+  ],
+  "references": [
+    "https://stardewvalleywiki.com/Stardew_Valley_Fair"
+  ]
+}

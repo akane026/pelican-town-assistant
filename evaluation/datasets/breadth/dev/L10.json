@@ -1,0 +1,16 @@
+{
+  "id": "L10",
+  "category": "追问",
+  "source": "constructed",
+  "question": "秋天雨天五点，镇上的河里有大眼鱼吗？",
+  "turns": [
+    "我是指下午五点，不用特殊鱼饵。"
+  ],
+  "expected": [
+    "先澄清早晚或分情况",
+    "下午可钓"
+  ],
+  "references": [
+    "https://stardewvalleywiki.com/Walleye"
+  ]
+}

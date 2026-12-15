@@ -1,0 +1,14 @@
+{
+  "id": "J04",
+  "category": "节日",
+  "source": "https://www.reddit.com/r/StardewValley/comments/1u42kdz/",
+  "question": "展览会上农产品展台拿第一至少几分？多摆几类物品能加几分，有封顶吗？",
+  "expected": [
+    "至少90分",
+    "每类5分",
+    "最多30分"
+  ],
+  "references": [
+    "https://stardewvalleywiki.com/Stardew_Valley_Fair"
+  ]
+}

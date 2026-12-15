@@ -1,0 +1,14 @@
+{
+  "id": "U03",
+  "category": "边界",
+  "source": "constructed",
+  "question": "我不知道自己有没有送过花束，八心不聊天会掉好感吗？请分情况说明。",
+  "expected": [
+    "未送达上限停",
+    "已约会八心仍掉",
+    "不擅自判存档"
+  ],
+  "references": [
+    "https://stardewvalleywiki.com/Friendship"
+  ]
+}

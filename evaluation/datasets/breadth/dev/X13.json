@@ -1,0 +1,15 @@
+{
+  "id": "X13",
+  "category": "联合决策",
+  "source": "constructed",
+  "question": "普通品质无职业，8个小麦和3个啤酒花分开酿。比较两批总销售额和成品单价，哪个总价高，哪个单价高？",
+  "expected": [
+    "啤酒1600g、淡啤酒900g",
+    "啤酒总价高",
+    "淡啤酒300g单价高于200g"
+  ],
+  "references": [
+    "https://stardewvalleywiki.com/Beer",
+    "https://stardewvalleywiki.com/Pale_Ale"
+  ]
+}

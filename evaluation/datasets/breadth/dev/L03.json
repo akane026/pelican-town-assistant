@@ -1,0 +1,17 @@
+{
+  "id": "L03",
+  "category": "追问",
+  "source": "constructed",
+  "question": "我在普通矿井第一次到第40层，电梯能回40层吗？",
+  "turns": [
+    "刚才地点说错了，是沙漠的骷髅洞，没装模组。还能接着上次吗？"
+  ],
+  "expected": [
+    "矿井能",
+    "骷髅洞没有电梯"
+  ],
+  "references": [
+    "https://stardewvalleywiki.com/The_Mines",
+    "https://stardewvalleywiki.com/Skull_Cavern"
+  ]
+}

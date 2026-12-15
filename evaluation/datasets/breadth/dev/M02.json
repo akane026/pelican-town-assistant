@@ -1,0 +1,13 @@
+{
+  "id": "M02",
+  "category": "矿洞",
+  "source": "https://www.reddit.com/r/StardewValley/comments/1mccywj/",
+  "question": "普通矿井可以坐电梯，那沙漠骷髅洞昨天挖到了第35层，今天能接着下吗？没装模组。",
+  "expected": [
+    "骷髅洞没有电梯",
+    "重新从头下"
+  ],
+  "references": [
+    "https://stardewvalleywiki.com/Skull_Cavern"
+  ]
+}

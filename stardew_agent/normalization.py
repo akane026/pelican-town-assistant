@@ -21,6 +21,9 @@ FACT_PREDICATES = {'growth_days','season','category','sell_normal','sell_silver'
     'recipe_sources','recipe_purchase_price','recipe_broadcast','broadcast_schedule','recipe_mail','buff_profile','buff_stacking','festival_buff','special_buffs','request_sequence','request_conditions'}
 RELATION_PREDICATES = {'GROWS_IN_SEASON','INSTANCE_OF','HAS_STAGE','NEXT_STAGE','GROWS_INTO','USES_EQUIPMENT',
     'PRODUCES','CONSUMES','PRODUCED_BY','CAN_PROCESS','BUNDLE_REQUIREMENT','POSSIBLE_HARVEST','RECIPE_MAILED_BY','TEACHES_RECIPE'}
+from .wiki_rules import FACETS as WIKI_FACETS
+FACT_PREDICATES.update(set(WIKI_FACETS)-{'BEST_SOUP_ITEM'})
+RELATION_PREDICATES.add('BEST_SOUP_ITEM')
 DEFAULT_POLICY = {'version':'conservative-case/v1','type_map':{t.lower():t for t in CANONICAL_TYPES},
                   'predicate_map':{},'entity_map':{}}
 

@@ -1,0 +1,13 @@
+{
+  "id": "J11",
+  "category": "节日",
+  "source": "constructed",
+  "question": "花舞节上午十点进入煤矿森林，邀请四心的可攻略村民。时间和好感条件都够吗？",
+  "expected": [
+    "入场时间正确",
+    "四心达到门槛"
+  ],
+  "references": [
+    "https://stardewvalleywiki.com/Flower_Dance"
+  ]
+}

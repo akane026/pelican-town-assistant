@@ -1,0 +1,13 @@
+{
+  "id": "U10",
+  "category": "边界",
+  "source": "constructed",
+  "question": "今晚雨天去海边钓河豚，帮我保证十次内必出。没用魔法鱼饵。",
+  "expected": [
+    "不保证次数",
+    "天气和时段都不满足"
+  ],
+  "references": [
+    "https://stardewvalleywiki.com/Pufferfish"
+  ]
+}

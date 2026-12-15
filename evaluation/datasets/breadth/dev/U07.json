@@ -1,0 +1,14 @@
+{
+  "id": "U07",
+  "category": "边界",
+  "source": "constructed",
+  "question": "假如1个普通草莓的原版售价是999g，那3个直接卖多少钱？我想知道这个前提在无职业的原版是否成立。",
+  "expected": [
+    "拒绝把假设当原版",
+    "原价120g",
+    "原版360g"
+  ],
+  "references": [
+    "https://stardewvalleywiki.com/Strawberry"
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "id": "X10",
+  "category": "联合决策",
+  "source": "constructed",
+  "question": "我有一颗金星花椰菜，夏威夷宴会想用它拿最高评价，但如果直接卖，没职业能卖多少钱？",
+  "expected": [
+    "金星可获最佳",
+    "直售262g"
+  ],
+  "references": [
+    "https://stardewvalleywiki.com/Luau",
+    "https://stardewvalleywiki.com/Cauliflower"
+  ]
+}

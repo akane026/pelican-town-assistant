@@ -132,7 +132,7 @@ def retrieval_mentions(query,hits):
             furthest=end
     return [eid for eid,own in matches.items() if own & outer]
 
-def selection_groups(pool, method, *, focus_effects=False, seeds=()):
+def selection_groups(pool, method, *, focus_effects=False, seeds=(), priorities=()):
     """Within the ranked pool, keep a requirement list and its quota together."""
     seen=set()
     pair={'requirements','choose_k'}
@@ -148,6 +148,17 @@ def selection_groups(pool, method, *, focus_effects=False, seeds=()):
                     and row.get('conditions',{}).get('equipment') in seeds
                     and row.get('method')=='explicit_machine_recipe')
         pool=sorted(pool,key=lambda row:not direct_route(row))
+        # Give each explicitly requested operand a first pass before variants
+        # of that same operand. Do not widen recall, visibility or budgets.
+        wanted={(eid,p) for eid,p in priorities if eid in seeds}
+        if wanted:
+            first={}
+            for row in pool:
+                key=(row.get('subject'),row.get('predicate'))
+                if key in wanted:first.setdefault(key,row['id'])
+            leaders=set(first.values())
+            pool=sorted(pool,key=lambda r:0 if r['id'] in leaders else
+                        1 if (r.get('subject'),r.get('predicate')) in wanted else 2)
     for row in pool:
         if row['id'] in seen:continue
         if method in ('C','D') and row.get('predicate') in pair:
@@ -177,7 +188,7 @@ class Retriever:
             if hits:ranked.append({'entity_id':e['id'],'name':e['name'],'type':e['type'],'score':max(len(a) for a in hits),
                 'matched_aliases':hits,'alias_catalog_sha256':self.alias_catalog_sha256})
         return sorted(ranked,key=lambda x:(-x['score'],x['entity_id']))[:5]
-    def retrieve(self,query,*,entity_ids=(),conditions=None,task_id='diagnostic',revision=0,method='D',candidate=False,query_regions=(),rerank_model=None):
+    def retrieve(self,query,*,entity_ids=(),conditions=None,task_id='diagnostic',revision=0,method='D',candidate=False,query_regions=(),rerank_model=None,priorities=()):
         if method not in ('A','A+','B','BQ','C','D'):raise ValidationError('UNKNOWN_RETRIEVAL_METHOD')
         start=time.perf_counter();conditions=conditions or {};seeds=list(entity_ids)
         if not seeds:
@@ -285,6 +296,8 @@ class Retriever:
                'timings':{'page_recall_seconds':page_phase,'total_seconds':time.perf_counter()-start},'execution_mode':'deterministic',
                'reranker':rank_trace['method'] if rank_trace else None,'rerank_trace':rank_trace,
                'limitations':['No learned QM.','Unreviewed visual mappings and identity ambiguity are retained.','Initial evidence may lack rule dependencies.']}
+        if priorities and method in ('C','D'):
+            trace['goal_priorities']=[list(pair) for pair in priorities if pair[0] in seeds]
         selected=[];alignment_ids=[];rejected=[]
         def preview(chosen,alignments):
             facts=[r['id'] for r in chosen if r['id'] in self.s.records['facts']]
@@ -292,7 +305,7 @@ class Retriever:
             return self.bundles.prepare(self.s,facts,rels,seeds,task_id=task_id,revision=revision,trace=trace,candidate=candidate,alignment_ids=alignments)
         focus_effects=(method in ('C','D') and 'entity:Buffs' in seeds
                        and any(word in query.lower() for word in FOCUSED_FACETS['buff_profile']+FOCUSED_FACETS['buff_stacking']))
-        for group in selection_groups(pool,method,focus_effects=focus_effects,seeds=seeds):
+        for group in selection_groups(pool,method,focus_effects=focus_effects,seeds=seeds,priorities=priorities):
             if len(selected)>=budget['final_records']:break
             scope=group[0].get('conditions')
             if isinstance(scope,dict) and any(conditions.get(key) and scope.get(key) not in (None,conditions[key])

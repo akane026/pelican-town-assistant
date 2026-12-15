@@ -22,6 +22,9 @@ def main():
     parser.add_argument('--snapshot-id',required=True)
     parser.add_argument('--online',action='store_true',required=True)
     args=parser.parse_args()
+    if args.method != 'direct' and any(read(file).get('turns') for file in args.cases):
+        parser.error('Only the direct comparator supports follow-up turns')
+    code={p.name:file_hash(p) for p in (ROOT/'stardew_agent').glob('*.py')}
     args.output.mkdir(exist_ok=True,parents=True)
     store=TaskStore(args.output/'tasks.sqlite3')
     runner={'direct':DirectModel,'text':ProductRAG,'graph':GraphOnce}[args.method](
@@ -33,7 +36,7 @@ def main():
         started=time.perf_counter()
         report=dict(case=case['id'],question=case['question'],manifest_sha256=file_hash(file),
                     snapshot=args.snapshot_id,method=args.method,
-                    code={p.name:file_hash(p) for p in (ROOT/'stardew_agent').glob('*.py')})
+                    code=code)
         with output.open('x',encoding='utf-8') as f:json.dump(report,f,ensure_ascii=False)
         try:
             task=store.create(args.snapshot_id)
@@ -49,6 +52,9 @@ def main():
                 store.save_runtime(tid,task['revision'],uploaded_images=[uploaded],selected_regions=[region])
                 report.update(image_sha256=spec['sha256'],bbox=spec['bbox'],roi_sha256=region['sha256'])
             report['answer']=runner.run(tid,case['question'])
+            for message in case.get('turns', []):
+                report.setdefault('followups', []).append(
+                    {'question':message, 'answer':runner.run(tid,message)})
         except Exception as exc:
             report['failure']=type(exc).__name__
             raise

@@ -1,5 +1,7 @@
 """Run one frozen player case through a clean candidate workbench over HTTP."""
 import argparse
+from contextlib import contextmanager
+from filelock import FileLock, Timeout
 import base64
 import hashlib
 import json
@@ -133,6 +135,31 @@ def request_case(client, case, manifest, report, key, install, confirm, vision_o
                                             "answer": followup["task"]["answer"], "events": followup["events"][len(detail["events"]):]}
 
 
+@contextmanager
+def provider_slot(directory):
+    """Opt-in concurrency limit shared by isolated HTTP evaluation processes."""
+    limit = directory / ".parallelism"
+    if not limit.is_file():
+        yield
+        return
+    while True:
+        count = int(limit.read_text().strip())
+        if count < 1:
+            raise ValueError("Expected a positive parallelism limit")
+        for index in range(count):
+            slot = FileLock(directory / f".worker-{index}.lock")
+            try:
+                slot.acquire(timeout=0)
+            except Timeout:
+                continue
+            try:
+                yield
+            finally:
+                slot.release()
+            return
+        time.sleep(1)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("install", type=Path)
@@ -159,7 +186,7 @@ def main():
               "code": {p.name: sha(p) for p in sorted((install / "stardew_agent").glob("*.py"))},
               "routes": {}}
     args.output.parent.mkdir(parents=True, exist_ok=True)
-    with args.output.open("x", encoding="utf-8") as output:
+    with provider_slot(args.output.parent), args.output.open("x", encoding="utf-8") as output:
         try:
             with make_server(port=0) as server:
                 thread = threading.Thread(target=server.serve_forever, daemon=True)

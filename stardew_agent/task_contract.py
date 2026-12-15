@@ -205,6 +205,27 @@ def quoted_grade_stock(quote,entity_id,catalog):
         if quality in stock and stock[quality]!=value:return False
         stock[quality]=value
         return True
+    # A single grade heading can govern a coordinated list. Require a complete
+    # noun and count for every item, and never inherit across sentence boundaries.
+    heading = re.compile(r'(?:^|[。；;！!\n])\s*(?P<grade>'+'|'.join(map(re.escape, grades))+
+                         r')(?:品质)?(?:[，,]?\s*(?:无|没|没有)职业(?:加成)?)?\s*[，,:：]\s*')
+    entries = re.compile(count+unit+r'(?P<noun>[^和与及、，,。；;！？?\s\d]+)')
+    for header in heading.finditer(quote):
+        start=header.end()
+        while match:=entries.match(quote,start):
+            # Only a catalogued noun can continue this list. A verb following
+            # the last noun ends the list, it cannot start another operand.
+            lo=match.start('noun')
+            spans=[(lo+len(a),eid) for eid,aliases in catalog.items() for a in aliases
+                   if a and quote[lo:lo+len(a)].casefold()==a.casefold()]
+            if not spans:break
+            end=max(hi for hi,_ in spans)
+            if len({eid for hi,eid in spans if hi==end})!=1:break
+            sep=re.match(r'\s*(?:和|与|以及|及|、)\s*',quote[end:])
+            if not sep and not re.match(r'(?:$|[\s，,。；;！？?]|分开|分别|一起|各自|都|全部)',quote[end:]):break
+            if (end,entity_id) in spans and not record(grades[header['grade']],match):return None
+            if not sep:break
+            start=end+sep.end()
     for quality,words in INPUT_VALUE_WORDS['quality'].items():
         grade='(?:'+'|'.join(map(re.escape,[quality,*words]))+')'
         label=grade+r'\s*(?:的\s*)?'+item+r'(?:s\b)?'
@@ -363,7 +384,7 @@ def parameter_binding(task,rule_id,params,required,*,goal_id=None,identity_alias
             full=turns.get(origin.get('turn_id'),origin.get('quote',''))
             reported=quoted_grade_stock(full,target,identity_aliases or {})
             if reported!=recipe_stock(params):missing.append('inventory')
-            else:bindings[key]=origin
+            else:bindings[key]={**origin,'checked_stock':reported,'checked_entity':target}
         else:bindings[key]=origin
     if conflicts:return {'status':'INPUT_CONFLICT','conflicts':conflicts,'reason':'Tool operands differ from recorded user inputs.'}
     if missing:return {'status':'NEEDS_INPUT','missing_inputs':sorted(missing),'reason':'Record user-supplied operands and their source before execution.'}
@@ -565,13 +586,13 @@ def current_visual_receipts(task,receipts):
         and r.get('automatic_identity_confirmation') is False}
 
 def comparable_batches(goal, matches, *, child_ids=frozenset()):
-    """Compare distinct observed inputs only at the same grade counts and profession."""
+    """Unequal batches require separately grounded quantities in one user turn."""
     from .rules import recipe_stock
     if (goal['kind']!='comparison' or goal['rule_ids']!=['recipe_batches']
             or goal.get('entity_id') or goal.get('params',{}).get('entity_id')
             or goal['inventory_scope']!='observed' or len(goal['product_ids'])<2):
         return []
-    products={};ingredients=set();conditions=set()
+    products={};ingredients=set();conditions=set();counts=set();origins=set()
     for run in matches:
         if (not ({goal['id']}|child_ids).intersection(run.get('goal_ids',[])) or run.get('plan_context')
                 or run.get('parameter_binding',{}).get('status')!='BOUND'):
@@ -582,10 +603,15 @@ def comparable_batches(goal, matches, *, child_ids=frozenset()):
         if product in products or params.get('entity_id') in ingredients:return []
         try:stock=recipe_stock(params)
         except (ValidationError,KeyError,AttributeError):return []
-        conditions.add(canonical([stock,{k:v for k,v in params.items() if k not in ('entity_id','inventory','product_id')}]))
+        binding=run['parameter_binding'].get('parameter_sources',{}).get('inventory',{})
+        origins.add(binding.get('turn_id') if (binding.get('source')=='user_text_extracted'
+                    and binding.get('checked_entity')==params['entity_id'] and binding.get('checked_stock')==stock) else None)
+        counts.add(canonical(stock))
+        conditions.add(canonical([sorted(stock),{k:v for k,v in params.items() if k not in ('entity_id','inventory','product_id')}]))
         products[product]=run['run_id']
         ingredients.add(params['entity_id'])
     if len(conditions)!=1 or set(products)!=set(goal['product_ids']):return []
+    if len(counts)>1 and (not goal.get('source_turn_id') or origins!={goal['source_turn_id']}):return []
     return list(products.values())
 
 def equipment_comparison(goal,goals,current):

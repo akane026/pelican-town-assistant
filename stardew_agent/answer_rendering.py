@@ -264,6 +264,10 @@ def composite_answer(calculations,entities,evidence,checked_sections,goal_covera
         if len(values)<2:continue
         winners=[visual_label(k,entities,display_aliases) for k,v in values.items() if v==max(values.values())]
         paragraphs.append('只比较这几批成品的总售价，'+'、'.join(winners)+('并列' if len(winners)>1 else '')+'最高。未加工的余料另计。')
+        if all('unit_value_g' in r['outputs'] for r in runs):
+            units={r['user_inputs']['product_id']:r['outputs']['unit_value_g'] for r in runs}
+            top=[visual_label(k,entities,display_aliases) for k,v in units.items() if v==max(units.values())]
+            paragraphs.append('按成品单价比较，'+'、'.join(top)+('并列' if len(top)>1 else '')+'最高。')
     confirmed={g['region_id']:g['confirmed_entity_id'] for g in goal_coverage['goals'] if g.get('confirmed_entity_id')}
     paragraphs.extend(f"你在工作台确认的物品是{visual_label(eid,entities,display_aliases)}。" for eid in confirmed.values())
     pending={key:value for key,value in visual_receipts.items() if value.get('region_id') not in confirmed}

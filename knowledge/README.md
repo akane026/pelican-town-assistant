@@ -1,4 +1,4 @@
-# 评审用候选图谱
+# 候选知识图谱
 
 [candidate.zip](candidate.zip) 包含候选图谱、检索索引、Semantica 来源库及所引用的原文、图片与裁剪。包内没有用户账号、对话、个人上传库或 API 密钥。导入方法见[根目录 README](../README.md#第一次在本机运行)。
 
@@ -14,7 +14,7 @@
 
 [版本清单](manifest.json)记录快照编号、压缩包 SHA-256 和数据量。`snapshot-import` 会核验包内资源，`inspect` 会在本机回读图谱。重复导入同一包不会重复创建快照。
 
-## 评审重点
+## 机制与冲突处理
 
 - 六种果树分别绑定生长阶段和室外结果季节。树苗成熟天数限定普通品质。总页与单页对草是否阻碍生长的表述不同。[总页更新记录](https://stardewvalleywiki.com/Fruit_Trees#History)将变化标为 1.6.9。保留该版本记录，未限定版本的 6 对相反事实全部隔离，详见[逐条证据](conflicts.csv)。
 - 大海参的本岛、姜岛和夜市潜艇分开取证。避雷针的作用范围与充电状态影响分开建模。老水手的出现条件和出售吊坠的资格分别核对。
@@ -26,4 +26,4 @@
 
 原文来自 [Stardew Valley Wiki](https://stardewvalleywiki.com/) 各页贡献者。[来源索引](sources.csv)列出页面、修订号、链接及原文摘要。每条图谱证据还保留原文定位。项目对资料做了字段提取、条件规范化、图文对齐、冲突标记与图谱转换。
 
-依据 [Wiki 版权说明](https://stardewvalleywiki.com/Stardew_Valley_Wiki:Copyrights)，适用的 Wiki 内容及其改编资料按 [CC BY-NC-SA 3.0](https://creativecommons.org/licenses/by-nc-sa/3.0/) 共享，另有标注的内容按原标注处理。游戏及相关图像权利归原权利人。本包供非商业课程评审，未获得官方背书。
+依据 [Wiki 版权说明](https://stardewvalleywiki.com/Stardew_Valley_Wiki:Copyrights)，适用的 Wiki 内容及其改编资料按 [CC BY-NC-SA 3.0](https://creativecommons.org/licenses/by-nc-sa/3.0/) 共享，另有标注的内容按原标注处理。游戏及相关图像权利归原权利人。本包用于非商业课程项目，未获得官方背书。

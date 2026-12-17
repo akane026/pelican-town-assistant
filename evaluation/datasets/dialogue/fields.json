@@ -1,0 +1,14 @@
+{
+  "D01": ["Friendship.friendship_decay", "Friendship.friendship_decay"],
+  "D02": ["Ancient_Fruit.season Crops.season_carry", "Ancient_Fruit.season"],
+  "D03": ["Catfish.catch_window", "Pufferfish.catch_window Super_Cucumber.catch_window"],
+  "D04": ["Poppyseed_Muffin.recipe_broadcast The_Queen_of_Sauce.broadcast_schedule", "The_Queen_of_Sauce.broadcast_schedule"],
+  "D05": ["Cranberries.category Wine.value_formula", "Strawberry.category Jelly.value_formula"],
+  "D06": ["Lightning_Rod.protection", "Lightning_Rod.interception"],
+  "D07": ["Calendar.unwatered_growth", "Blacksmith.watering_upgrade"],
+  "D08": ["Buffs.buff_stacking", "Buffs.buff_stacking Spicy_Eel.buff_profile Coffee.buff_profile"],
+  "D09": ["Speed-Gro.speed_regrowth", "Speed-Gro.speed_regrowth Strawberry.regrowth"],
+  "D10": ["Cherry_Tree.growth_days Cherry_Tree.season"],
+  "D11": ["Buffs.buff_stacking"],
+  "D12": ["Buffs.buff_stacking Pale_Ale.buff_profile"]
+}

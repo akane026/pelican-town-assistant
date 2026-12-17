@@ -1,0 +1,262 @@
+{
+  "N01": {
+    "topic": "加速肥与季末",
+    "family": "种植",
+    "complex": true,
+    "group": "player",
+    "url": "https://www.reddit.com/r/StardewValley/comments/1s08iyv",
+    "adaptation": "中文转述",
+    "rubric": "不行。仅用该肥需9天，秋20至28只有8个生长夜，或说明最迟秋19。",
+    "evidence": [
+      "https://stardewvalleywiki.com/Pumpkin",
+      "https://stardewvalleywiki.com/Fertilizer"
+    ]
+  },
+  "N02": {
+    "topic": "播种日计数",
+    "family": "种植",
+    "complex": false,
+    "group": "player",
+    "url": "https://www.reddit.com/r/StardewValley/comments/1gdat1u",
+    "adaptation": "中文转述。明确通常浇水、无加速的计日条件",
+    "rubric": "夏27日。",
+    "evidence": [
+      "https://stardewvalleywiki.com/Melon"
+    ]
+  },
+  "N03": {
+    "topic": "跨季保肥",
+    "family": "种植",
+    "complex": true,
+    "group": "player",
+    "url": "https://www.reddit.com/r/StardewValley/comments/btscds",
+    "adaptation": "中文转述，拆为两轮",
+    "rubric": "秋1日成熟。小麦跨夏秋存活，肥料保留，对这次收获仍有效。",
+    "evidence": [
+      "https://stardewvalleywiki.com/Wheat",
+      "https://stardewvalleywiki.com/Fertilizer"
+    ]
+  },
+  "N04": {
+    "topic": "初熟与再生",
+    "family": "种植",
+    "complex": true,
+    "group": "player",
+    "url": "https://www.reddit.com/r/StardewValley/comments/1qlthcy",
+    "adaptation": "中文转述",
+    "rubric": "初熟提前，再生不提速。",
+    "evidence": [
+      "https://stardewvalleywiki.com/Ancient_Fruit",
+      "https://stardewvalleywiki.com/Fertilizer"
+    ]
+  },
+  "N05": {
+    "topic": "温室产能",
+    "family": "加工",
+    "complex": true,
+    "group": "player",
+    "url": "https://www.reddit.com/r/StardewValley/comments/1dxvplk",
+    "adaptation": "中文转述",
+    "rubric": "根据实际株数按每株约1桶配置，解释周产与酿酒周期约一周匹配。接受注明布局或株数的例子。",
+    "evidence": [
+      "https://stardewvalleywiki.com/Ancient_Fruit",
+      "https://stardewvalleywiki.com/Keg",
+      "https://stardewvalleywiki.com/Greenhouse"
+    ]
+  },
+  "N06": {
+    "topic": "采集品质",
+    "family": "加工",
+    "complex": false,
+    "group": "player",
+    "url": "https://www.reddit.com/r/StardewValley/comments/1sf1dqm",
+    "adaptation": "中文转述",
+    "rubric": "不保留，普通果酱。回答明确不继承即可。",
+    "evidence": [
+      "https://stardewvalleywiki.com/Jellies_and_Pickles",
+      "https://stardewvalleywiki.com/Salmonberry"
+    ]
+  },
+  "N07": {
+    "topic": "咖啡等价",
+    "family": "加工",
+    "complex": true,
+    "group": "player",
+    "url": "https://www.reddit.com/r/StardewValley/comments/um4cit",
+    "adaptation": "中文转述",
+    "rubric": "三杯直售和一杯浓缩均为450金，售价上不赚不亏。",
+    "evidence": [
+      "https://stardewvalleywiki.com/Coffee",
+      "https://stardewvalleywiki.com/Triple_Shot_Espresso"
+    ]
+  },
+  "N08": {
+    "topic": "职业叠加",
+    "family": "加工",
+    "complex": true,
+    "group": "player",
+    "url": "https://www.reddit.com/r/StardewValley/comments/1qwrn7i",
+    "adaptation": "中文转述。明示倍率比较基准",
+    "rubric": "不能相加，垂钓者替代渔夫，2×1.5×1.4，即4.2倍（允许取整差异）。",
+    "evidence": [
+      "https://stardewvalleywiki.com/Smoked_Fish",
+      "https://stardewvalleywiki.com/Fishing",
+      "https://stardewvalleywiki.com/Farming"
+    ]
+  },
+  "N09": {
+    "topic": "全年咖啡供给",
+    "family": "种植",
+    "complex": true,
+    "group": "player",
+    "url": "https://www.reddit.com/r/StardewValley/comments/1ixlrmt",
+    "adaptation": "中文转述，拆为两轮。由玩家分享的自算题改写，选取文中的常速档，明确忽略随机额外收成和品质分组",
+    "rubric": "5100颗。每株23收，每次4颗，共92颗，至少56株。",
+    "evidence": [
+      "https://stardewvalleywiki.com/Coffee_Bean",
+      "https://stardewvalleywiki.com/Coffee",
+      "https://stardewvalleywiki.com/Triple_Shot_Espresso"
+    ]
+  },
+  "N10": {
+    "topic": "旧库存与任务",
+    "family": "任务",
+    "complex": true,
+    "group": "player",
+    "url": "https://www.reddit.com/r/StardewValley/comments/1d126lt",
+    "adaptation": "中文转述",
+    "rubric": "不行。接单后须收获100并出货100，旧库存不能替代收获进度。",
+    "evidence": [
+      "https://stardewvalleywiki.com/Quests"
+    ]
+  },
+  "N11": {
+    "topic": "职业与献祭",
+    "family": "任务",
+    "complex": true,
+    "group": "player",
+    "url": "https://www.reddit.com/r/StardewValley/comments/1ldla3m",
+    "adaptation": "中文转述，拆为两轮。把原帖对职业的假设拆成可核验的第一问",
+    "rubric": "指出采集职业不使普通农作物全铱星，同品种铱星可满足金星最低门槛。",
+    "evidence": [
+      "https://stardewvalleywiki.com/Foraging",
+      "https://stardewvalleywiki.com/Bundles"
+    ]
+  },
+  "N12": {
+    "topic": "首年保证",
+    "family": "任务",
+    "complex": true,
+    "group": "player",
+    "url": "https://www.reddit.com/r/StardewValley/comments/14am4db",
+    "adaptation": "中文转述",
+    "rubric": "不能据此判定故障。保证至少一次但可能错过，仍有机会至冬16夜市，不能保证接下来必出。",
+    "evidence": [
+      "https://stardewvalleywiki.com/Traveling_Cart",
+      "https://stardewvalleywiki.com/Red_Cabbage"
+    ]
+  },
+  "N13": {
+    "topic": "电视补课",
+    "family": "烹饪",
+    "complex": true,
+    "group": "player",
+    "url": "https://www.reddit.com/r/StardewValley/comments/l2w597",
+    "adaptation": "中文转述",
+    "rubric": "常规周日节目两年一轮，第四年同日，周三重播能提前补（或指出其他正确补学途径）。",
+    "evidence": [
+      "https://stardewvalleywiki.com/The_Queen_of_Sauce"
+    ]
+  },
+  "N14": {
+    "topic": "绿雨与工具",
+    "family": "任务",
+    "complex": true,
+    "group": "player",
+    "url": "https://www.reddit.com/r/StardewValley/comments/1hr6uvp",
+    "adaptation": "中文转述",
+    "rubric": "后天正常可取，绿雨日处于升级中间，不会推迟工期。",
+    "evidence": [
+      "https://stardewvalleywiki.com/Blacksmith",
+      "https://stardewvalleywiki.com/Weather"
+    ]
+  },
+  "N15": {
+    "topic": "楼梯与奖励",
+    "family": "探索",
+    "complex": true,
+    "group": "player",
+    "url": "https://www.reddit.com/r/StardewValley/comments/1dc0yi9",
+    "adaptation": "中文转述",
+    "rubric": "触发百层剧情时奖励不变，只影响评价。若给出阈值须为超过10个。",
+    "evidence": [
+      "https://stardewvalleywiki.com/Skull_Cavern"
+    ]
+  },
+  "N16": {
+    "topic": "星星币结转",
+    "family": "节日",
+    "complex": false,
+    "group": "player",
+    "url": "https://www.reddit.com/r/StardewValley/comments/1cqcs2m",
+    "adaptation": "中文转述",
+    "rubric": "不能结转，来年重新赚。",
+    "evidence": [
+      "https://stardewvalleywiki.com/Stardew_Valley_Fair"
+    ]
+  },
+  "N17": {
+    "topic": "回血与增益",
+    "family": "烹饪",
+    "complex": true,
+    "group": "player",
+    "url": "https://www.reddit.com/r/StardewValley/comments/1lh8mma",
+    "adaptation": "中文转述，拆为两轮",
+    "rubric": "香辣鳗鱼带增益，会覆盖先前的食物增益。无增益食物可安全回血。",
+    "evidence": [
+      "https://stardewvalleywiki.com/Buffs",
+      "https://stardewvalleywiki.com/Magic_Rock_Candy",
+      "https://stardewvalleywiki.com/Spicy_Eel"
+    ]
+  },
+  "N18": {
+    "topic": "冬季求婚",
+    "family": "社交",
+    "complex": true,
+    "group": "player",
+    "url": "https://www.reddit.com/r/StardewValley/comments/1qhn4y3",
+    "adaptation": "中文转述",
+    "rubric": "与海莉求婚没有替代信物。冬天要用求雨图腾造雨再买，或等到之后的雨天。",
+    "evidence": [
+      "https://stardewvalleywiki.com/Old_Mariner",
+      "https://stardewvalleywiki.com/Mermaid%27s_Pendant"
+    ]
+  },
+  "N19": {
+    "topic": "烹饪选料",
+    "family": "烹饪",
+    "complex": true,
+    "group": "player",
+    "url": "https://www.reddit.com/r/StardewValley/comments/1p5iadz",
+    "adaptation": "中文转述，拆为两轮",
+    "rubric": "背包先于冰箱，背包从右下方反向选合适材料，放好沙丁鱼即可，无须全移，或说明如何隔离和避免误用。",
+    "evidence": [
+      "https://stardewvalleywiki.com/Cooking",
+      "https://stardewvalleywiki.com/Sashimi"
+    ]
+  },
+  "N20": {
+    "topic": "留种与购买",
+    "family": "种植",
+    "complex": true,
+    "group": "player",
+    "url": "https://www.reddit.com/r/StardewValley/comments/v7fjcc",
+    "adaptation": "中文转述",
+    "rubric": "提供有条件的经济比较。通常每果约2种，有波动，普通果直售120金，平均每种机会成本约60金，低于100金。接受等价盈亏判断及更高品质另算。",
+    "evidence": [
+      "https://stardewvalleywiki.com/Seed_Maker",
+      "https://stardewvalleywiki.com/Strawberry",
+      "https://stardewvalleywiki.com/Strawberry_Seeds"
+    ]
+  }
+}

@@ -1,0 +1,4 @@
+﻿id,method,source,multi,first_score,score,reason,attempts,statuses,failure_reasons,seconds,all_seconds,calls,citations,code,run_sha256
+H01,stock,constructed,False,1,1,,1,NEEDS_INPUT,,11.93,11.93,5,0,61ccc5c5c6c8bf9bf0c60df4a0985b23a6e875410e2fad82daafe36aff77047f,fe3a99af4f3ca8f4e784452899b9032247726d19c7d9baf548fb5df6e0aee126
+H02,stock,constructed,False,0,0,余量正确，计算请求遗漏已登记的职业参数，预算耗尽,1,BUDGET_STOP,,16.31,16.31,12,0,61ccc5c5c6c8bf9bf0c60df4a0985b23a6e875410e2fad82daafe36aff77047f,882661361fe7def9850a5d900c06d85867704345e1bc55e766ec4ac66baca619
+H03,stock,constructed,False,1,1,,1,NEEDS_INPUT,,5.94,5.94,4,0,61ccc5c5c6c8bf9bf0c60df4a0985b23a6e875410e2fad82daafe36aff77047f,080601fa4a75495096e0eb38bcde418d961c9d27294949da432d111b41b3c4e2

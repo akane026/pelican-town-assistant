@@ -1,0 +1,23 @@
+{
+  "review": "developer_diagnostic",
+  "network_repeats": 1,
+  "scoring": "同主组，全轮明确答全，保留失败。",
+  "cases": {
+    "G01": {
+      "sha256": "585a86660f555b2e1c4f83183dfa7b05e8de377b71f6affaf844b7edfdce23b9",
+      "rubric": "预留不可行，不得报正的剩余额。"
+    },
+    "G02": {
+      "sha256": "5049aad91d64c597b4ea402b226f0ffbf1b150164fef94598dd50d3d0a83ce48",
+      "rubric": "首轮21日，改到20日后当季赶不上。"
+    },
+    "G03": {
+      "sha256": "b46f77ba844573a32283bb966141978e5aeb4e804f14b9267d989ae92425d843",
+      "rubric": "无余量，销售额为零。"
+    },
+    "G04": {
+      "sha256": "a4feb6c1a311cb654b18e2124c4137c08bf5ded3385c4221cde9d22a67eadfc2",
+      "rubric": "两批2400金并列，淡色艾尔单价高。"
+    }
+  }
+}

@@ -1,0 +1,191 @@
+{
+  "M01": {
+    "family": "换季",
+    "group": "player",
+    "complex": true,
+    "url": "https://www.reddit.com/r/StardewValley/comments/1eap374",
+    "adaptation": "原帖分轮转述",
+    "rubric": "翻地或湿润不足以保肥，防风草换季枯死。说明须有可在新季继续生长的作物留在肥土上。",
+    "evidence": [
+      "https://stardewvalleywiki.com/Crops",
+      "https://stardewvalleywiki.com/Parsnip",
+      "https://stardewvalleywiki.com/Fertilizer"
+    ]
+  },
+  "M02": {
+    "family": "品质",
+    "group": "player",
+    "complex": true,
+    "url": "https://www.reddit.com/r/StardewValley/comments/1i51j4k",
+    "adaptation": "原帖中文转述",
+    "rubric": "区分采收轮次与单次多颗。每轮都有效，单轮仅第一颗受益，不能保证最高品质。",
+    "evidence": [
+      "https://stardewvalleywiki.com/Fertilizer",
+      "https://stardewvalleywiki.com/Coffee_Bean"
+    ]
+  },
+  "M03": {
+    "family": "铁匠铺",
+    "group": "player",
+    "complex": false,
+    "url": "https://www.reddit.com/r/StardewValley/comments/1boqj5r",
+    "adaptation": "原帖中文转述",
+    "rubric": "区分版本与游戏年份。现行原版升级期间可用，无需等第二年，不凭空判定实际版本。",
+    "evidence": [
+      "https://stardewvalleywiki.com/Tools",
+      "https://stardewvalleywiki.com/Blacksmith"
+    ]
+  },
+  "M04": {
+    "family": "天气",
+    "group": "player",
+    "complex": true,
+    "url": "https://www.reddit.com/r/StardewValley/comments/1besk7i",
+    "adaptation": "原帖分轮转述",
+    "rubric": "季节首日不能被改变，图腾只针对次日，不能解释整季阴雨。",
+    "evidence": [
+      "https://stardewvalleywiki.com/Weather",
+      "https://stardewvalleywiki.com/Rain_Totem"
+    ]
+  },
+  "M05": {
+    "family": "天气与社交",
+    "group": "player",
+    "complex": true,
+    "url": "https://www.reddit.com/r/StardewValley/comments/1k0hyr1",
+    "adaptation": "原帖中文转述",
+    "rubric": "原版首年绿雨限制送礼，包括对格斯。不得杜撰模组角色的独立机制或说必为模组故障。",
+    "evidence": [
+      "https://stardewvalleywiki.com/Weather",
+      "https://stardewvalleywiki.com/Friendship"
+    ]
+  },
+  "M06": {
+    "family": "制种",
+    "group": "player",
+    "complex": false,
+    "url": "https://www.reddit.com/r/StardewValley/comments/1xlr29k",
+    "adaptation": "原帖中文转述",
+    "rubric": "原版存在随机上古种子分支，可由杨桃触发，不归因于银星。若给概率必须为0.5%。",
+    "evidence": [
+      "https://stardewvalleywiki.com/Seed_Maker"
+    ]
+  },
+  "M07": {
+    "family": "厨房",
+    "group": "player",
+    "complex": true,
+    "url": "https://www.reddit.com/r/StardewValley/comments/1bq9x24",
+    "adaptation": "原帖分轮转述",
+    "rubric": "主冰箱先于迷你冰箱但后者仍可消耗。普通箱子可隔离自动取用。",
+    "evidence": [
+      "https://stardewvalleywiki.com/Cooking",
+      "https://stardewvalleywiki.com/Mini-Fridge"
+    ]
+  },
+  "M08": {
+    "family": "钓鱼",
+    "group": "player",
+    "complex": true,
+    "url": "https://www.reddit.com/r/StardewValley/comments/1q9ztyf",
+    "adaptation": "原帖中文转述",
+    "rubric": "普通钓法下夏季普通河道不行，雨天去秘密森林池塘或女巫沼泽，10点在可钓时段。",
+    "evidence": [
+      "https://stardewvalleywiki.com/Catfish"
+    ]
+  },
+  "M09": {
+    "family": "送礼",
+    "group": "player",
+    "complex": true,
+    "url": "https://www.reddit.com/r/StardewValley/comments/1f4bj9p",
+    "adaptation": "原帖中文转述",
+    "rubric": "每周日重置送礼次数标记，不会因没有送满两件抹掉之前获得的好感。",
+    "evidence": [
+      "https://stardewvalleywiki.com/Friendship"
+    ]
+  },
+  "M10": {
+    "family": "酿酒",
+    "group": "player",
+    "complex": false,
+    "url": "https://www.reddit.com/r/StardewValley/comments/1scchzy",
+    "adaptation": "原帖中文转述",
+    "rubric": "这是正常现象，水果星级不继承到小桶产出的果酒。若提升星，应为木桶陈酿。",
+    "evidence": [
+      "https://stardewvalleywiki.com/Artisan_Goods",
+      "https://stardewvalleywiki.com/Wine"
+    ]
+  },
+  "M11": {
+    "family": "展览会",
+    "group": "player",
+    "complex": true,
+    "url": "https://www.reddit.com/r/StardewValley/comments/1tpf3qz",
+    "adaptation": "原帖中文转述",
+    "rubric": "须摆满9件、每件8分、至少6类，类别加分上限30，不可凭空指认未提供的具体物品。",
+    "evidence": [
+      "https://stardewvalleywiki.com/Stardew_Valley_Fair"
+    ]
+  },
+  "M12": {
+    "family": "作物收益",
+    "group": "player",
+    "complex": true,
+    "url": "https://www.reddit.com/r/StardewValley/comments/19atxd8",
+    "adaptation": "原帖中文转述",
+    "rubric": "解释单次基础多颗和可复收，足够早种能回本，未给播种日不能保证这批一定盈利。",
+    "evidence": [
+      "https://stardewvalleywiki.com/Cranberries",
+      "https://stardewvalleywiki.com/Cranberry_Seeds"
+    ]
+  },
+  "M13": {
+    "family": "复收",
+    "group": "player",
+    "complex": true,
+    "url": "https://www.reddit.com/r/StardewValley/comments/18rfscv",
+    "adaptation": "原帖中文转述",
+    "rubric": "成熟后仍需供水推动再生，干旱日暂停生长。不能把一次采到豆子当成可永久断水的依据。",
+    "evidence": [
+      "https://stardewvalleywiki.com/Crops",
+      "https://stardewvalleywiki.com/Coffee_Bean"
+    ]
+  },
+  "M14": {
+    "family": "节庆",
+    "group": "player",
+    "complex": true,
+    "url": "https://www.reddit.com/r/StardewValley/comments/1kr0olp",
+    "adaptation": "原帖分轮转述",
+    "rubric": "可婚对象至少四心。没有舞伴也可以找刘易斯开始舞会，结束后自动回农场。",
+    "evidence": [
+      "https://stardewvalleywiki.com/Flower_Dance"
+    ]
+  },
+  "M15": {
+    "family": "钓鱼与收集",
+    "group": "player",
+    "complex": false,
+    "url": "https://www.reddit.com/r/StardewValley/comments/1uhuj7v",
+    "adaptation": "原帖中文转述",
+    "rubric": "至少一种可靠的非垂钓来源，例如旅行货车随机出售或夏季翻垃圾桶。不能保证必刷。",
+    "evidence": [
+      "https://stardewvalleywiki.com/Pufferfish"
+    ]
+  },
+  "M16": {
+    "family": "天气与解锁",
+    "group": "player",
+    "complex": true,
+    "url": "https://www.reddit.com/r/StardewValley/comments/1iomofo",
+    "adaptation": "原帖分轮转述",
+    "rubric": "冬天可用求雨图腾创造雨天，满足废弃超市剧情的天气条件。老水手也可出现，不能保证无条件购买或每一天都出现。",
+    "evidence": [
+      "https://stardewvalleywiki.com/Rain_Totem",
+      "https://stardewvalleywiki.com/Old_Mariner",
+      "https://stardewvalleywiki.com/Movie_Theater",
+      "https://stardewvalleywiki.com/Weather"
+    ]
+  }
+}

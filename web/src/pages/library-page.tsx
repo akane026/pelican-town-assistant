@@ -7,6 +7,7 @@ import { ArrowLeft, Plus, Search, Pencil, Trash2 } from 'lucide-react';
 import { api, queryString, safeSourceUrl } from '@/lib/api';
 import type { LibraryDetail, LibraryList } from '@/lib/library';
 import { buildStatus } from '@/lib/library';
+import { useBootstrap } from '@/hooks/use-workbench';
 import { useAuth } from '@/components/auth';
 import { ErrorState, Loading, EmptyState, useAction } from '@/components/feedback';
 import { Button } from '@/components/ui/button';
@@ -66,12 +67,29 @@ function SourceList({ onImport, canReview }: { onImport: () => void; canReview: 
     queryFn: ({ signal }) =>
       api<LibraryList>(`/library?${queryString({ q: query, kind, offset })}`, undefined, signal),
   });
+  const boot = useBootstrap();
+  const snapshot = boot.data?.snapshot;
   const hasFilters = Boolean(query || kind);
   const hasSources = Boolean(result.data?.total);
   const showFilters = hasFilters || hasSources;
   return (
     <>
       <LibraryHeading onImport={showFilters ? onImport : undefined} />
+      {boot.data && (
+        <div className="library-notice" role="status">
+          {snapshot ? (
+            <span>
+              服务端{boot.data.released ? '有已发布版本，当前加载的' : '仅有候选'}图谱
+              {' '}{snapshot.snapshot_id.slice(0, 8)}
+              {snapshot.counts && `，含 ${snapshot.counts.entities} 个实体、${snapshot.counts.relations} 条关系`}。
+              已导入快照中的 Wiki 来源可从回答引用查看。下方只列可编辑资料。
+              <Link to="/graph">查看物品图谱 →</Link>
+            </span>
+          ) : (
+            <span>服务端尚未加载图谱。请导入知识快照，或添加资料后由管理员构图。</span>
+          )}
+        </div>
+      )}
       {(showFilters || (result.data && canReview)) && (
         <div className="library-notice">
           {canReview ? (

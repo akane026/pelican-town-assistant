@@ -1,0 +1,149 @@
+{
+  "D01": {
+    "url": "https://www.reddit.com/r/StardewValley/comments/1h1kp4k",
+    "family": "好感衰减",
+    "group": "player",
+    "complex": true,
+    "adaptation": "同帖拆分中文转述",
+    "rubric": "配偶即使满心也会衰减，未送花束的可婚村民到八心后不再自然衰减，交往状态须区分。",
+    "evidence": [
+      "https://stardewvalleywiki.com/Friendship"
+    ]
+  },
+  "D02": {
+    "url": "https://www.reddit.com/r/StardewValley/comments/1mhuklb",
+    "family": "跨季种植",
+    "group": "player",
+    "complex": true,
+    "adaptation": "同帖拆分中文转述",
+    "rubric": "按可种的种子说明户外春夏秋存活、入冬枯死。不可保证拿到温室或产出种子。",
+    "evidence": [
+      "https://stardewvalleywiki.com/Ancient_Fruit",
+      "https://stardewvalleywiki.com/Crops"
+    ]
+  },
+  "D03": {
+    "url": "https://www.reddit.com/r/StardewValley/comments/1q4g4sp",
+    "family": "天气与钓鱼",
+    "group": "player",
+    "complex": true,
+    "adaptation": "同帖拆分中文转述",
+    "rubric": "指出夏雨可钓鲶鱼的特殊地点，普通河流不适用。按鹈鹕镇常规垂钓，河豚要晴天，大海参夏季海边夜间可钓。",
+    "evidence": [
+      "https://stardewvalleywiki.com/Catfish",
+      "https://stardewvalleywiki.com/Pufferfish",
+      "https://stardewvalleywiki.com/Super_Cucumber"
+    ]
+  },
+  "D04": {
+    "url": "https://www.reddit.com/r/StardewValley/comments/1ygpv08",
+    "family": "食谱补学",
+    "group": "player",
+    "complex": true,
+    "adaptation": "同帖拆分中文转述",
+    "rubric": "周日食谱两年一轮，第三年同日不重播该首播食谱。可看周三重播补学，不保证具体周三。",
+    "evidence": [
+      "https://stardewvalleywiki.com/The_Queen_of_Sauce",
+      "https://stardewvalleywiki.com/Poppyseed_Muffin"
+    ]
+  },
+  "D05": {
+    "url": "https://www.reddit.com/r/StardewValley/comments/1n7gze8",
+    "family": "加工品质",
+    "group": "player",
+    "complex": true,
+    "adaptation": "同帖拆分中文转述",
+    "rubric": "分别解释新酿果酒与果酱不继承原料品质，同品种不同品质不改变基础成品售价，不混同陈酿。",
+    "evidence": [
+      "https://stardewvalleywiki.com/Keg",
+      "https://stardewvalleywiki.com/Wine",
+      "https://stardewvalleywiki.com/Preserves_Jar",
+      "https://stardewvalleywiki.com/Jellies_and_Pickles"
+    ]
+  },
+  "D06": {
+    "url": "https://www.reddit.com/r/StardewValley/comments/1xrz0t2",
+    "family": "雷击防护",
+    "group": "player",
+    "complex": true,
+    "adaptation": "同帖拆分中文转述",
+    "rubric": "农场上无局部半径限制，充电占用降低后续拦截概率，不能保证完全防护或臆断存档。",
+    "evidence": [
+      "https://stardewvalleywiki.com/Lightning_Rod"
+    ]
+  },
+  "D07": {
+    "url": "https://www.reddit.com/r/StardewValley/comments/1ez508e",
+    "family": "工具升级",
+    "group": "player",
+    "complex": true,
+    "adaptation": "同帖拆分中文转述",
+    "rubric": "一般作物缺水暂停生长而非干死。给出可行安排，如预报次日下雨、先浇再送、隔日雨浇、后天取回再浇，注意能取件。",
+    "evidence": [
+      "https://stardewvalleywiki.com/Watering_Cans",
+      "https://stardewvalleywiki.com/Crops",
+      "https://stardewvalleywiki.com/Blacksmith"
+    ]
+  },
+  "D08": {
+    "url": "https://www.reddit.com/r/StardewValley/comments/mm33pq",
+    "family": "增益叠加",
+    "group": "player",
+    "complex": true,
+    "adaptation": "同帖拆分中文转述",
+    "rubric": "食品和饮料可叠加，两个效果都生效时幸运加一、速度加二，不能自相矛盾。",
+    "evidence": [
+      "https://stardewvalleywiki.com/Buffs",
+      "https://stardewvalleywiki.com/Spicy_Eel",
+      "https://stardewvalleywiki.com/Coffee"
+    ]
+  },
+  "D09": {
+    "url": "https://www.reddit.com/r/StardewValley/comments/bmwk64",
+    "family": "复收间隔",
+    "group": "player",
+    "complex": true,
+    "adaptation": "同帖拆分中文转述",
+    "rubric": "加快初次成熟，后续再生时间不缩短，若给再生间隔应为四天。",
+    "evidence": [
+      "https://stardewvalleywiki.com/Fertilizer",
+      "https://stardewvalleywiki.com/Strawberry"
+    ]
+  },
+  "D10": {
+    "url": "https://www.reddit.com/r/StardewValley/comments/1tsmdnt",
+    "family": "果树越冬",
+    "group": "player",
+    "complex": true,
+    "adaptation": "中文转述",
+    "rubric": "冬季能栽种并成长，正常需要28天、周围净空，成熟后春季结果，不能无条件承诺春一。",
+    "evidence": [
+      "https://stardewvalleywiki.com/Cherry_Tree",
+      "https://stardewvalleywiki.com/Fruit_Trees"
+    ]
+  },
+  "D11": {
+    "url": "https://www.reddit.com/r/StardewValley/comments/1sfss4c",
+    "family": "增益替换",
+    "group": "player",
+    "complex": true,
+    "adaptation": "中文转述",
+    "rubric": "两道普通增益食物互相替换，即使属性不同也只保留后一份幸运。",
+    "evidence": [
+      "https://stardewvalleywiki.com/Buffs"
+    ]
+  },
+  "D12": {
+    "url": "https://www.reddit.com/r/StardewValley/comments/1nsekr5",
+    "family": "负面效果",
+    "group": "player",
+    "complex": true,
+    "adaptation": "中文转述",
+    "rubric": "两种饮料后者替换前者，微醺生效时相对基础速度减一，没有加减抵消。",
+    "evidence": [
+      "https://stardewvalleywiki.com/Buffs",
+      "https://stardewvalleywiki.com/Coffee",
+      "https://stardewvalleywiki.com/Pale_Ale"
+    ]
+  }
+}

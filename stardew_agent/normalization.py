@@ -19,11 +19,11 @@ FACT_PREDICATES = {'growth_days','season','category','sell_normal','sell_silver'
     'regrowth_by_seed','stage_durations_by_seed','processing_input','processing_category_rule','unwatered_growth','buy_price_range','shop_stock',
     'fresh_sale_price','batch_recipe','batch_quality','harvest_window','maturity_days','preparation_method','cooking_ingredients','cooking_stations',
     'recipe_sources','recipe_purchase_price','recipe_broadcast','broadcast_schedule','recipe_mail','buff_profile','buff_stacking','festival_buff','special_buffs','request_sequence','request_conditions'}
-RELATION_PREDICATES = {'GROWS_IN_SEASON','INSTANCE_OF','HAS_STAGE','NEXT_STAGE','GROWS_INTO','USES_EQUIPMENT',
+RELATION_PREDICATES = {'FRUIT_TREE_RULES','BEARS_IN_SEASON','GROWS_IN_SEASON','INSTANCE_OF','HAS_STAGE','NEXT_STAGE','GROWS_INTO','USES_EQUIPMENT',
     'PRODUCES','CONSUMES','PRODUCED_BY','CAN_PROCESS','BUNDLE_REQUIREMENT','POSSIBLE_HARVEST','RECIPE_MAILED_BY','TEACHES_RECIPE'}
 from .wiki_rules import FACETS as WIKI_FACETS
 FACT_PREDICATES.update(set(WIKI_FACETS)-{'BEST_SOUP_ITEM'})
-RELATION_PREDICATES.add('BEST_SOUP_ITEM')
+RELATION_PREDICATES.update({'BEST_SOUP_ITEM','UPGRADED_AT','HAS_VARIANT'})
 DEFAULT_POLICY = {'version':'conservative-case/v1','type_map':{t.lower():t for t in CANONICAL_TYPES},
                   'predicate_map':{},'entity_map':{}}
 

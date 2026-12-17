@@ -18,7 +18,7 @@ it('uploads, opens, edits, searches and deletes a source through the API', async
   const fetcher = vi.fn(async (url: string, options?: RequestInit) => {
     const body = options?.body ? JSON.parse(String(options.body)) : {};
     let result: unknown;
-    if (url === '/api/bootstrap') result = { csrf: 'test-csrf' };
+    if (url === '/api/bootstrap') result = { csrf: 'test-csrf', snapshot: { snapshot_id: '1234abcd1234', counts: { entities: 12, relations: 14 } } };
     else if (url === '/api/auth')
       result = { csrf: 'test-csrf', user: { id: 'resident', role: 'user' } };
     else if (url === '/api/library/create') {
@@ -80,6 +80,7 @@ it('uploads, opens, edits, searches and deletes a source through the API', async
     </QueryClientProvider>,
   );
   expect(await screen.findByText('添加第一份农场资料')).toBeInTheDocument();
+  expect(await screen.findByText(/仅有候选图谱 1234abcd，含 12 个实体、14 条关系/)).toBeInTheDocument();
   expect(screen.getAllByRole('button', { name: '添加资料' })).toHaveLength(1);
   expect(screen.queryByRole('textbox', { name: '搜索知识资料' })).not.toBeInTheDocument();
   expect(screen.queryByRole('link', { name: /审核与发布/ })).not.toBeInTheDocument();

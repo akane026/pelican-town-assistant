@@ -216,12 +216,14 @@ def calculation_answer(calculations,entities,evidence,*,candidate,display_aliase
                     projected='向下取整（'+projected+'）'
                 paragraphs.append(f"产物按普通品质原料的基础售价计算：{projected} = {out['unit_value_g']}g。原料品质影响直售价格。")
             key=canonical([ {k:p.get(k) for k in ('entity_id','quantity','quality','profession','plan_option')},calc.get('plan_context'),calc.get('task_revision'),calc.get('snapshot_id')])
-            comparisons[key].append((product,out['sales_g']))
+            comparisons[key].append((product,out['sales_g'],out['raw_opportunity_cost_g']))
         elif rule=='growth_timing':
             season=SEASONS.get(out['season'],out['season'])
             remaining=out.get('remaining_in_season_nights')
             cutoff=f"本季还剩 {remaining} 个夜晚，" if remaining is not None else ""
             outcome=f"可在{season}第 {out['first_harvest_day']} 日首次采收。" if out['within_season'] else cutoff+"本季无法首次采收。"
+            if out['within_season'] and out.get('days_after_harvest',0)>0:
+                outcome+=f"首次采收距季末还差 {out['days_after_harvest']} 天。"
             if out['within_season'] and remaining==out['effective_growth_nights']:
                 outcome+="正好用完本季剩余的生长夜晚。如果成熟前漏浇导致少生长一晚，本季就来不及采收。"
             paragraphs.append(f"首次成熟｜{label}：{season}第 {p['day']} 日播种，种下后过夜才开始累计。需要 {out['effective_growth_nights']} 个有效生长夜晚。{outcome}条件为每日浇水、无生长加速。")
@@ -240,6 +242,10 @@ def calculation_answer(calculations,entities,evidence,*,candidate,display_aliase
     for options in comparisons.values():
         if len({x[0] for x in options})>1:
             maximum=max(x[1] for x in options);winners=sorted({x[0] for x in options if x[1]==maximum})
+            if len({x[2] for x in options})==1:
+                from .derivations import ranking
+                ordered=ranking({'直售':options[0][2],**{x[0]:x[1] for x in options}})
+                paragraphs.append('按总售价从高到低排列，'+' ＞ '.join(' = '.join(row['ids']) for row in ordered)+'。')
             paragraphs.append('在以上已计算的同数量加工方案中，'+'、'.join(winners)+'的最终销售额'+('并列最高。' if len(winners)>1 else '最高。')+'每个方案单独使用同一份原料比较，不表示可以同时执行。')
     paragraphs.append('本回答只覆盖以上实际计算的结果。')
     refs={i for c in calculations.values() for k in ('used_fact_ids','used_relation_ids') for i in c.get(k,[]) if i in evidence}
@@ -256,18 +262,26 @@ def composite_answer(calculations,entities,evidence,checked_sections,goal_covera
         answer={'claim_evidence_refs':[],'calculation_trace_refs':[],'human_approval':False}
         paragraphs=['候选诊断，知识与规则尚未完成人工审核。' if candidate else '以下说明依据当前任务的已审核证据。']
     visual_receipts=visual_receipts or {}
+    comparisons=[]
     for goal in goal_coverage['goals']:
         if goal['kind']!='comparison' or goal['status']!='SATISFIED':continue
         runs=[calculations[r] for r in goal['result_refs']]
         if not runs or any(r['rule_id']!='recipe_batches' for r in runs):continue
-        values={r['user_inputs']['product_id']:r['outputs']['products_g'] for r in runs}
-        if len(values)<2:continue
-        winners=[visual_label(k,entities,display_aliases) for k,v in values.items() if v==max(values.values())]
-        paragraphs.append('只比较这几批成品的总售价，'+'、'.join(winners)+('并列' if len(winners)>1 else '')+'最高。未加工的余料另计。')
-        if all('unit_value_g' in r['outputs'] for r in runs):
-            units={r['user_inputs']['product_id']:r['outputs']['unit_value_g'] for r in runs}
-            top=[visual_label(k,entities,display_aliases) for k,v in units.items() if v==max(units.values())]
-            paragraphs.append('按成品单价比较，'+'、'.join(top)+('并列' if len(top)>1 else '')+'最高。')
+        if any(c['run_ids']==goal['result_refs'] for c in comparisons):continue
+        from .derivations import rank_products
+        metrics=rank_products(runs)
+        if not metrics:continue
+        comparisons.append({'goal_id':goal['goal_id'],'run_ids':goal['result_refs'],'metrics':metrics,
+                            'spread_g':{k:v[0]['value']-v[-1]['value'] for k,v in metrics.items()}})
+        for field,ranking in metrics.items():
+            winners=[visual_label(k,entities,display_aliases) for k in ranking[0]['ids']]
+            label='只比较这几批成品的总售价，' if field=='products_g' else '按成品单价比较，'
+            paragraphs.append(label+'、'.join(winners)+('并列' if len(winners)>1 else '')+'最高。'
+                              +('未加工的余料另计。' if field=='products_g' else ''))
+            if len(runs)>2:
+                names=[' = '.join(visual_label(k,entities,display_aliases) for k in row['ids']) for row in ranking]
+                paragraphs.append(' ＞ '.join(names)+'。')
+    if comparisons:answer['comparisons']=comparisons
     confirmed={g['region_id']:g['confirmed_entity_id'] for g in goal_coverage['goals'] if g.get('confirmed_entity_id')}
     paragraphs.extend(f"你在工作台确认的物品是{visual_label(eid,entities,display_aliases)}。" for eid in confirmed.values())
     pending={key:value for key,value in visual_receipts.items() if value.get('region_id') not in confirmed}

@@ -1,0 +1,15 @@
+{
+  "review": "developer_diagnostic",
+  "network_repeats": 1,
+  "scoring": "同主组，全轮明确答全，保留失败。",
+  "cases": {
+    "W01": {
+      "sha256": "02d9622f971bc20cd2a9f356ef307b93a178cdf4a83fad8c766255cbabbb9cf8",
+      "rubric": "余6，果酒1350，直售450，差900。"
+    },
+    "W02": {
+      "sha256": "59ad461cc9a0180a65b2d14cdb01298309767e85f7c200c67a2f80416240bc6d",
+      "rubric": "直售1250，果酱2750，果酱多1500。"
+    }
+  }
+}

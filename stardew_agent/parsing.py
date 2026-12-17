@@ -212,6 +212,12 @@ def parse_page(source,assets):
         heading=p.find_previous(['h2','h3','h4'])
         blocks.append({'id':ident('block',sid,i),'text':tx(p),'heading':tx(heading) if heading else '',
                        'locator':f'{p.name}[{i}]','links':[linked_name(a) for a in p.find_all('a') if linked_name(a)]})
+    # Number definition-list notes separately to keep existing p/li locators stable.
+    for i,dd in enumerate(soup.select('.mw-parser-output dd')):
+        if dd.find_parent('table') or not tx(dd) or dd.find(['p','li','dd']):continue
+        heading=dd.find_previous(['h2','h3','h4'])
+        blocks.append({'id':ident('block',sid,'dd',i),'text':tx(dd),'heading':tx(heading) if heading else '',
+                       'locator':f'dd[{i}]','links':[linked_name(a) for a in dd.find_all('a') if linked_name(a)]})
     info={}
     infobox=soup.select_one('#infoboxtable')
     if infobox:
@@ -277,6 +283,7 @@ def extract_structural(bundle,assets,aliases=None):
             fid=fact(product,'recipe_mail',{'npc':npc,'minimum_hearts':hearts},'friendship_hearts',ev)
             rid=edge(product,'RECIPE_MAILED_BY',npc,ev,{'minimum_hearts':hearts})
             rels[rid]['support_fact_ids']=[fid]
+    from .world_rules import TREES, tipsy_profile
     from .wiki_rules import REFERENCE_TYPES, extract_rules
     main=node(page,REFERENCE_TYPES.get(page) or {'crop':'Crop','seed':'Seed','equipment':'Equipment','product':'Product','cooked_product':'Product'}.get(bundle['type'],'Item'))
     extract_rules(bundle, main, node, fact, edge, evidence, facts)
@@ -289,6 +296,11 @@ def extract_structural(bundle,assets,aliases=None):
     for block in bundle['text_blocks']:
         body=block['text']
         if bundle['type']=='product':
+            tipsy=tipsy_profile(page,body,info)
+            if tipsy:
+                quote,profile=tipsy
+                for ref in [evidence(quote,block['locator']),*(evidence(info[k]['quote'],info[k]['locator']) for k in ('Buff(s)','Buff Duration'))]:
+                    fact(main,'buff_profile',profile,'ordinary_buffs',ref,{'quality':'normal'})
             # Machine products can also be consumables. Require explicit drink
             # classification and both infobox cells, never infer it from a keg.
             label=re.match(re.escape(page.replace('_',' '))+r' is a drink\b',body,re.I)
@@ -462,7 +474,7 @@ def extract_structural(bundle,assets,aliases=None):
             fact(main,'harvest_window',window,'season_days',evidence(block['text'],block['locator']),method='text_pattern')
             break
     for label,pred,unit in [('Growth Time','growth_days','growth_nights'),('Season','season','season'),('Crop','grows_into','entity')]:
-        if bundle['type']=='fish':continue
+        if bundle['type']=='fish' or (page=='Lightning_Rod' and label=='Season'):continue
         if label not in info:continue
         if mixed and pred in ('growth_days','season'):continue
         row=info[label];val=row['value'];ev=evidence(row['quote'],row['locator'])
@@ -484,7 +496,7 @@ def extract_structural(bundle,assets,aliases=None):
                     for choice in choices:edge(main,'POSSIBLE_HARVEST',choice,excerpt,{'outcome':'random'})
                 continue
             val=node(owner_name,'Crop');edge(main,'GROWS_INTO',val,ev)
-        fact(main,pred,val,unit,ev)
+        fact(main,pred,val,unit,ev,{'sapling_quality':'normal'} if page in TREES and pred=='growth_days' else None)
         if pred=='season':
             for season in val:edge(main,'GROWS_IN_SEASON',node(season,'Season'),ev)
     if bundle['type']=='seed':
@@ -665,15 +677,25 @@ def extract_structural(bundle,assets,aliases=None):
                                 fid=fact(main,'fresh_sale_price',v,'g',ev,{'profession':profession})
                                 facts[fid]['evidence_ids'].append(column)
         if headers and headers[0]=='Stage 1':
-            if multiple_outputs:continue
-            owner=node(owner_name,'Crop')
+            if multiple_outputs or page=='Fruit_Trees':continue
+            owner=main if page in TREES else node(owner_name,'Crop')
             seq=[];dur=[]
             for row in rr[1:]:
                 values=[c['text'] for c in row]
+                if page in TREES:
+                    # The final tree column contains a total, not a fifth duration.
+                    total=re.fullmatch(r'Total: (\d+) Days?',values[-1],re.I) if values else None
+                    if (total and len(values)==len(headers)==5 and
+                            all(re.fullmatch(r'[1-9]\d* days?',v,re.I) for v in values[:-1])):
+                        steps=[int(v.split()[0]) for v in values[:-1]]
+                        if sum(steps)==int(total[1]) and info.get('Growth Time',{}).get('value')==total[1]+' days':
+                            dur=steps
+                            break
+                    continue
                 if values and all(re.fullmatch(r'\d+ days?',v,re.I) for v in values[:sum(h.startswith('Stage') for h in headers)]):
                     dur=[int(re.match(r'\d+',v).group()) for v in values if re.fullmatch(r'\d+ days?',v,re.I)];break
             if not dur and not window:continue
-            ev=evidence(t['text'],t['locator']);scope={}
+            ev=evidence(t['text'],t['locator']);scope={'sapling_quality':'normal'} if page in TREES else {}
             if mixed:
                 total=re.search(r'Total:\s*(\d+)\s+Days?',t['text'],re.I)
                 matched=[k for k,v in paths.items() if total and v['growth_nights']==int(total[1])==sum(dur)]
@@ -681,14 +703,14 @@ def extract_structural(bundle,assets,aliases=None):
                 scope={'seed':matched[0]}
             rule_version=digest(([dur,scope] if scope else dur) if dur else headers)[:8]
             if dur and not window:
-                fid=fact(owner,'stage_durations_by_seed' if scope else 'stage_durations',dur,'growth_nights',ev,scope)
-                if scope:facts[fid]['evidence_ids'].extend(evs_path)
+                fid=fact(owner,'stage_durations_by_seed' if 'seed' in scope else 'stage_durations',dur,'growth_nights',ev,scope)
+                if 'seed' in scope:facts[fid]['evidence_ids'].extend(evs_path)
             for k,h in enumerate(headers):
                 if not (h.startswith('Stage') or h=='Harvest'):continue
                 duration=dur[k] if k<len(dur) else 0
                 stage=node(owner_name+'@'+rule_version+':stage:'+str(k+1),'CropStage',crop_id=owner,ordinal=k+1)
                 seq.append(stage);edge(owner,'HAS_STAGE',stage,ev,{'ordinal':k+1,**scope})
-                if dur and not window:fact(stage,'duration',duration,'growth_nights',ev,scope)
+                if dur and not window and (page not in TREES or k<len(dur)):fact(stage,'duration',duration,'growth_nights',ev,scope)
                 if len(seq)>1:edge(seq[-2],'NEXT_STAGE',stage,ev,{'sequence_basis':'explicit_stage_headers','rule_version':rule_version})
                 for occ in bundle['occurrences']:
                     if occ['table_index']==t['index'] and occ['cell_index']==k and occ.get('asset_id'):
@@ -696,7 +718,7 @@ def extract_structural(bundle,assets,aliases=None):
             reg=re.search(r'Regrowth:\s*(\d+)',t['text'])
             if reg and not window:
                 fid=fact(owner,'regrowth_by_seed' if scope else 'regrowth',int(reg.group(1)),'growth_nights',ev,scope)
-                if scope:facts[fid]['evidence_ids'].extend(evs_path)
+                if 'seed' in scope:facts[fid]['evidence_ids'].extend(evs_path)
         # Equipment input/product tables: preserve typed, directed recipe semantics.
         ingredient_header=next((h for h in ('Ingredient','Ingredients') if h in headers),None)
         if (bundle['type'] in ('crop','seed') and t.get('heading')=='Recipes'

@@ -21,7 +21,7 @@ def matches(token, row):
     return row.get('conditions',{}).get('scope')==tail[0] or row.get('conditions',{}).get('event')==tail[0]
 
 
-def probe(snapshot, dataset):
+def probe(snapshot, dataset, method='C'):
     retriever=Retriever(snapshot)
     targets=json.loads((dataset/'targets.json').read_text(encoding='utf-8'))
     inputs={f.stem:json.loads(f.read_text(encoding='utf-8')) for f in (dataset/'dev').glob('*.json')}
@@ -31,14 +31,14 @@ def probe(snapshot, dataset):
         if case['id']!=key:raise ValueError('Wrong case ID')
         turns=[case['question'],*case.get('turns',[])]
         # A single unmodified call, no entity hints or reasoning from the key.
-        bundle=retriever.retrieve('\n'.join(turns),method='C',candidate=True,task_id='recall-'+key)
+        bundle=retriever.retrieve('\n'.join(turns),method=method,candidate=True,task_id='recall-'+key)
         rows=bundle['facts']+bundle['relations']
         if any(r['id'] in retriever.quarantined for r in rows):raise ValueError('Quarantined evidence')
         required=targets[key]
         missing=[t for t in required if not any(matches(t,row) for row in rows)]
         results.append(dict(id=key,required=required,missing=missing,hit=not missing if required else None,
                             retrieved=[r['id'] for r in rows]))
-    return dict(snapshot=snapshot.id,method='C',cases=len(results),
+    return dict(snapshot=snapshot.id,method=method,cases=len(results),
                 eligible=sum(r['hit'] is not None for r in results),
                 hits=sum(r['hit'] is True for r in results),results=results)
 
@@ -47,7 +47,10 @@ if __name__=='__main__':
     parser=ArgumentParser(description=__doc__)
     parser.add_argument('snapshot')
     parser.add_argument('output',type=Path)
+    parser.add_argument('--method',choices=['B','C'],default='C')
     args=parser.parse_args()
-    result=probe(Snapshot(args.snapshot,allow_candidate=True),ROOT/'evaluation/datasets/breadth')
+    if args.output.exists():
+        parser.error('Use a new file for each run')
+    result=probe(Snapshot(args.snapshot,allow_candidate=True),ROOT/'evaluation/datasets/breadth',args.method)
     args.output.write_text(json.dumps(result,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
     print(result['snapshot'],result['hits'],result['eligible'])

@@ -1,0 +1,20 @@
+{
+  "archive_sha256": "d1c3a264952df2ec53f4d9d4cbbd3c9f0944c516203f8f40a9a4bb07bdfb5a21",
+  "base": "d4acf8a9b8496646f5d2d6fa574ef88da6d3d3a93eacec6436fe39762d491ce8",
+  "candidate_only": true,
+  "conflicts": 6,
+  "counts": {
+    "alignments": 3925,
+    "assets": 426,
+    "entities": 619,
+    "evidence": 4810,
+    "facts": 1472,
+    "observations": 433,
+    "occurrences": 21148,
+    "regions": 444,
+    "relations": 984
+  },
+  "pages": 184,
+  "quarantined": 96,
+  "snapshot": "56eb1ac71d0e5aadbea1908a13136e29fcb650d70845c2d96de332378ebfef98"
+}

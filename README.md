@@ -4,6 +4,74 @@
 
 前端使用 React、TypeScript 和 Vite，界面沿用星露谷的像素与农场风格；Python 后端提供 API、知识构建和 Agent 工具调用。项目支持 Windows 原生运行，无需 WSL，也支持 macOS。
 
+## 当前进展
+
+这是可在本机运行的课程项目评审版。玩家可以输入问题或上传截图，在同一段对话里补充条件，查看引用、工具调用和计算过程。无需安装游戏。当前重点是让 Agent 在跨轮追问时保留正确条件，并核对建议与证据是否一致。
+
+| 模块 | 已实现 | 还需核验 |
+| --- | --- | --- |
+| 知识图谱 | 184 个 Wiki 证据页，619 个实体、1,472 条事实、984 条关系 | 候选快照尚未人工发布。96 条记录已隔离，统计总数包含这些记录 |
+| 图文融合 | 426 个图片资源、433 条视觉观测、3,925 条图文对齐记录，可沿实体、状态或关系回查来源 | 同图异物、遮挡和相似阶段仍可能需要玩家确认。对齐数不代表识别准确率 |
+| 单 Agent | 动态登记目标，分批检索、调用规则工具、核对数值与引用，按段修复回答 | 语义矛盾检测依赖模型，部分问题仍会漏答 |
+| 评测 | 上轮 16 道真实玩家改编题中，Agent 完整答对 6 道，同模型直答 3 道。5 道多轮题分别答全 1 道和 0 道 | 新一批 12 题共 21 轮已冻结，等待 ChatECNU 额度恢复。这两批均不能代表新版图谱的线上成绩 |
+
+[历史评测与判分口径](docs/v3/机制评测.md) · [多轮改动及复测状态](docs/v3/对话评测.md) · [候选图谱与来源](knowledge/README.md)
+
+本版在 macOS、Python 3.12.16、Semantica 0.7.0 和 Node.js 22.14.0 下通过 667 项后端测试和 31 项前端测试。在干净副本中完成了图谱导入、前端构建、账号注册与图谱查询。Windows 命令已列出，本版未在 Windows 实机复测。
+
+### 知识与回答如何连接
+
+```mermaid
+flowchart LR
+  A[Wiki 版本与原文] --> B[文本实体、关系和规则]
+  A --> C[图片区域与视觉观测]
+  B --> D[实体、状态、关系对齐]
+  C --> D
+  D --> E[融合校验与冲突隔离]
+  E --> F[Semantica 构图及来源追溯]
+  F --> G[候选快照]
+  G --> H[单 Agent 按目标检索]
+  I[玩家问题、截图和条件] --> H
+  H --> J[证据约束计算与回答复核]
+  J --> K[结论、引用和未决问题]
+```
+
+建图采用 mKG-RAG 的图文对齐思路，结合领域解析与像素观测实现。Semantica 接收校验后的结构化数据，构建图并保存来源。运行时不强制依赖原版 QM 或 EGTR。追问只继承相容的检索线索，当前事实重新取证。条件改变后，旧计算结果不能直接复用。
+
+本版新增上古水果与种子、六种果树的生长阶段和结果季节、避雷针、夜市垂钓、饮料负面效果、花舞节流程及冬季事件。建议评审时先检查物品图谱的证据，再看追问中条件变化是否会改变结论。详细的[冲突清单](knowledge/conflicts.csv)可辅助审核。
+
+### 第一次在本机运行
+
+**仓库已附带 [knowledge/candidate.zip](knowledge/candidate.zip)**。在项目根目录执行下面一组命令即可安装、导入、检查和启动。保持 ZIP 原样。若本机已有其他候选图谱，导入会切换当前候选，原快照仍保留。只安装不切换可加 `--no-activate`。
+
+Windows PowerShell
+
+```powershell
+py -3.12 -m venv .venv
+.\.venv\Scripts\python.exe -X utf8 -m pip install -r requirements/verification.in
+npm --prefix web ci
+npm --prefix web run build
+.\.venv\Scripts\python.exe -X utf8 -m stardew_agent snapshot-import knowledge/candidate.zip
+.\.venv\Scripts\python.exe -X utf8 -m stardew_agent inspect
+.\.venv\Scripts\python.exe -X utf8 -m stardew_agent serve --host 127.0.0.1 --port 8766
+```
+
+macOS
+
+```sh
+python3.12 -m venv .venv
+.venv/bin/python -m pip install -r requirements/verification.in
+npm --prefix web ci
+npm --prefix web run build
+.venv/bin/python -m stardew_agent snapshot-import knowledge/candidate.zip
+.venv/bin/python -m stardew_agent inspect
+.venv/bin/python -m stardew_agent serve --host 127.0.0.1 --port 8766
+```
+
+1. 检查 `inspect` 的状态和 `roundtrip` 均为 `PASS`，快照编号以 `56eb1ac7` 开头。导入和检查不调用大模型。
+2. 打开 [本地工作台](http://127.0.0.1:8766)，注册登录后在「物品图谱」搜索樱桃树。可编辑的「知识资料」列表与导入图谱分开保存，列表为空也可以有图谱。
+3. 要测试真实回答，按第 2.4 节配置本机调用上限，重启服务，在「设置 → 模型连接」填入自己的密钥，再新建「候选诊断」对话。管理员审核见第 2.3 节。
+
 ## 目录
 
 - [1. 环境准备](#1-环境准备)
@@ -33,7 +101,7 @@
 - **界面体验**：安装依赖、构建前端并启动服务后，即可注册、登录、管理资料和查看图谱交互示例。
 - **真实问答**：还需要有效的知识快照、原文与图片资源，以及可用的模型配置、个人 API 密钥和调用额度。
 
-仓库中的清单与历史报告不等于已经恢复了本机知识库。首次运行没有知识快照时，页面会提示知识尚未准备好。
+克隆仓库后仍须执行一次快照导入。页面提示知识尚未准备好时，先核对导入输出和当前候选编号。
 
 ## 2. 安装与首次配置
 
@@ -183,18 +251,14 @@ Python 服务同时提供 `web/dist` 中的前端和 `/api` 接口，不会自�
 
 ### 5.2 从资料构建知识快照（维护者）
 
-当前候选为 `c2d71079`，覆盖 140 页 Wiki、81 道菜和 1,236 条事实。旧模型留下的 61 条未定义谓词和 23 条未确认图文对齐已隔离，可在「知识审核」按类型勾选「仅看隔离记录」核对原文。聊天中可展开「计算过程」查看公式与依据。
+本版候选与审核范围见 [knowledge](knowledge/README.md)。可在「知识审核」按类型核对原文，在聊天中展开「计算过程」查看公式与依据。个人计划保存在当前浏览器。
 
-Git 只分发代码和清单。另一台电脑拿到配套的 `wiki.zip` 后，在项目目录中用虚拟环境的 Python 运行 `python -m stardew_agent snapshot-import wiki.zip`。已有上一版候选 `13500409` 的开发机也可直接用冻结的 Wiki 重建，详见[整合验收](docs/v3/整合验收.md)。
+历史版本的[整合验收](docs/v3/整合验收.md)、[食谱扩图](docs/v3/食谱扩图.md)与[烹饪链路验收](docs/v3/烹饪验收.md)使用当时的快照和测试集。
 
-2026 年 12 月 2 日的本机候选 `c7959e2b` 包含 140 个 Wiki 页面，串联 81 道菜的用料、村民寄信、节目排期、食物加成与垃圾熊请求。可导入本轮的 `output/knowledge/food/wiki.zip`，在工作台新建「候选诊断」任务。两组历史冲突已隔离，正式发布仍需人工审核。[图谱与玩家任务验收](docs/v3/食谱扩图.md)
-
-2026 年 12 月 1 日的候选包含 57 个 Wiki 页面，覆盖作物、小桶加工和烹饪配方。本轮保留了旧图与新图对同一问题的回答、逐项计算回执和玩家拍屏结果。[烹饪链路验收](docs/v3/烹饪验收.md)
-
-**在另一台电脑恢复已有图谱。** 把维护者导出的 `candidate.zip` 放到项目目录，使用安装了项目依赖的 Python 运行以下命令。Windows 可将 `python` 换成 `.\.venv\Scripts\python.exe -X utf8`，macOS 可用 `.venv/bin/python`。
+**在另一台电脑恢复已有图谱**。下面的 `python` 指已安装依赖的虚拟环境解释器。
 
 ```sh
-python -m stardew_agent snapshot-import candidate.zip
+python -m stardew_agent snapshot-import knowledge/candidate.zip
 ```
 
 导入器逐个核对原文、图片、裁剪和快照，回读 Semantica 来源，然后更新候选指针。刷新页面并新建候选对话即可查询。加 `--no-activate` 可以只安装。维护者在有图谱的机器上用 `python -m stardew_agent snapshot-export candidate.zip` 导出当前候选。包中只含知识快照及其引用文件。每台机器使用自己的账号、模型连接和聊天记录。
@@ -329,6 +393,7 @@ pelican-town-assistant/
 │   ├── public/         Logo、登录图片等静态资源
 │   └── dist/           前端构建产物，由 Python 提供
 ├── configs/            建库批次、别名与配置
+├── knowledge/          同伴评审用的候选图谱包、来源和冲突清单
 ├── data/               来源清单、本机数据库、截图和知识快照
 ├── requirements/       Python 依赖清单与历史环境锁文件
 ├── tests/              后端工程测试
@@ -361,7 +426,7 @@ pelican-town-assistant/
 
 跨作物问答和真实玩家截图的逐轮成绩、图谱修复和识别边界见[玩家评测](docs/v3/玩家评测.md)。
 
-54 页候选图谱新增小桶固定配方、按品质分批计算和跨作物双目标验收。可在另一台电脑导入这版知识包。[验收记录与知识包](docs/v3/小桶加工验收.md)
+早期小桶固定配方和按品质分批计算的测试见[小桶加工验收](docs/v3/小桶加工验收.md)。
 
 目前已具备登录与角色权限、React 工作台、Wiki 资料增量构图、候选图谱移交和 Agent 工具链。完整冲突裁决界面、PDF／Word 解析尚未接入；真实问答和图片识别依赖有效资料、模型与额度。项目不读取或修改游戏存档。
 

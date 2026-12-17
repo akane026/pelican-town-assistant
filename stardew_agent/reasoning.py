@@ -6,6 +6,24 @@ from .task_contract import coverage, goal_evidence_matches, matching_goals
 STOCK_RULES = {'sale_value', 'processing_value', 'recipe_batches'}
 
 
+def already_recorded(task, fields):
+    """Only interrupt a clarification if *all* operands came from this turn."""
+    turn=task.get('current_turn_id')
+    if not turn or not fields or not isinstance(fields,list):
+        return {}
+    values={}
+    for field in fields:
+        if not isinstance(field,str):
+            return {}
+        source=task.get('input_sources',{}).get(field,{})
+        value=task.get('inputs',{}).get(field)
+        if (source.get('turn_id')!=turn or source.get('source')!='user_text_extracted'
+                or not source.get('quote') or type(value) not in (str,bool,int) or value==''):
+            return {}
+        values[field]=value
+    return values
+
+
 def player_context(task, current):
     # Use the same boundary as the planner. Prior assistant drafts are not inputs.
     turns = task.get('user_turns', [])
@@ -156,6 +174,33 @@ def _hour(match):
     return h%24
 
 
+def mask_rule_dates(text,cited):
+    """Match the entire typed exception, not an incidental digit or a raw quote."""
+    seasons={'spring':'春','summer':'夏','fall':'秋','winter':'冬'}
+    for row in cited:
+        value=row.get('value')
+        if row.get('unit')!='game_rule' or not isinstance(value,dict):
+            continue
+        exceptions=value.get('exceptions')
+        if not isinstance(exceptions,list):
+            continue
+        for key in exceptions:
+            if not isinstance(key,str):
+                continue
+            window=re.fullmatch(r'year_([1-9]\d*)_(spring|summer|fall|winter)_([1-9]\d?)_to_([1-9]\d?)',key)
+            single=re.fullmatch(r'season_day_([1-9]\d?)',key)
+            if window and int(window[3])<=int(window[4])<=28:
+                year,season,start,end=window.groups()
+                pattern=(rf'(?<![\d.])(?:第\s*)?{year}\s*年\s*{seasons[season]}季?(?:的)?\s*'
+                         rf'(?:第\s*)?{start}\s*[日号天]?\s*(?:至|到|[-~–—])\s*(?:第\s*)?{end}\s*[日号天]')
+            elif single and int(single[1])<=28:
+                pattern=rf'季节的?\s*第\s*{single[1]}\s*[日天]'
+            else:
+                continue
+            text=re.sub(pattern,'〈规则例外日期〉',text)
+    return text
+
+
 def mask_scenario_echoes(text, quote, cited):
     """Allow typed restatements only in a cited scenario, ahead of entailment checking.
 
@@ -163,11 +208,44 @@ def mask_scenario_echoes(text, quote, cited):
     computed results. Conflicting observations do not establish a unique input.
     """
     predicates={r.get('predicate') for r in cited}
+    text=mask_rule_dates(text,cited)
+    for row in cited:
+        if row.get('predicate')=='buff_profile' and row.get('unit')=='ordinary_buffs':
+            value=row.get('value')
+            effects=value.get('effects') if isinstance(value,dict) else None
+            if isinstance(effects,dict):
+                delta=effects.get('Speed')
+                if type(delta) is int and delta<0:
+                    text=re.sub(rf'(?:(?:速度|Speed)\s*(?:降低|减少|下降|减|[−-])\s*|[−-]\s*(?={-delta}\s*(?:点)?速度)){-delta}(?![\d.金枚个份%倍秒])',
+                                '〈属性减值〉',text)
+    # Echo an exact season-day pair, never the naked day or a quantity.
+    if any(predicates) and isinstance(quote,str):
+        date=re.compile(r'([春夏秋冬])(?:季|天)?\s*(?:第\s*)?([12]\d|[1-9])(?:\s*[日号天])?(?!\s*[\d.万千百十金币元个件份株枚粒颗%倍点时分秒gG])')
+        seen={m.groups() for m in date.finditer(quote) if int(m[2])<=28}
+        text=date.sub(lambda m:'〈玩家日期〉' if m.groups() in seen else m[0],text)
+    if 'friendship_decay' in predicates:
+        from .derivations import project_thresholds
+        levels={str(op['level']) for op in project_thresholds(quote,cited)}
+        text=re.sub(r'(?<![\d.负约])(\d+)\s*心(?!半|以上|以下|左右)',
+                    lambda m:'〈玩家心数〉' if m[1] in levels else m[0],text)
+    if 'buff_profile' in predicates:
+        from .derivations import project_time
+        seconds={str(op['output']) for op in project_time(quote,cited) if op['operation']=='duration_seconds'}
+        text=re.sub(r'(?<![\d.负])(\d+)\s*秒',lambda m:'〈换算秒数〉' if m[1] in seconds else m[0],text)
+    if 'catch_window' in predicates:
+        from .derivations import project_time
+        durations={str(op['duration_hours']) for op in project_time(quote,cited) if op['operation']=='clock_intersection'}
+        text=re.sub(r'(?<![\d.负])(\d+)\s*(?:个)?小时',lambda m:'〈交集时长〉' if m[1] in durations else m[0],text)
     if predicates & {'catch_window','festival_schedule'}:
         hours={_hour(m) for m in _CLOCK.finditer(quote)}
         if len(hours)==1 and None not in hours:
             text=_CLOCK.sub(lambda m:'〈玩家时刻〉' if _hour(m) in hours else m[0], text)
     if predicates & {'mine_progress','floor_reward'}:
+        from .derivations import derived_checkpoints
+        result=derived_checkpoints(quote,cited)
+        if result:
+            levels={str(v) for v in result['outputs'].values() if v is not None}
+            text=_FLOOR.sub(lambda m:'〈已计算层数〉' if m[1] in levels else m[0],text)
         floors=set(_FLOOR.findall(quote))
         if len(floors)==1:
             text=_FLOOR.sub(lambda m:'〈玩家楼层〉' if m[1] in floors else m[0],text)

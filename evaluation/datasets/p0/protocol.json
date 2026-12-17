@@ -1,0 +1,203 @@
+{
+  "snapshot": "d8bafa46576777fb665cc4140a34347b612a74c778307657bd321c5ad7b0e6b2",
+  "baseline": "30b228d50551c9301e33075db7e8f5b44b665fd7",
+  "review": "developer_diagnostic",
+  "model": "ecnu-max",
+  "budget": 12,
+  "network_repeats": 1,
+  "scoring": "all requested results in all turns, alternatives and ties explicit; equivalent expressions accepted. Ambiguous reference distances are valid when starting point is explicit. Never omit failures.",
+  "bundle": "6d45e1d1773ece2b70b06b9a2932a1875caa5ac805f78dec28695262e3008d41",
+  "rubric": "62bf083ccee8b1304b8b50148b46cea495dd697a692d5367df42b5ea5f51149d",
+  "snapshot_files": {
+    "graph.json": "861cc822f5db3589ca30baec23bd60bcfc3008819d3925cae0e12f36b8d87095",
+    "index.json": "9ecfcbd2a5e798a748b63230ee37def4f313772bdca54cfe008de1f527ab8d0f",
+    "manifest.json": "f9bf04f75278a3696102674479be38fd912d778a83d39ac6a5d344007e65fb72",
+    "provenance.sqlite3": "cbbd9405f18601388fe33917872afeb8d73e5043699962288b07c8aa6369532f"
+  },
+  "test_snapshots": [
+    "0f47248587aed45b1fc0887be608e3bd8ad429f79e363e841c4b828dcd7b2ac0",
+    "c704b0819193e793a6f5088b3d2dac57363698cd687bb74e5eb6ae3e8cddf303"
+  ],
+  "cases": {
+    "P01": {
+      "sha256": "5af67e9acf3196864845897d63702444cfbe21dd1e7e5754c2799a1f05b96677",
+      "split": "development",
+      "family": "constructed",
+      "multi": false
+    },
+    "P02": {
+      "sha256": "1a53a5e8bb0e897595a46d1a76df38f2e7666ee02c8eaee88cbbd72179b7b9bd",
+      "split": "development",
+      "family": "constructed",
+      "multi": false
+    },
+    "P03": {
+      "sha256": "f9c70b397a18fbcba158379c7be93be3f4a503a4e00220c3b3d3da538c04ddb8",
+      "split": "development",
+      "family": "constructed",
+      "multi": false
+    },
+    "P04": {
+      "sha256": "0819a7f132d15aca0a29480d5a4c7556d354dad607552d7f4e3773fb6f0a805f",
+      "split": "development",
+      "family": "constructed",
+      "multi": false
+    },
+    "P05": {
+      "sha256": "a9ffe0e3d16087e66c44e16136724c71dbd0ac5c1fd76d8bcbde6c0d48302f8f",
+      "split": "development",
+      "family": "constructed",
+      "multi": false
+    },
+    "P06": {
+      "sha256": "e28a40ba4c1f130d705d0945f80eb103c1d7f2f5e3efaa9876da4248fdfed0f0",
+      "split": "development",
+      "family": "constructed",
+      "multi": false
+    },
+    "P07": {
+      "sha256": "24b9ea1a05aa67b673097900352021885c2d04f6ba143d32c9b9d8ceae1f548e",
+      "split": "development",
+      "family": "constructed",
+      "multi": false
+    },
+    "P08": {
+      "sha256": "8aa18e3fd2f553389f6bdfc4c147da9a8995b6b225007466c7e79212e21ef9fc",
+      "split": "development",
+      "family": "constructed",
+      "multi": false
+    },
+    "P09": {
+      "sha256": "c8672c5abe1e1fb04e6e4caaaabe75d767967eb39b084244375fe1c2e20bb13c",
+      "split": "development",
+      "family": "constructed",
+      "multi": false
+    },
+    "P10": {
+      "sha256": "eff3dda6ea0ba79d15db94bc26a94be24bde471895ed67c9b06c123199d9a3e1",
+      "split": "development",
+      "family": "constructed",
+      "multi": false
+    },
+    "P11": {
+      "sha256": "24bd76f95d30bbd77649f86eb3184685f090d17add0f22b043f70ab402ef4f3e",
+      "split": "development",
+      "family": "constructed",
+      "multi": false
+    },
+    "P12": {
+      "sha256": "49132c5ceabcb5f739f0c7c497882962bfd666a68b6ca1986bfb055966b0b33a",
+      "split": "development",
+      "family": "constructed",
+      "multi": false
+    },
+    "P13": {
+      "sha256": "12367dcace551b1ede1d28b26ef38891e0c5367dcf9c27ef634318b2b86ce4e7",
+      "split": "development",
+      "family": "constructed",
+      "multi": false
+    },
+    "P14": {
+      "sha256": "c703dff13d862cf3791b10443b7781ebc7abefed40928a0aa5b582905d9a647a",
+      "split": "development",
+      "family": "constructed",
+      "multi": false
+    },
+    "P15": {
+      "sha256": "fdd21e0d5cb1fe8b3f96f60fc9491bdb04d4dd3955aec17474d13b6489696ee0",
+      "split": "development",
+      "family": "constructed",
+      "multi": false
+    },
+    "P16": {
+      "sha256": "f8298fb56d5cdabccbec7f8687bb240c5d002b43bdd74701080959f167070f7a",
+      "split": "development",
+      "family": "constructed",
+      "multi": true
+    },
+    "P17": {
+      "sha256": "80b92a13c2d39e2f33d79908a296243d4b9b84bd78009886a5f37ea83032179d",
+      "split": "development",
+      "family": "constructed",
+      "multi": true
+    },
+    "P18": {
+      "sha256": "d93591df8ebd06db5a9473548543ed5623e41718d431afe0b543114ca7ff6b5a",
+      "split": "development",
+      "family": "constructed",
+      "multi": true
+    },
+    "P19": {
+      "sha256": "6be6d246fb8231d16f638d76d1d59944346cfb27a2369c7463444493f55898d3",
+      "split": "development",
+      "family": "constructed",
+      "multi": true
+    },
+    "P20": {
+      "sha256": "68c661153b3db0597a589eef0f4f6b8a24185a559137352b8671a4581357784e",
+      "split": "development",
+      "family": "constructed",
+      "multi": true
+    },
+    "R01": {
+      "sha256": "fe1224ce83d7420afd76667d33b12974fda35101d4dfadce42fa9d4a65ec8f30",
+      "split": "development",
+      "family": "https://www.reddit.com/r/StardewValley/comments/egh7ce/",
+      "multi": false
+    },
+    "R02": {
+      "sha256": "7c98716d83b2de97fbe32074291d96d8743a10470983f2bc2ea0298b8b972889",
+      "split": "development",
+      "family": "https://www.reddit.com/r/StardewValley/comments/1g4hrnm/",
+      "multi": false
+    },
+    "R03": {
+      "sha256": "9c18c1538553b9bf5933854d5c702de7c42634332349ac03f0cdd1b735c36768",
+      "split": "development",
+      "family": "https://www.reddit.com/r/StardewValley/comments/1mee3r5/",
+      "multi": true
+    },
+    "R04": {
+      "sha256": "c1e167ba23369c7c62b98923e8624791c7aa2ba4d44adb7adb9c4d1e5f69107e",
+      "split": "development",
+      "family": "https://www.reddit.com/r/StardewValley/comments/1dj52df/",
+      "multi": false
+    },
+    "R05": {
+      "sha256": "88854353993b858c10f0c577037c0ccba9a1dbd47b4d9dbbab3f6274d5376368",
+      "split": "development",
+      "family": "https://www.reddit.com/r/StardewValley/comments/d4yh75/",
+      "multi": false
+    },
+    "R06": {
+      "sha256": "2053960961e04b44afe3478e8f03538d28357dba46cac9488d454d6413c1b6a8",
+      "split": "development",
+      "family": "https://www.reddit.com/r/StardewValley/comments/1iw5x8r/",
+      "multi": false
+    },
+    "R07": {
+      "sha256": "cdc3ef43a1c340458072635177029bdf81856c6b39f0a43f46a1a30797f03c11",
+      "split": "development",
+      "family": "https://www.reddit.com/r/StardewValley/comments/1iav7m7/",
+      "multi": true
+    },
+    "R08": {
+      "sha256": "76ad3c0e0184010be39890320b6c6c9edb988a374735f71b151c044aef9c645c",
+      "split": "development",
+      "family": "https://www.reddit.com/r/StardewValley/comments/1d29rdg/",
+      "multi": false
+    },
+    "R09": {
+      "sha256": "5944dad9160b6d9be10a574f2ab59dd2fe7d9aea297174cf5b65ac685a85675b",
+      "split": "development",
+      "family": "https://www.reddit.com/r/StardewValley/comments/1v8a7up/",
+      "multi": false
+    },
+    "R10": {
+      "sha256": "46aea43649fd2145562edfa461718342d0d7b0aa2a2957322a22f256cb9e086d",
+      "split": "development",
+      "family": "https://www.reddit.com/r/StardewValley/comments/1fc62fn/",
+      "multi": true
+    }
+  }
+}

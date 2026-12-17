@@ -1,0 +1,4 @@
+﻿id,method,source,multi,first_score,score,reason,attempts,statuses,failure_reasons,seconds,all_seconds,calls,citations,code,run_sha256
+V01,final,constructed,False,1,1,,1,CANDIDATE_ANSWER,,7.24,7.24,5,1,81e862f3b0b1c3795899d8280e2f4fcacba375d5e19faa6f0bd98019f68679a4,5aa84ba8db2f645ae47cf2601084a71e89f2740d376d868e402525fad7753d76
+V02,final,constructed,False,1,1,,1,NEEDS_INPUT,,4.65,4.65,3,0,81e862f3b0b1c3795899d8280e2f4fcacba375d5e19faa6f0bd98019f68679a4,2572afc62549593bac21d67a2549d91e7c8470e05d2686472e84d614eb6e6f6f
+V03,final,constructed,False,0,0,金额均正确，但又说缺少另一方案的结果，交付矛盾,1,PARTIAL_ANSWER,,10.43,10.43,6,7,81e862f3b0b1c3795899d8280e2f4fcacba375d5e19faa6f0bd98019f68679a4,a0fae2a64cbae6287e5cf82df4f5d937cbaa1b1541e08a9adda26aa49c820abf

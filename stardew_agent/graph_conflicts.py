@@ -7,7 +7,9 @@ from .core import canonical, ident
 
 # These fields express one value (or one complete set) per game context.
 # Unknown model-extracted predicates keep the older exact-context comparison.
+from .mechanics import FACETS as MECHANICS
 SCOPED = {
+    *MECHANICS, 'catch_window',
     'growth_days', 'stage_durations', 'stage_durations_by_seed', 'duration',
     'regrowth', 'regrowth_by_seed', 'base_yield', 'category', 'grows_into',
     'season', 'possible_harvest', 'buy_price', 'buy_price_range', 'shop_stock', 'sell_normal', 'sell_silver',

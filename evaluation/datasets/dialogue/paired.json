@@ -1,0 +1,244 @@
+{
+  "snapshot": "d4acf8a9b8496646f5d2d6fa574ef88da6d3d3a93eacec6436fe39762d491ce8",
+  "snapshot_files": {
+    "graph.json": "922c0d3215f57263aa7fa12cc482ecf88c20e95fc3e060611c90728557e7965e",
+    "index.json": "53d55af440e8c4eab02d1505ed11bfa562f47d456667c82ad2c41ecbc2b5d010",
+    "provenance.sqlite3": "2aaa0e86fe1e046c8756073869185a3a08a3ffee0667ae8ae82d29f24e8aeb04",
+    "manifest.json": "7241a6146ca12e7abf07465c3848daf1de7de4da8fb97c488fd285510e3bda20"
+  },
+  "bundle": "d5a2de7f0f2bad5d0fb1020c886b0c7f1c533335e376145877b23992fb60ee99",
+  "model": "ecnu-max",
+  "code": "e0dbe0ab42c1d1610cc7059f41447a25883bb8cdac14a24310c9fc62ca28548f",
+  "scripts": {
+    "scripts/compare_players.py": "a273f52418f360e6f4f00311ee51c450186715e7d0f6a5a6561f216fbf44bb43",
+    "scripts/workbench_case.py": "0d7a1928b3c8e0d1e337afbdb1c166f68f3d65b04b3f182dbd9aa5e66384a604",
+    "scripts/frozen_eval.py": "d5186d911bb35b8ccc17002867a58ebb23e619a4c3f2dcf159ac69221c6c02dc",
+    "scripts/dialogue_eval.py": "f97588efa1044e69c10ad8bee7bd4ac07bf29bb24345f6edd6a12304d66dc201",
+    "scripts/audit_cases.py": "29e68c5603b5c60dcb4243aa14f1f527f29bb1640866b1c8fedee6fcac9bd603",
+    "scripts/audit_players.py": "27c3cc698bace78cd5cb26d8d55a3e1d103eb503ebbd0e2c093941a92773c0b0",
+    "scripts/paired_review.py": "f863965c23ebb90762485778ceff0584dec171e93a6206f44f5cee4d5a733fb6",
+    "scripts/p0_check.py": "400278e57d560f88807b13fdf1fe45b4d6c935aad2fa582c548f0d8537db5fae",
+    "configs/corpus.json": "18dc6fea78ff7978474c9181a60ad38d5dd696f1a05df78b4cd324f7e2a33434",
+    "configs/aliases.json": "5e3a3e54cbe45a533de66892e3be29f54b36f5ab66d32419fd1c1026c4f32969",
+    ".env.example": "456872e90610ae503f7802d9f1c7eb3213dc11122bb1978f06c0b0df9cf55b04"
+  },
+  "python": "3.12.16",
+  "scoring": "All rubric requirements across all turns. Wrong material claims, missing conclusions or unresolved failures fail the case. Also report first attempts and partial answers.",
+  "timing": "Sum of answer elapsed_seconds per dialogue. Exclude installation, queuing and transport retries. Median and nearest rank p90 for complete pairs.",
+  "selection": "At least 12 new public player threads with distinct questions, including at least eight multi-turn and out-of-snapshot questions. Chinese adaptation, no answer hints. Complex means multiple requirements or conditions needed to decide.",
+  "max_planner_rounds": 12,
+  "network_repeats": 1,
+  "group": "paired",
+  "cases": {
+    "D01": {
+      "path": "evaluation/datasets/dialogue/questions/D01.json",
+      "sha256": "f798ef860b8f794e17311489141917942c0015d0430796ee562b396a7ee8be5d",
+      "multi": true,
+      "url": "https://www.reddit.com/r/StardewValley/comments/1h1kp4k",
+      "family": "好感衰减",
+      "group": "player",
+      "complex": true,
+      "adaptation": "同帖拆分中文转述",
+      "rubric": "配偶即使满心也会衰减，未送花束的可婚村民到八心后不再自然衰减，交往状态须区分。",
+      "evidence": [
+        "https://stardewvalleywiki.com/Friendship"
+      ],
+      "first": "agent"
+    },
+    "D02": {
+      "path": "evaluation/datasets/dialogue/questions/D02.json",
+      "sha256": "75cb89fe26d1a27c827958002e14d6b90b8d57866c6346bc5974594452d2593f",
+      "multi": true,
+      "url": "https://www.reddit.com/r/StardewValley/comments/1mhuklb",
+      "family": "跨季种植",
+      "group": "player",
+      "complex": true,
+      "adaptation": "同帖拆分中文转述",
+      "rubric": "按可种的种子说明户外春夏秋存活、入冬枯死。不可保证拿到温室或产出种子。",
+      "evidence": [
+        "https://stardewvalleywiki.com/Ancient_Fruit",
+        "https://stardewvalleywiki.com/Crops"
+      ],
+      "first": "direct"
+    },
+    "D03": {
+      "path": "evaluation/datasets/dialogue/questions/D03.json",
+      "sha256": "37071b05c9d2ef361a163c664fefc30b322cc0bcf4e8dd51ce396892b7fe43d8",
+      "multi": true,
+      "url": "https://www.reddit.com/r/StardewValley/comments/1q4g4sp",
+      "family": "天气与钓鱼",
+      "group": "player",
+      "complex": true,
+      "adaptation": "同帖拆分中文转述",
+      "rubric": "指出夏雨可钓鲶鱼的特殊地点，普通河流不适用。按鹈鹕镇常规垂钓，河豚要晴天，大海参夏季海边夜间可钓。",
+      "evidence": [
+        "https://stardewvalleywiki.com/Catfish",
+        "https://stardewvalleywiki.com/Pufferfish",
+        "https://stardewvalleywiki.com/Super_Cucumber"
+      ],
+      "first": "agent"
+    },
+    "D04": {
+      "path": "evaluation/datasets/dialogue/questions/D04.json",
+      "sha256": "fdbce1eca38824101bcf5312ad069ccc59e718998186041e1b2d28f98c51b900",
+      "multi": true,
+      "url": "https://www.reddit.com/r/StardewValley/comments/1ygpv08",
+      "family": "食谱补学",
+      "group": "player",
+      "complex": true,
+      "adaptation": "同帖拆分中文转述",
+      "rubric": "周日食谱两年一轮，第三年同日不重播该首播食谱。可看周三重播补学，不保证具体周三。",
+      "evidence": [
+        "https://stardewvalleywiki.com/The_Queen_of_Sauce",
+        "https://stardewvalleywiki.com/Poppyseed_Muffin"
+      ],
+      "first": "direct"
+    },
+    "D05": {
+      "path": "evaluation/datasets/dialogue/questions/D05.json",
+      "sha256": "ecabcc7bffb1c585e75f71ba95e6918826032cba62cddef81819b4726a2440c6",
+      "multi": true,
+      "url": "https://www.reddit.com/r/StardewValley/comments/1n7gze8",
+      "family": "加工品质",
+      "group": "player",
+      "complex": true,
+      "adaptation": "同帖拆分中文转述",
+      "rubric": "分别解释新酿果酒与果酱不继承原料品质，同品种不同品质不改变基础成品售价，不混同陈酿。",
+      "evidence": [
+        "https://stardewvalleywiki.com/Keg",
+        "https://stardewvalleywiki.com/Wine",
+        "https://stardewvalleywiki.com/Preserves_Jar",
+        "https://stardewvalleywiki.com/Jellies_and_Pickles"
+      ],
+      "first": "agent"
+    },
+    "D06": {
+      "path": "evaluation/datasets/dialogue/questions/D06.json",
+      "sha256": "081a32a88597cb2c42fc9048bf3297ca35b4bece3261c00cb3065f41d07acb7f",
+      "multi": true,
+      "url": "https://www.reddit.com/r/StardewValley/comments/1xrz0t2",
+      "family": "雷击防护",
+      "group": "player",
+      "complex": true,
+      "adaptation": "同帖拆分中文转述",
+      "rubric": "农场上无局部半径限制，充电占用降低后续拦截概率，不能保证完全防护或臆断存档。",
+      "evidence": [
+        "https://stardewvalleywiki.com/Lightning_Rod"
+      ],
+      "first": "agent"
+    },
+    "D07": {
+      "path": "evaluation/datasets/dialogue/questions/D07.json",
+      "sha256": "3c0230c51d5917a4de702e95b90e10c57647f96454e0934c06f517ccd01d7af8",
+      "multi": true,
+      "url": "https://www.reddit.com/r/StardewValley/comments/1ez508e",
+      "family": "工具升级",
+      "group": "player",
+      "complex": true,
+      "adaptation": "同帖拆分中文转述",
+      "rubric": "一般作物缺水暂停生长而非干死。给出可行安排，如预报次日下雨、先浇再送、隔日雨浇、后天取回再浇，注意能取件。",
+      "evidence": [
+        "https://stardewvalleywiki.com/Watering_Cans",
+        "https://stardewvalleywiki.com/Crops",
+        "https://stardewvalleywiki.com/Blacksmith"
+      ],
+      "first": "direct"
+    },
+    "D08": {
+      "path": "evaluation/datasets/dialogue/questions/D08.json",
+      "sha256": "e601a0dc58ba9f7221b785ca33561936b61f8ea6d5de553f58a548af56d81afc",
+      "multi": true,
+      "url": "https://www.reddit.com/r/StardewValley/comments/mm33pq",
+      "family": "增益叠加",
+      "group": "player",
+      "complex": true,
+      "adaptation": "同帖拆分中文转述",
+      "rubric": "食品和饮料可叠加，两个效果都生效时幸运加一、速度加二，不能自相矛盾。",
+      "evidence": [
+        "https://stardewvalleywiki.com/Buffs",
+        "https://stardewvalleywiki.com/Spicy_Eel",
+        "https://stardewvalleywiki.com/Coffee"
+      ],
+      "first": "direct"
+    },
+    "D09": {
+      "path": "evaluation/datasets/dialogue/questions/D09.json",
+      "sha256": "da9d67a3a4ce064198f4ba5b0ee86630828af083108bda020dbd604b3beb7c8b",
+      "multi": true,
+      "url": "https://www.reddit.com/r/StardewValley/comments/bmwk64",
+      "family": "复收间隔",
+      "group": "player",
+      "complex": true,
+      "adaptation": "同帖拆分中文转述",
+      "rubric": "加快初次成熟，后续再生时间不缩短，若给再生间隔应为四天。",
+      "evidence": [
+        "https://stardewvalleywiki.com/Fertilizer",
+        "https://stardewvalleywiki.com/Strawberry"
+      ],
+      "first": "agent"
+    },
+    "D10": {
+      "path": "evaluation/datasets/dialogue/questions/D10.json",
+      "sha256": "39702c26914fb66818740d7566066956145bc47752eb1a061eb3d002c7a0a215",
+      "multi": false,
+      "url": "https://www.reddit.com/r/StardewValley/comments/1tsmdnt",
+      "family": "果树越冬",
+      "group": "player",
+      "complex": true,
+      "adaptation": "中文转述",
+      "rubric": "冬季能栽种并成长，正常需要28天、周围净空，成熟后春季结果，不能无条件承诺春一。",
+      "evidence": [
+        "https://stardewvalleywiki.com/Cherry_Tree",
+        "https://stardewvalleywiki.com/Fruit_Trees"
+      ],
+      "first": "agent"
+    },
+    "D11": {
+      "path": "evaluation/datasets/dialogue/questions/D11.json",
+      "sha256": "85f89d20a37ce13d03a59454c98d11634659828f7abce20a6ad79bf6d94509e2",
+      "multi": false,
+      "url": "https://www.reddit.com/r/StardewValley/comments/1sfss4c",
+      "family": "增益替换",
+      "group": "player",
+      "complex": true,
+      "adaptation": "中文转述",
+      "rubric": "两道普通增益食物互相替换，即使属性不同也只保留后一份幸运。",
+      "evidence": [
+        "https://stardewvalleywiki.com/Buffs"
+      ],
+      "first": "direct"
+    },
+    "D12": {
+      "path": "evaluation/datasets/dialogue/questions/D12.json",
+      "sha256": "39eae20a6233fe98d1b2d39fff9f6c6174f782675d27875b7377afe4f0b2a634",
+      "multi": false,
+      "url": "https://www.reddit.com/r/StardewValley/comments/1nsekr5",
+      "family": "负面效果",
+      "group": "player",
+      "complex": true,
+      "adaptation": "中文转述",
+      "rubric": "两种饮料后者替换前者，微醺生效时相对基础速度减一，没有加减抵消。",
+      "evidence": [
+        "https://stardewvalleywiki.com/Buffs",
+        "https://stardewvalleywiki.com/Coffee",
+        "https://stardewvalleywiki.com/Pale_Ale"
+      ],
+      "first": "direct"
+    }
+  },
+  "order": [
+    "D10",
+    "D04",
+    "D06",
+    "D02",
+    "D01",
+    "D07",
+    "D05",
+    "D11",
+    "D03",
+    "D08",
+    "D09",
+    "D12"
+  ],
+  "frozen_utc": "2026-12-17T06:19:35.901818+00:00"
+}

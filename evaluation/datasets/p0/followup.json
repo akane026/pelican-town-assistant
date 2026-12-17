@@ -1,0 +1,47 @@
+{
+  "review": "developer_diagnostic",
+  "network_repeats": 1,
+  "scoring": "同主组，全轮明确答全，保留失败。",
+  "cases": {
+    "F01": {
+      "sha256": "aabd1c23883d755742eaf9c4c89e8c04e6f3f4a4ebf8aca0278a83ea625026d2",
+      "rubric": "指出要求超过库存，不给出正余额。"
+    },
+    "F02": {
+      "sha256": "21a26fb15d907e82b31f04bd5a58e0362ddc49140a896554079b0357e6e359e1",
+      "rubric": "已开50，从54差1到55。"
+    },
+    "F03": {
+      "sha256": "fa82124edec5514e0a925e6bed0caa2bf633ca88e073d83c563d8f42d1a27a95",
+      "rubric": "未送每天2点，已送每天10点。"
+    },
+    "F04": {
+      "sha256": "d23e7d0908b00b892b69c6d15ef1386e45b0b7b9a7c2306050ba811e43c16283",
+      "rubric": "25日，改为23日后赶不上。"
+    },
+    "F05": {
+      "sha256": "6d888c68e90fa1e7376f7040b2d19d334f35a0add5a82996c6cc419a17ebddc3",
+      "rubric": "4分12秒，共252秒。"
+    },
+    "F06": {
+      "sha256": "ab38c5b6adfcd03daa12d04394539a144d1535136fa4de0ee01a67c6a606811f",
+      "rubric": "18至次日2时和16至次日2时，重叠8小时。"
+    },
+    "F07": {
+      "sha256": "b4783ad7b7a22f40c54e2ec4344b743e7ffb1a09fcc5f787b9b517cb438cbca1",
+      "rubric": "不能混，2杯，银星剩1，普通剩4。"
+    },
+    "F08": {
+      "sha256": "c80ff0b4f2d1cbcb0e9d4cd1a4fad350d1b8746996350c9c16618067168e7fa3",
+      "rubric": "7份共2100金。"
+    },
+    "F09": {
+      "sha256": "f5e2e75e9718d4a8e3de838ad32e867e0b1dcb98f3ca153ae9bce65ee45ed3df",
+      "rubric": "淡色艾尔2400，啤酒2000，总差400，单价差100，艾尔更高。"
+    },
+    "F10": {
+      "sha256": "e534a70c2511564d1df1d600c68f58a2e7b08ee5f328896745c9454a461d46aa",
+      "rubric": "余11个，825与2200，差1375。"
+    }
+  }
+}

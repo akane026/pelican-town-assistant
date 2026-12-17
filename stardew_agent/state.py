@@ -8,7 +8,7 @@ INPUT_VALUE_WORDS={
     'profession':{'none':['无职业','没有职业','无加成','没选职业加成','没有选择职业加成','没选加成职业'],'artisan':['工匠'],'tiller':['农耕人','耕种者']},
     'season':{'Spring':['春季','春天'],'Summer':['夏季','夏天'],'Fall':['秋季','秋天'],'Winter':['冬季','冬天']},
     'acceleration':{'none':['无加速','没有加速','不加速']},
-    'watered':{True:['每天浇水','每日浇水','一直浇水','每天都浇水','每日都浇水'],False:['未浇水','没有浇水','没浇水']}}
+    'watered':{True:['每天浇水','每日浇水','一直浇水','每天都浇水','每日都浇水','天天浇水','每天都浇','每日都浇','全程浇水','每天浇','每日浇','正常浇水','按时浇水','照常浇水'],False:['未浇水','没有浇水','没浇水']}}
 
 _NO_GROWTH_BOOST = re.compile(
     r'(?:没(?:有)?(?:使用|用)?|无|不(?:使用|用)?)(?:任何)?'
@@ -16,7 +16,7 @@ _NO_GROWTH_BOOST = re.compile(
     r'|\b(?:without|no)\s+(?:any\s+)?(?:growth\s+boosts?|acceleration)\b',
     re.IGNORECASE)
 _NO_PROFESSION = re.compile(
-    r'(?:无|没(?:有)?(?:选(?:择)?)?)(?:任何)?(?:职业(?:加成)?|加成职业|加成)'
+    r'(?:无|不带|没(?:有)?(?:选(?:择)?)?)(?:任何)?(?:职业(?:加成)?|加成职业|加成)'
     r'|\b(?:no|without)\s+(?:any\s+)?profession(?:\s+bonus(?:es)?)?\b',re.I)
 
 def counted_chinese_integers(text, units):
@@ -62,9 +62,12 @@ def check_extracted_values(fields,quote,full=None):
             shorthand=False
             if key=='watered' and value is True:
                 for clause in re.split(r'[,，。.;；!！\n]',full or quote):
+                    # Excluding a boost or profession does not negate irrigation.
+                    # Keep other negations and uncertainty within the same clause.
+                    clause=_NO_GROWTH_BOOST.sub('',_NO_PROFESSION.sub('',clause))
                     if not any(term.casefold() in quote.casefold() and term.casefold() in clause.casefold() for term in terms):
                         continue
-                    if not re.search(r'并非|不是|没有|不确定|不清楚|能否|是否|有没有|没法|不能|没能|[吗么][？?]?$',clause.strip()):
+                    if not re.search(r'并非|不是|没有|不确定|不清楚|能否|是否|有没有|没法|不能|没能|无法|不浇|漏浇|不一定|[不没未](?:能|够)?(?:每天|天天|每日|正常|按时|照常)|[吗么][？?]?$|浇水?[?？]$',clause.strip()):
                         break
                 else:
                     raise ValidationError('STATE_VALUE_NOT_IN_QUOTE:watered')
@@ -138,6 +141,84 @@ def clear_derived(state,reason):
     state['invalidation_history']=(state.get('invalidation_history',[])+[{'reason':reason,'revision':state['revision'],'at':now()}])[-50:]
     return state
 
+
+def quantity_amendment(state, text, catalog):
+    """Bind one explicit replacement to a single, previously quoted stock.
+
+    Never distribute a count across grades, a reservation, a hypothetical,
+    a user confirmation or multiple entities. Require agreement among all
+    existing representations before changing any of them.
+    """
+    from .retrieval import identity_mentions
+    from .task_contract import quoted_grade_stock
+    previous=state.get('user_turns',[])
+    goals=state.get('goal_spec',{}).get('goals',[])
+    inputs=state['inputs']
+    if (not previous or len(goals)!=1 or state.get('selected_regions') or
+            state.get('inventory_plan_copy') or inputs.get('confirmed_entities')):
+        return None
+    goal=goals[0]
+    if (goal.get('kind')!='calculation' or goal.get('inventory_scope')!='observed'
+            or goal.get('source_turn_id')!=previous[-1]['turn_id']
+            or not set(goal['rule_ids']).intersection({'sale_value','recipe_batches','processing_value'})):
+        return None
+    if (re.search(r'如果|假如|假设|可能|不确定|不对吗|是否|至少|大约|最多|另有|留|每(?:个|份|杯|瓶)|单价改|打算|准备|也许|至多|大概|或者|不改',text)
+            or len(re.findall(r'\d+',text))!=1):
+        return None
+    change=re.search(r'(?:^|[，,。；;])\s*(?:我)?(?:数量|总数|库存)?(?:改成|改为|更正为|实际(?:是|只有)|其实(?:是|只有)|应为|只有|只剩下?)\s*([0-9]{1,7})\s*(?:个|颗|份|株|枚|件|粒|根|袋|瓶|杯|条|片|朵)',text)
+    if not change:return None
+    stock=inputs.get('inventory',{})
+    scoped=inputs.get('entity_inputs',{})
+    if not isinstance(stock,dict) or not isinstance(scoped,dict):return None
+    subjects=set(scoped)|{'entity:'+key.replace(' ','_') for key in stock}
+    subjects.update(x for x in (inputs.get('entity_id'),goal.get('entity_id'),goal.get('params',{}).get('entity_id')) if x)
+    if len(subjects)!=1:return None
+    target=subjects.pop()
+    prior=previous[-1]
+    if not isinstance(target,str) or target not in identity_mentions(prior['text'],catalog):return None
+    if identity_mentions(text,catalog)-{target}:return None
+    rest=re.split(r'[，,。；;？?]',text[change.end():],1)[0].strip()
+    if rest and not any(rest.removeprefix('同样的').strip().casefold()==a.casefold() for a in catalog.get(target,())):
+        return None
+    if re.search(r'普通|无星|银星|金星|铱星|品质改|假定|或者|换成|加上|卖掉了',text):return None
+    if re.match(r'\s*[?？]',text[change.end():]):return None
+    values={}
+    if 'quantity' in inputs:values['quantity']=inputs['quantity']
+    row=scoped.get(target,{})
+    if not isinstance(row,dict) or set(row)-{'quantity','quality'}:return None
+    if 'quantity' in row:values['entity_inputs']=row['quantity']
+    grades={q for q in (row.get('quality'),inputs.get('quality')) if isinstance(q,str)}
+    if stock:
+        item,parts=next(iter(stock.items()))
+        if len(stock)!=1 or not isinstance(parts,dict) or len(parts)!=1:return None
+        grade,amount=next(iter(parts.items()))
+        if quoted_grade_stock(prior['text'],target,catalog)!=parts:return None
+        values['inventory']=amount
+        grades.add(grade)
+    if not values or len(grades)>1 or any(type(v)!=int for v in values.values()) or len(set(values.values()))!=1:
+        return None
+    if not stock:
+        # A number from some other part of the prior question is insufficient.
+        known=quoted_grade_stock(prior['text'],target,catalog)
+        if known=={} and goal.get('rule_ids')==['sale_value'] and len(re.findall(r'\d+',prior['text']))==1:
+            # “物品名直接卖 N 个” expresses sale volume, not the full stock.
+            volume=re.sub(r'(?<![不没未])(?:直接卖|直接出售|直售)(?=\s*\d+\s*(?:颗|个|份|瓶|杯|条|朵|片|件))','',prior['text'])
+            known=quoted_grade_stock(volume,target,catalog)
+        if not known or len(known)!=1 or next(iter(known.values()))!=next(iter(values.values())):return None
+        if grades and set(known)!=grades:return None
+    for field in values:
+        source=state['input_sources'].get(field,{})
+        if source.get('source')!='user_text_extracted' or source.get('turn_id')!=prior['turn_id']:
+            return None
+    count=int(change[1])
+    patches={}
+    if 'quantity' in values:patches['quantity']=count
+    if 'entity_inputs' in values:patches['entity_inputs']={target:{**row,'quantity':count}}
+    if stock:patches['inventory']={item:{grade:count}}
+    return patches,dict(entity_id=target,previous_turn=prior['turn_id'],previous_quantity=next(iter(values.values())),
+                        quantity=count,grade=next(iter(grades),None))
+
+
 class TaskStore:
     def __init__(self,path=None):
         self.path=Path(path) if path else DATA/'runtime/tasks.sqlite3'
@@ -162,15 +243,22 @@ class TaskStore:
             state=defaults(json.loads(row[1]));change(state)
             db.execute('UPDATE tasks SET revision=?,state=? WHERE id=?',(state['revision'],canonical(state),task_id))
         return state
-    def begin_turn(self,task_id,message):
+    def begin_turn(self,task_id,message,*,identity_aliases=None):
         if not isinstance(message,str) or not message.strip():raise ValidationError('USER_MESSAGE_REQUIRED')
         previous=self.get(task_id)
         def change(state):
             old=state.get('goal_spec',{})
+            amendment=quantity_amendment(state,message,identity_aliases) if identity_aliases else None
             clear_derived(state,'user_turn')
             state['previous_goal_spec']=old;state['goal_spec']={}
             turn={'turn_id':'turn:'+str(uuid.uuid4()),'text':message,'at':now()}
             state['user_turns'].append(turn);state['current_turn_id']=turn['turn_id']
+            if amendment:
+                patches,proof=amendment
+                for key,value in patches.items():
+                    state['inputs'][key]=value
+                    state['input_sources'][key]=dict(source='user_text_extracted',quote=message,at=turn['at'],
+                        turn_id=turn['turn_id'],human_confirmation=False,amendment=proof)
         state=self._mutate(task_id,previous['revision'],change)
         self.message(task_id,'user',message)
         return state
@@ -215,6 +303,10 @@ class TaskStore:
                     if row.get('quality') is not None and row['quality'] not in ('normal','silver','gold','iridium'):raise ValidationError('INVALID_CONFIRMED_QUALITY')
             clear_derived(state,'inputs_changed')
             for key,value in fields.items():
+                origin=state['input_sources'].get(key,{})
+                if (source=='user_text_extracted' and origin.get('amendment')
+                        and origin.get('turn_id')==state.get('current_turn_id') and state['inputs'].get(key)==value):
+                    continue
                 if key in ('quantity','day','user_level','stage','elapsed_in_stage','plan_option') and (type(value)!=int or value<0):raise ValidationError('INVALID_STATE_NUMBER')
                 if source=='user_text_extracted':
                     # Arabic literals retain their existing binding. A Chinese count
@@ -235,7 +327,7 @@ class TaskStore:
                                     raise ValidationError('STATE_NUMBER_NOT_IN_QUOTE')
                             continue
                         if field in ('quantity','inventory'):
-                            licensed.update(counted_chinese_integers(quote,'个|颗|份|株|枚|件|粒|根|袋|瓶|桶'))
+                            licensed.update(counted_chinese_integers(quote,'个|颗|份|株|枚|件|粒|根|袋|瓶|桶|杯|条|片|朵'))
                         elif field=='day':
                             licensed.update(counted_chinese_integers(quote,'日|号'))
                         if any(float(n) not in licensed for n in extracted_numbers(operand)):

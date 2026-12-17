@@ -1,13 +1,16 @@
 """Extract local game rules from frozen article structures. No runtime question routing."""
 import re
+from . import mechanics
 
 REFERENCE_TYPES = {
+    **mechanics.TYPES,
     'The_Mines': 'Location', 'Skull_Cavern': 'Location', 'Friendship': 'Mechanic',
     'Egg_Festival': 'Event', 'Luau': 'Event', 'Festival_of_Ice': 'Event',
     'Flower_Dance': 'Event', 'Stardew_Valley_Fair': 'Event',
 }
 
 FACETS = {
+    **mechanics.FACETS,
     'catch_window': ('钓','出没','鱼饵','水域','雨天','fishing','catch','weather'),
     'mine_access': ('开门','进入','钥匙','解锁','开放','入口','unlock','access'),
     'mine_progress': ('下矿','楼层','电梯','进度','保存','重来','elevator','progress','floor'),
@@ -22,6 +25,7 @@ FACETS = {
 
 
 def extract_rules(bundle, main, node, fact, edge, evidence, facts):
+    mechanics.extract_mechanics(bundle,main,node,fact,edge,evidence)
     page, info = bundle['page_id'], bundle['infobox']
     blocks = bundle['text_blocks']
     fields = ('Location','Time','Season','Weather')
@@ -36,6 +40,24 @@ def extract_rules(bundle, main, node, fact, edge, evidence, facts):
             fid = fact(main,'catch_window',values,'fishing_conditions',refs[0],
                        {'method':'ordinary_rod','scope':'mainland','special_bait':False})
             facts[fid]['evidence_ids'].extend(r for r in refs[1:] if r not in facts[fid]['evidence_ids'])
+        elif bundle['type']=='fish':
+            # Multiple fishing regimes in one infobox. Keep times tied to the
+            # exact method and region; never form season × location products.
+            clock=re.fullmatch(r'(\d+pm – \d+am) Anytime during Night Market \((\d+pm - \d+am)\)',values['time'])
+            season=re.fullmatch(r'(Summer • Fall) • Winter during Night Market \((\d+)-(\d+)\)',values['season'])
+            if (clock and season and values['location']=='Ocean • Ginger Island • Submarine at Night Market'
+                    and 'at The Beach or on the Beach Farm during Summer and Fall evenings' in intro['text']
+                    and 'on Ginger Island' in intro['text'] and 'during any season.' in intro['text']
+                    and 'submarine ride at the Night Market during Winter '+season[2]+'-'+season[3] in intro['text']):
+                refs=[evidence(info[k]['quote'],info[k]['locator']) for k in fields]
+                refs.append(evidence(intro['text'],intro['locator']))
+                for scope,where,when in [('mainland','Ocean',season[1]),('island','Ginger Island','Any')]:
+                    for ref in refs:
+                        fact(main,'catch_window',dict(location=where,time=clock[1],season=when,weather=values['weather']),
+                             'fishing_conditions',ref,dict(method='ordinary_rod',scope=scope,special_bait=False))
+                for ref in refs:
+                    fact(main,'night_fishing',dict(location='Submarine',season='Winter',time=clock[2],
+                         first_day=int(season[2]),last_day=int(season[3])),'fishing_conditions',ref,dict(method='night_market'))
     if page not in REFERENCE_TYPES:
         return
     for block in blocks:
@@ -122,7 +144,7 @@ def clock_mentions(text, rows):
     for row in rows:
         value=row.get('value')
         if not isinstance(value,dict):continue
-        if row.get('predicate')=='catch_window':
+        if row.get('predicate') in ('catch_window','night_fishing'):
             endpoints=re.split(r'\s*[-–]\s*',str(value.get('time','')))
         elif row.get('predicate')=='festival_schedule':
             endpoints=[value.get('start'),value.get('end')]
@@ -190,5 +212,9 @@ def reference_explanation(text, question, rows):
             cap,loss=row.get('stops_at_hearts'),row.get('loss_per_day')
             if type(cap)!=int or type(loss)!=int:return text
             lines.append(f'{stage}，达到 {cap} 心就停止自然衰减。未满 {cap} 心时，不聊天每天会失去 {loss} 点好感。')
-        return '对可约会的村民，'+''.join(lines)
+        from .derivations import project_thresholds
+        outcomes=project_thresholds(question,facts)
+        # Keep the general rule when some profiles cannot be resolved. Apply
+        # each explicit level instead of replacing a specific answer with a table.
+        return ''.join(op['text'] for op in outcomes)+'对可约会的村民，'+''.join(lines)
     return text

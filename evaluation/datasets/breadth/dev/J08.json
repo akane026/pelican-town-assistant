@@ -1,0 +1,14 @@
+{
+  "id": "J08",
+  "category": "节日",
+  "source": "constructed",
+  "question": "冰雪节和花舞节，地点和入场时间相同吗？分别是哪一天？",
+  "expected": [
+    "两者都在煤矿森林9至14点",
+    "冬8和春24"
+  ],
+  "references": [
+    "https://stardewvalleywiki.com/Festival_of_Ice",
+    "https://stardewvalleywiki.com/Flower_Dance"
+  ]
+}

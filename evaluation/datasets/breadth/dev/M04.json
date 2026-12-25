@@ -1,0 +1,13 @@
+{
+  "id": "M04",
+  "category": "矿洞",
+  "source": "https://www.reddit.com/r/StardewValley/comments/1ixvy4u/",
+  "question": "新档春3日，普通矿井入口被石头堵住。是迷路还是还没开放，要等到几号？",
+  "expected": [
+    "第一年春5开放",
+    "不用自己挖开入口"
+  ],
+  "references": [
+    "https://stardewvalleywiki.com/The_Mines"
+  ]
+}

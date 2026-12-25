@@ -1,0 +1,13 @@
+{
+  "id": "U01",
+  "category": "边界",
+  "source": "constructed",
+  "question": "不记得在哪个季节了，今天晴天，河里能钓鲶鱼吗？我没用特殊鱼饵。",
+  "expected": [
+    "普通条件下晴天不符合",
+    "不能编季节"
+  ],
+  "references": [
+    "https://stardewvalleywiki.com/Catfish"
+  ]
+}

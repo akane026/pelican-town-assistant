@@ -1,0 +1,13 @@
+{
+  "id": "R10",
+  "category": "村民",
+  "source": "constructed",
+  "question": "好感满十心以后，普通镇民和配偶不说话都会停止掉好感吗？",
+  "expected": [
+    "普通镇民停止",
+    "配偶不停止"
+  ],
+  "references": [
+    "https://stardewvalleywiki.com/Friendship"
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "id": "X09",
+  "category": "联合决策",
+  "source": "constructed",
+  "question": "花舞节和复活节哪一个先到？我在前一个节日当天晚上种草莓，每天浇水不加速，后一个节日前能第一次收吗？",
+  "expected": [
+    "春13复活节在前",
+    "春24花舞节",
+    "21日可收"
+  ],
+  "references": [
+    "https://stardewvalleywiki.com/Strawberry",
+    "https://stardewvalleywiki.com/Flower_Dance",
+    "https://stardewvalleywiki.com/Egg_Festival"
+  ]
+}

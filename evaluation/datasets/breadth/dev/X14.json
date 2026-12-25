@@ -1,0 +1,15 @@
+{
+  "id": "X14",
+  "category": "联合决策",
+  "source": "constructed",
+  "question": "我有11颗普通咖啡豆，没职业加成。小桶做完所有整杯，剩豆直接卖，合计多少？喝一杯咖啡加什么属性？",
+  "expected": [
+    "两杯剩1",
+    "315g",
+    "速度1"
+  ],
+  "references": [
+    "https://stardewvalleywiki.com/Coffee",
+    "https://stardewvalleywiki.com/Coffee_Bean"
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "id": "R04",
+  "category": "村民",
+  "source": "https://www.reddit.com/r/StardewValley/comments/1sn3uop/",
+  "question": "在做送礼任务，周五周六给同一个普通村民各送一次。周日能再送吗？额度哪天重置？",
+  "expected": [
+    "周日重置",
+    "周日能送"
+  ],
+  "references": [
+    "https://stardewvalleywiki.com/Friendship"
+  ]
+}

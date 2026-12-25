@@ -1,0 +1,13 @@
+{
+  "id": "J07",
+  "category": "节日",
+  "source": "constructed",
+  "question": "冰雪节只钓了四条鱼，够赢比赛吗，至少要几条？",
+  "expected": [
+    "不够",
+    "至少5条"
+  ],
+  "references": [
+    "https://stardewvalleywiki.com/Festival_of_Ice"
+  ]
+}

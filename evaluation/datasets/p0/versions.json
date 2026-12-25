@@ -1,0 +1,63 @@
+{
+  "snapshot": "d8bafa46576777fb665cc4140a34347b612a74c778307657bd321c5ad7b0e6b2",
+  "baseline": "30b228d50551c9301e33075db7e8f5b44b665fd7",
+  "python": "3.12.16",
+  "node": "v24.24.0",
+  "frontend_lock": "96dc5b710f50615055817a7e8667562939469fbbb0575c71c6b057c100a5ac39",
+  "releases": {
+    "before": {
+      "code": "aff56bc78ebde3695239deffa75ec16466184da6c9bf8fed789fee07a3b61104",
+      "agent": "0cb56ff8116a589579102f215b9420b781409a82b1d3ae30166ac4ff043bec74",
+      "rule_impl": "b2940d487d2ccf8ac96f6fcda76c855b3a2020da0bcdd7c48a1d513e42e25d59"
+    },
+    "after": {
+      "code": "8021fc7d783b58997094f1b8eaaae619331935889b65b8294651a52a5a4371b5",
+      "agent": "016311b61cd50785ee6614f5f3d15dab043f215831e6924d935f1495b8952ef3",
+      "rule_impl": "85d5fbe12f567045743addca67620f267170ec0f2ec9edfe6ea9a3135f4a7d1c"
+    },
+    "post": {
+      "code": "f7fcafe9f1a789c9160a6f292a1c76e3ff7247eac5372d75eed2d4a7c991fb3a",
+      "agent": "bf09a51c370af4f9569249376d8d7afc24742fcb1348028584ad8dabd5c8c6f4",
+      "rule_impl": "85d5fbe12f567045743addca67620f267170ec0f2ec9edfe6ea9a3135f4a7d1c"
+    },
+    "latest": {
+      "code": "50809966c16ab9b8e9fb076e9684e97119eca321052e7e734c1c942d82e319db",
+      "agent": "2052db2a6f4a3953fbc8e63905e845744cc89fd9fbe14886cd8aaf378f399132",
+      "rule_impl": "85d5fbe12f567045743addca67620f267170ec0f2ec9edfe6ea9a3135f4a7d1c"
+    },
+    "stock": {
+      "code": "61ccc5c5c6c8bf9bf0c60df4a0985b23a6e875410e2fad82daafe36aff77047f",
+      "agent": "990aa205b47f7b0b279296a29d6abadd701d2f473ce2528802b82d9cf1a45dc8",
+      "rule_impl": "85d5fbe12f567045743addca67620f267170ec0f2ec9edfe6ea9a3135f4a7d1c"
+    },
+    "final": {
+      "code": "81e862f3b0b1c3795899d8280e2f4fcacba375d5e19faa6f0bd98019f68679a4",
+      "agent": "990aa205b47f7b0b279296a29d6abadd701d2f473ce2528802b82d9cf1a45dc8",
+      "rule_impl": "85d5fbe12f567045743addca67620f267170ec0f2ec9edfe6ea9a3135f4a7d1c"
+    },
+    "delivery": {
+      "code": "fdfba2e06ab6d2584779d5d98706341bc3d34de76a5a97ba3790708b85094470",
+      "agent": "990aa205b47f7b0b279296a29d6abadd701d2f473ce2528802b82d9cf1a45dc8",
+      "rule_impl": "85d5fbe12f567045743addca67620f267170ec0f2ec9edfe6ea9a3135f4a7d1c"
+    }
+  },
+  "final_prompts": "c8326a3095254b995faa1936f092cd83c84d30486fbb1b89b9c806ea7d91c945",
+  "final_rules": {
+    "sale_value": "12a4db0f506f120705a4f279ffccb9da52a92b0dd983797ab500b8627ed1bd73",
+    "growth_timing": "10b341f4ef2b92c877930de83adc3e1ff8647332452110364965b68fcc7a9037",
+    "processing_value": "180e05e4ec62c47f89e6c2d363b0802dff1041d6dc1d4cd595951a06c1e14255",
+    "recipe_batches": "b6084a927a1b6208e75f7b55e66e1a93c391b38ea2c0bfed664793b8c90c08ef",
+    "crafting_gap": "cdfa7c5d7b9ee10c6afba17b88e955040f5204280b329d6107dda72aec7deb72",
+    "bundle_reserve": "f7ef4cbdd93af591b2b0f3b9256745a717a247dac314bc7713f6a2dc859e9f8e",
+    "stage_remaining": "c4c0d4256cd8fa2ff42e28f7935d4c755b73b8f90c105fa06cba3f7838ac4d78"
+  },
+  "groups": {
+    "protocol": "efb06865d213224d44361fff1fdd3c12fca2f50ca919e702d13eb3c7fea1af81",
+    "followup": "ece948911a31a39b1df9d872e799fd9d7c3ddbebfc6da5c2e51995c4f1393cfc",
+    "recheck": "e5f559c5b49dab9c968a56a1a53e83dfdc231e5fd2f4a7b2125090d61b098084",
+    "stock": "dc5922bec1a3605beaa5f7c99add38b6e59e01e37b8cc409bf10fe0940433fc5",
+    "final": "49af97211cb0e2285f539123b3f44605e0bf0525e86f45aaa666b34193b47cab",
+    "delivery": "1e492e7a7c30c2392dc2ead7503fab12633aef519426ff40c4ab7970ddedddff",
+    "upstream": "7033f4c9e23122a6e27fc5a70d94e0e60b039b48fbf22261858e5d02eeabecd7"
+  }
+}

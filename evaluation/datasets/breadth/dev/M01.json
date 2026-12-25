@@ -1,0 +1,14 @@
+{
+  "id": "M01",
+  "category": "矿洞",
+  "source": "https://www.reddit.com/r/StardewValley/comments/1q359ui/",
+  "question": "普通矿井昨天到第18层，今天走入口梯子又回第一层了。电梯最多能让我回哪层？怎样才能再存一个进度？",
+  "expected": [
+    "电梯到15层",
+    "每5层解锁",
+    "下一站20层"
+  ],
+  "references": [
+    "https://stardewvalleywiki.com/The_Mines"
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "id": "L04",
+  "category": "改口",
+  "source": "constructed",
+  "question": "普通村民这周已送两份，今天也没生日，还能给礼物吗？",
+  "turns": [
+    "翻了日历，今天就是他生日，今天还没送过。结论变了吗？"
+  ],
+  "expected": [
+    "平日不能",
+    "生日可送一份"
+  ],
+  "references": [
+    "https://stardewvalleywiki.com/Friendship"
+  ]
+}

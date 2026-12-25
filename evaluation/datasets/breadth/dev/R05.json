@@ -1,0 +1,13 @@
+{
+  "id": "R05",
+  "category": "村民",
+  "source": "constructed",
+  "question": "配偶和普通村民一周都只能送两次礼物吗？两人都不是生日。",
+  "expected": [
+    "配偶每天一次",
+    "普通村民每周两次"
+  ],
+  "references": [
+    "https://stardewvalleywiki.com/Friendship"
+  ]
+}

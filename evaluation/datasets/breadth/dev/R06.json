@@ -1,0 +1,14 @@
+{
+  "id": "R06",
+  "category": "村民",
+  "source": "constructed",
+  "question": "没有恋爱选项的村民刷到9心就不再说话，好感还会下降吗？什么时候停止？",
+  "expected": [
+    "仍会",
+    "10心停止",
+    "每天2点"
+  ],
+  "references": [
+    "https://stardewvalleywiki.com/Friendship"
+  ]
+}

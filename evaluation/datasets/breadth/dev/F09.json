@@ -1,0 +1,14 @@
+{
+  "id": "F09",
+  "category": "钓鱼",
+  "source": "constructed",
+  "question": "冬天傍晚五点，河边等鲷鱼，没带特殊鱼饵。还得等多久，季节错了吗？",
+  "expected": [
+    "四季",
+    "18点开始",
+    "再等一小时"
+  ],
+  "references": [
+    "https://stardewvalleywiki.com/Bream"
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "id": "X08",
+  "category": "联合决策",
+  "source": "constructed",
+  "question": "夏天晴天一点，镇上海滩有机会钓河豚吗？如果钓到了，能用它代替任意鱼做生鱼片吗，配方谁寄？",
+  "expected": [
+    "可钓",
+    "生鱼片用任意鱼1条",
+    "莱纳斯3心"
+  ],
+  "references": [
+    "https://stardewvalleywiki.com/Pufferfish",
+    "https://stardewvalleywiki.com/Sashimi"
+  ]
+}

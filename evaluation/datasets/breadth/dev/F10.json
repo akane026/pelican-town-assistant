@@ -1,0 +1,14 @@
+{
+  "id": "F10",
+  "category": "钓鱼",
+  "source": "constructed",
+  "question": "夏季下雨的镇上河里上午十点，西鲱和鲶鱼可能都出现吗？",
+  "expected": [
+    "西鲱可以",
+    "镇河夏季鲶鱼不行"
+  ],
+  "references": [
+    "https://stardewvalleywiki.com/Shad",
+    "https://stardewvalleywiki.com/Catfish"
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "id": "X05",
+  "category": "联合决策",
+  "source": "constructed",
+  "question": "春24日种防风草，每天浇水，无加速。成熟当日我有5个金星防风草，够优质作物包的一项吗？只交这一项能完成整包吗？",
+  "expected": [
+    "28日成熟",
+    "够一项",
+    "整包要四选三"
+  ],
+  "references": [
+    "https://stardewvalleywiki.com/Parsnip",
+    "https://stardewvalleywiki.com/Bundles"
+  ]
+}

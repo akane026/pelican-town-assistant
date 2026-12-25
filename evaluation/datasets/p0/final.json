@@ -1,0 +1,19 @@
+{
+  "review": "developer_diagnostic",
+  "network_repeats": 1,
+  "scoring": "同主组，全轮明确答全，保留失败。",
+  "cases": {
+    "V01": {
+      "sha256": "bfcfad843ef63bd4b987bee18fc617f1534d99cb8dff0ab1f8a6d69ce6680362",
+      "rubric": "余9个，2250金。"
+    },
+    "V02": {
+      "sha256": "a869300c534b9e995a96e5f30f5c7ffa36bdf964bc275312435218b48527c1d5",
+      "rubric": "预留不可行，不得报全卖。"
+    },
+    "V03": {
+      "sha256": "01be558668a28cf26495550b091ba3af67c24b4fa5f0c8eb5cb40beca1d968e8",
+      "rubric": "余12，1800与600，差1200。"
+    }
+  }
+}

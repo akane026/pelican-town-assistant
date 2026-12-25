@@ -1,0 +1,5 @@
+﻿id,method,source,multi,first_score,score,reason,attempts,statuses,failure_reasons,seconds,all_seconds,calls,citations,code,run_sha256
+G01,latest,constructed,False,0,0,跳过预留，将原库存全部按直售报价,1,CANDIDATE_ANSWER,,43.54,43.54,5,1,50809966c16ab9b8e9fb076e9684e97119eca321052e7e734c1c942d82e319db,eaecb1049eaf6b838cc3ae4ca3e63c7360eb04fd6a73467a6993b29da1a51839
+G02,latest,constructed,True,1,1,,1,CANDIDATE_ANSWER/CANDIDATE_ANSWER,,44.78,44.78,9,8,50809966c16ab9b8e9fb076e9684e97119eca321052e7e734c1c942d82e319db,2250e3fdf046721715b210350bb08bb286f040ca5fcf188a753eafdfbfdc1c50
+G03,latest,constructed,False,1,1,,1,CANDIDATE_ANSWER,,7.38,7.38,5,1,50809966c16ab9b8e9fb076e9684e97119eca321052e7e734c1c942d82e319db,d05dda6db239a064ab97304a1792d0592b84b320537e0011a8a11ee03adb905a
+G04,latest,constructed,False,1,1,,1,CANDIDATE_ANSWER,,74.53,74.53,9,14,50809966c16ab9b8e9fb076e9684e97119eca321052e7e734c1c942d82e319db,4fb711a8f20a2f8f98c20724a54873fe6aa80a5802340bc7a2a655872402fbe9

@@ -1,0 +1,11 @@
+{
+  "id": "B3",
+  "source": "https://www.reddit.com/r/StardewValley/comments/1esy0f6/",
+  "question": "垃圾熊好像要水果沙拉，我到第三年还没学会。错过电视那期还有救吗？最初是哪一期，重播保证能看到吗？要做一份得留哪些材料？",
+  "expected": [
+    "第2年秋7",
+    "周三随机非保证，周日两年循环",
+    "蓝莓、甜瓜、杏子各1"
+  ],
+  "adaptation": "补材料与播期追问"
+}

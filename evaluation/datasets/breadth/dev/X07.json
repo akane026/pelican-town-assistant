@@ -1,0 +1,15 @@
+{
+  "id": "X07",
+  "category": "联合决策",
+  "source": "constructed",
+  "question": "我想给南瓜汤留材料。罗宾几心寄配方？手里4个普通南瓜，先留1个做汤，没职业，其他直接卖多少钱？",
+  "expected": [
+    "7心",
+    "留1剩3",
+    "960g"
+  ],
+  "references": [
+    "https://stardewvalleywiki.com/Pumpkin_Soup",
+    "https://stardewvalleywiki.com/Pumpkin"
+  ]
+}

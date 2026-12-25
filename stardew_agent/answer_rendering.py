@@ -47,18 +47,20 @@ INPUT_LABELS={'entity_id':'物品或作物身份','product_id':'希望比较的�
     'inventory':'实际库存','completed':'已经完成的收集要求','user_level':'相关技能等级','stage':'作物生长阶段',
     'elapsed_in_stage':'当前阶段已过的有效生长夜晚','plan_option':'要采用的预留方案',
     'reservation_instruction':'要预留的物品、品质和数量','observation_history':'相关对象逐次发生了什么，以及哪些情况有记录',
-    'watering_history':'早熟和晚熟植株各自的播种日及逐日浇水记录','equipment':'可用设备及数量'}
+    'watering_history':'早熟和晚熟植株各自的播种日及逐日浇水记录','equipment':'可用设备及数量',
+    'image_region':'请上传截图并框出要辨认的区域，也可以直接描述物品和任务',
+    'mod_rules':'请提供模组改动后的规则或配置作为可核验来源。仅有原版数据时，不承诺模组下的结果'}
 
 def clarification_text(task,missing_fields):
     """Render the actual missing-input contract, never a model's invented default."""
     fields=list(dict.fromkeys(f for f in missing_fields if isinstance(f,str)))
-    observed=[INPUT_LABELS[f] for f in fields if f in INPUT_LABELS]
+    actions={'image_region','mod_rules'}
+    observed=[INPUT_LABELS[f] for f in fields if f in INPUT_LABELS and f not in actions]
     knowledge=[f for f in fields if f not in INPUT_LABELS]
-    parts=[]
+    parts=[INPUT_LABELS[f]+'。' for f in fields if f in actions]
     if observed:parts.append('请补充或确认：'+'、'.join(observed)+'。已有输入会保留，未提供的条件不会自动取默认值。')
     if knowledge:parts.append('所需知识或能力尚未完整覆盖，需要先补齐可核验来源；直接提供一个数值不会自动使规则得到核实。')
     if not parts:parts.append('当前条件不足以给出所需结论，请在工作台补充必要信息。')
-    parts.append('仅在已覆盖的知识与计算范围内继续；不承诺未支持的模组规则、限时排产或全局最优方案。')
     return '\n\n'.join(parts)
 
 def append_open_questions(answer,goal_coverage):
@@ -69,6 +71,8 @@ def append_open_questions(answer,goal_coverage):
              'comparison':'尚未取得所有备选在相同条件下的结果。',
              'identification':'请在工作台确认框选对象的身份。',
              'visual_candidates':'该区域尚无有效的图像检索结果。'}
+    if 'image_region' in (answer.get('missing_inputs') or []):
+        reasons['identification']=reasons['visual_candidates']='暂时没有可供辨认的清晰区域，无法确定物品或品质。'
     notes=[f"你问「{g['user_quote']}」——{reasons[g['kind']]}" for g in goal_coverage['goals']
            if g['status']!='SATISFIED' and g.get('user_quote')]
     notes.extend(f'你问「{quote}」——本轮尚未单独处理这项问题。' for quote in goal_coverage.get('unregistered_questions',[]))
@@ -212,12 +216,16 @@ def calculation_answer(calculations,entities,evidence,*,candidate,display_aliase
                     projected='向下取整（'+projected+'）'
                 paragraphs.append(f"产物按普通品质原料的基础售价计算：{projected} = {out['unit_value_g']}g。原料品质影响直售价格。")
             key=canonical([ {k:p.get(k) for k in ('entity_id','quantity','quality','profession','plan_option')},calc.get('plan_context'),calc.get('task_revision'),calc.get('snapshot_id')])
-            comparisons[key].append((product,out['sales_g']))
+            comparisons[key].append((product,out['sales_g'],out['raw_opportunity_cost_g']))
         elif rule=='growth_timing':
             season=SEASONS.get(out['season'],out['season'])
             remaining=out.get('remaining_in_season_nights')
             cutoff=f"本季还剩 {remaining} 个夜晚，" if remaining is not None else ""
             outcome=f"可在{season}第 {out['first_harvest_day']} 日首次采收。" if out['within_season'] else cutoff+"本季无法首次采收。"
+            if out['within_season'] and out.get('days_after_harvest',0)>0:
+                outcome+=f"首次采收距季末还差 {out['days_after_harvest']} 天。"
+            if out['within_season'] and remaining==out['effective_growth_nights']:
+                outcome+="正好用完本季剩余的生长夜晚。如果成熟前漏浇导致少生长一晚，本季就来不及采收。"
             paragraphs.append(f"首次成熟｜{label}：{season}第 {p['day']} 日播种，种下后过夜才开始累计。需要 {out['effective_growth_nights']} 个有效生长夜晚。{outcome}条件为每日浇水、无生长加速。")
         elif rule=='stage_remaining':
             low,high=out['remaining_growth_nights'];interval=f'{low}' if low==high else f'{low}—{high}'
@@ -234,6 +242,10 @@ def calculation_answer(calculations,entities,evidence,*,candidate,display_aliase
     for options in comparisons.values():
         if len({x[0] for x in options})>1:
             maximum=max(x[1] for x in options);winners=sorted({x[0] for x in options if x[1]==maximum})
+            if len({x[2] for x in options})==1:
+                from .derivations import ranking
+                ordered=ranking({'直售':options[0][2],**{x[0]:x[1] for x in options}})
+                paragraphs.append('按总售价从高到低排列，'+' ＞ '.join(' = '.join(row['ids']) for row in ordered)+'。')
             paragraphs.append('在以上已计算的同数量加工方案中，'+'、'.join(winners)+'的最终销售额'+('并列最高。' if len(winners)>1 else '最高。')+'每个方案单独使用同一份原料比较，不表示可以同时执行。')
     paragraphs.append('本回答只覆盖以上实际计算的结果。')
     refs={i for c in calculations.values() for k in ('used_fact_ids','used_relation_ids') for i in c.get(k,[]) if i in evidence}
@@ -250,6 +262,26 @@ def composite_answer(calculations,entities,evidence,checked_sections,goal_covera
         answer={'claim_evidence_refs':[],'calculation_trace_refs':[],'human_approval':False}
         paragraphs=['候选诊断，知识与规则尚未完成人工审核。' if candidate else '以下说明依据当前任务的已审核证据。']
     visual_receipts=visual_receipts or {}
+    comparisons=[]
+    for goal in goal_coverage['goals']:
+        if goal['kind']!='comparison' or goal['status']!='SATISFIED':continue
+        runs=[calculations[r] for r in goal['result_refs']]
+        if not runs or any(r['rule_id']!='recipe_batches' for r in runs):continue
+        if any(c['run_ids']==goal['result_refs'] for c in comparisons):continue
+        from .derivations import rank_products
+        metrics=rank_products(runs)
+        if not metrics:continue
+        comparisons.append({'goal_id':goal['goal_id'],'run_ids':goal['result_refs'],'metrics':metrics,
+                            'spread_g':{k:v[0]['value']-v[-1]['value'] for k,v in metrics.items()}})
+        for field,ranking in metrics.items():
+            winners=[visual_label(k,entities,display_aliases) for k in ranking[0]['ids']]
+            label='只比较这几批成品的总售价，' if field=='products_g' else '按成品单价比较，'
+            paragraphs.append(label+'、'.join(winners)+('并列' if len(winners)>1 else '')+'最高。'
+                              +('未加工的余料另计。' if field=='products_g' else ''))
+            if len(runs)>2:
+                names=[' = '.join(visual_label(k,entities,display_aliases) for k in row['ids']) for row in ranking]
+                paragraphs.append(' ＞ '.join(names)+'。')
+    if comparisons:answer['comparisons']=comparisons
     confirmed={g['region_id']:g['confirmed_entity_id'] for g in goal_coverage['goals'] if g.get('confirmed_entity_id')}
     paragraphs.extend(f"你在工作台确认的物品是{visual_label(eid,entities,display_aliases)}。" for eid in confirmed.values())
     pending={key:value for key,value in visual_receipts.items() if value.get('region_id') not in confirmed}
@@ -261,7 +293,6 @@ def composite_answer(calculations,entities,evidence,checked_sections,goal_covera
         kinds={'knowledge':'知识问题','explanation':'解释依据','calculation':'计算目标','comparison':'完整方案比较','identification':'对象确认','visual_candidates':'图像候选检索'}
         paragraphs.append('尚未完成：'+'、'.join(dict.fromkeys(kinds[g['kind']] for g in missing))+'。当前结果仅为部分结果，详细缺口见目标覆盖记录。')
     elif not goal_coverage['complete']:paragraphs.append('尚未登记完整目标，本次只展示已取得的结果，不能判定整题完成。')
-    else:paragraphs.append('已覆盖本轮登记的目标；原文理解与整题完整性仍需独立样例评测。')
     answer.update(answer_text='\n\n'.join(paragraphs),claim_evidence_refs=sorted(refs),knowledge_sections=checked_sections,visual_trace_refs=list(visual_receipts),
                   unsupported_parts=[{'goal_id':g['goal_id'],'reason':g['reason']} for g in missing],
                   response_origin='evidence_checked_composite/v1',goal_coverage=goal_coverage)

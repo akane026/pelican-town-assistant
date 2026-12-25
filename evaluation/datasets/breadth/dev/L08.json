@@ -1,0 +1,17 @@
+{
+  "id": "L08",
+  "category": "追问",
+  "source": "constructed",
+  "question": "冰雪节几号，几点进场？",
+  "turns": [
+    "我说错了，问的是星露谷展览会，不是冰雪节。"
+  ],
+  "expected": [
+    "冬8日9至14",
+    "秋16日9至15"
+  ],
+  "references": [
+    "https://stardewvalleywiki.com/Festival_of_Ice",
+    "https://stardewvalleywiki.com/Stardew_Valley_Fair"
+  ]
+}

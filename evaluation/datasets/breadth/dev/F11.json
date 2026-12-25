@@ -1,0 +1,13 @@
+{
+  "id": "F11",
+  "category": "钓鱼",
+  "source": "constructed",
+  "question": "冬天下雪和用图腾求来的雨是一回事吗？不用魔法鱼饵在河里钓大眼鱼需要什么条件？",
+  "expected": [
+    "冬季求雨图腾",
+    "中午至次日2点"
+  ],
+  "references": [
+    "https://stardewvalleywiki.com/Walleye"
+  ]
+}

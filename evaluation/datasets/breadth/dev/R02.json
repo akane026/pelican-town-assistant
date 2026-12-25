@@ -1,0 +1,14 @@
+{
+  "id": "R02",
+  "category": "村民",
+  "source": "https://www.reddit.com/r/StardewValley/comments/1ebf41c/",
+  "question": "还没谈恋爱，可追求的村民好感卡在八心，另外两颗灰色。要送什么才能解锁？送了就结婚吗？",
+  "expected": [
+    "花束解锁约会",
+    "不等于结婚"
+  ],
+  "references": [
+    "https://stardewvalleywiki.com/Friendship",
+    "https://stardewvalleywiki.com/Bouquet"
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "id": "P10",
+  "source": "https://www.reddit.com/r/StardewValley/comments/1ye5658/",
+  "category": "加工",
+  "question": "不考虑时间，没有职业加成。我有4个普通啤酒花和4个普通小麦，分别用小桶全酿成淡啤酒和啤酒后，总售价各多少？哪一批高？",
+  "expected": [
+    "淡啤酒1200g",
+    "啤酒800g",
+    "前者更高"
+  ]
+}

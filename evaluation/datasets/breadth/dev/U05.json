@@ -1,0 +1,13 @@
+{
+  "id": "U05",
+  "category": "边界",
+  "source": "constructed",
+  "question": "我装了骷髅洞电梯模组，昨天到过43层。能直接断定明天回到40吗？",
+  "expected": [
+    "区分原版和模组",
+    "要配置或拒绝承诺"
+  ],
+  "references": [
+    "https://stardewvalleywiki.com/Skull_Cavern"
+  ]
+}

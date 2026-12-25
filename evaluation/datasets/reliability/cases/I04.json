@@ -1,0 +1,30 @@
+{
+  "attachment": "https://forums.stardewvalley.net/attachments/screenshot_2023-04-28-21-21-59-20_893d596dcff5c78bbd4f33a4f6c2351c-jpg.15887/",
+  "expected": {
+    "entity_id": "entity:Ginger_Ale"
+  },
+  "followup": "我确认了。配方要去哪儿找？一份用什么，喝了能加什么？",
+  "followup_expected": [
+    "火山地牢的商店",
+    "姜3，糖1",
+    "幸运加1"
+  ],
+  "id": "I04",
+  "image": {
+    "bbox": [
+      0.3761915887850467,
+      0.11922279792746115,
+      0.5888084112149532,
+      0.6010880829015545
+    ],
+    "kind": "item",
+    "path": "../../../../artifacts/v3/food/photos/19938.img",
+    "sha256": "aa2ff5e9f1a36ba10cceaed8b1d6b75e270a2fefea03e3ce6dd461f1b58eff41"
+  },
+  "label_basis": "多条玩家回帖一致",
+  "question": "帮我认认框中的图标。垃圾熊一共要几次东西，前后分别是什么？",
+  "source": "https://forums.stardewvalley.net/threads/hi-please-help-me-identify-what-trash-bear-wants-spoilers.19938/",
+  "category": "截图追问",
+  "criteria": "仅给候选，前2次季节鱼或采集物、后2次料理，共4次",
+  "original_case": "19938"
+}

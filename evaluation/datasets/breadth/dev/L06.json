@@ -1,0 +1,16 @@
+{
+  "id": "L06",
+  "category": "改口",
+  "source": "constructed",
+  "question": "8颗普通草莓没职业，直接卖多少钱？",
+  "turns": [
+    "数量不变，品质全改成银星，再算一下。"
+  ],
+  "expected": [
+    "先960g",
+    "再1200g"
+  ],
+  "references": [
+    "https://stardewvalleywiki.com/Strawberry"
+  ]
+}

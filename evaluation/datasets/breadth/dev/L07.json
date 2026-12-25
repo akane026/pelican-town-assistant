@@ -1,0 +1,17 @@
+{
+  "id": "L07",
+  "category": "追问",
+  "source": "constructed",
+  "question": "有5个普通南瓜，不加职业，直接卖的总价多少？",
+  "turns": [
+    "改成只卖其中3个，剩下的先别动，能拿到多少？"
+  ],
+  "expected": [
+    "1600g",
+    "960g",
+    "不动其余两个"
+  ],
+  "references": [
+    "https://stardewvalleywiki.com/Pumpkin"
+  ]
+}

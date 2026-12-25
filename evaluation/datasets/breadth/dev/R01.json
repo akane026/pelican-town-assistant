@@ -1,0 +1,13 @@
+{
+  "id": "R01",
+  "category": "村民",
+  "source": "https://www.reddit.com/r/StardewValley/comments/1ewn621/",
+  "question": "我这周只给潘妮送了一次礼，明天生日，能把这周第二份和生日礼物同一天都送掉吗？如果本周已经送满两份呢？",
+  "expected": [
+    "一天最多一份",
+    "本周两份后生日仍能送一份"
+  ],
+  "references": [
+    "https://stardewvalleywiki.com/Friendship"
+  ]
+}

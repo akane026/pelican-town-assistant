@@ -1,0 +1,14 @@
+{
+  "id": "X15",
+  "category": "联合决策",
+  "source": "constructed",
+  "question": "秋季展览会和冬天冰雪节最迟分别几点入场？展台第一名和冰钓胜利的最低要求是什么？",
+  "expected": [
+    "展览会15点、90分",
+    "冰雪节14点、5条鱼"
+  ],
+  "references": [
+    "https://stardewvalleywiki.com/Stardew_Valley_Fair",
+    "https://stardewvalleywiki.com/Festival_of_Ice"
+  ]
+}

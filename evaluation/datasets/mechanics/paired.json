@@ -1,0 +1,306 @@
+{
+  "snapshot": "d4acf8a9b8496646f5d2d6fa574ef88da6d3d3a93eacec6436fe39762d491ce8",
+  "snapshot_files": {
+    "graph.json": "922c0d3215f57263aa7fa12cc482ecf88c20e95fc3e060611c90728557e7965e",
+    "index.json": "53d55af440e8c4eab02d1505ed11bfa562f47d456667c82ad2c41ecbc2b5d010",
+    "provenance.sqlite3": "2aaa0e86fe1e046c8756073869185a3a08a3ffee0667ae8ae82d29f24e8aeb04",
+    "manifest.json": "7241a6146ca12e7abf07465c3848daf1de7de4da8fb97c488fd285510e3bda20"
+  },
+  "bundle": "d5a2de7f0f2bad5d0fb1020c886b0c7f1c533335e376145877b23992fb60ee99",
+  "model": "ecnu-max",
+  "code": "e94281bed63e19a4e41d1e52d7c32029926e3cd46197ba559898fd43fc5d53d6",
+  "scripts": {
+    "scripts/compare_players.py": "a273f52418f360e6f4f00311ee51c450186715e7d0f6a5a6561f216fbf44bb43",
+    "scripts/workbench_case.py": "0d7a1928b3c8e0d1e337afbdb1c166f68f3d65b04b3f182dbd9aa5e66384a604",
+    "scripts/frozen_eval.py": "d5186d911bb35b8ccc17002867a58ebb23e619a4c3f2dcf159ac69221c6c02dc",
+    "scripts/mechanism_eval.py": "f2ba80cb4b39251cc0cebdea069e2252c1f77954a3bb5c0ffc754b01a32adf9a",
+    "scripts/audit_cases.py": "29e68c5603b5c60dcb4243aa14f1f527f29bb1640866b1c8fedee6fcac9bd603",
+    "scripts/audit_players.py": "27c3cc698bace78cd5cb26d8d55a3e1d103eb503ebbd0e2c093941a92773c0b0",
+    "scripts/paired_review.py": "f863965c23ebb90762485778ceff0584dec171e93a6206f44f5cee4d5a733fb6",
+    "scripts/p0_check.py": "400278e57d560f88807b13fdf1fe45b4d6c935aad2fa582c548f0d8537db5fae",
+    "configs/corpus.json": "18dc6fea78ff7978474c9181a60ad38d5dd696f1a05df78b4cd324f7e2a33434",
+    "configs/aliases.json": "5e3a3e54cbe45a533de66892e3be29f54b36f5ab66d32419fd1c1026c4f32969",
+    ".env.example": "456872e90610ae503f7802d9f1c7eb3213dc11122bb1978f06c0b0df9cf55b04"
+  },
+  "python": "3.12.16",
+  "scoring": "All rubric requirements across all turns. Wrong material claims, missing conclusions or unresolved failures fail the case. Also report first attempts and partial answers.",
+  "timing": "Sum of answer elapsed_seconds per dialogue. Exclude installation, queuing and transport retries. Median and nearest rank p90 for complete pairs.",
+  "selection": "At least 12 new public player threads with distinct questions, including multi-turn and out-of-snapshot questions. Chinese adaptation, no answer hints. Complex means multiple requirements or conditions needed to decide.",
+  "max_planner_rounds": 12,
+  "network_repeats": 1,
+  "group": "paired",
+  "cases": {
+    "M01": {
+      "path": "evaluation/datasets/mechanics/questions/M01.json",
+      "sha256": "45f3dcdf71dd93725570bfcfa7005c10d7df09199f83151befe3b079b5b37da3",
+      "multi": true,
+      "family": "换季",
+      "group": "player",
+      "complex": true,
+      "url": "https://www.reddit.com/r/StardewValley/comments/1eap374",
+      "adaptation": "原帖分轮转述",
+      "rubric": "翻地或湿润不足以保肥，防风草换季枯死。说明须有可在新季继续生长的作物留在肥土上。",
+      "evidence": [
+        "https://stardewvalleywiki.com/Crops",
+        "https://stardewvalleywiki.com/Parsnip",
+        "https://stardewvalleywiki.com/Fertilizer"
+      ],
+      "first": "agent"
+    },
+    "M02": {
+      "path": "evaluation/datasets/mechanics/questions/M02.json",
+      "sha256": "9ff1ef433955e3596b83a6593cbfe1946c48ff79172485dfeb296658cc279b39",
+      "multi": false,
+      "family": "品质",
+      "group": "player",
+      "complex": true,
+      "url": "https://www.reddit.com/r/StardewValley/comments/1i51j4k",
+      "adaptation": "原帖中文转述",
+      "rubric": "区分采收轮次与单次多颗。每轮都有效，单轮仅第一颗受益，不能保证最高品质。",
+      "evidence": [
+        "https://stardewvalleywiki.com/Fertilizer",
+        "https://stardewvalleywiki.com/Coffee_Bean"
+      ],
+      "first": "agent"
+    },
+    "M03": {
+      "path": "evaluation/datasets/mechanics/questions/M03.json",
+      "sha256": "f31f9e02a54118d03513e004f09f1a83fd6d9e0d0fe48e79de7ea3471b3bf335",
+      "multi": false,
+      "family": "铁匠铺",
+      "group": "player",
+      "complex": false,
+      "url": "https://www.reddit.com/r/StardewValley/comments/1boqj5r",
+      "adaptation": "原帖中文转述",
+      "rubric": "区分版本与游戏年份。现行原版升级期间可用，无需等第二年，不凭空判定实际版本。",
+      "evidence": [
+        "https://stardewvalleywiki.com/Tools",
+        "https://stardewvalleywiki.com/Blacksmith"
+      ],
+      "first": "agent"
+    },
+    "M04": {
+      "path": "evaluation/datasets/mechanics/questions/M04.json",
+      "sha256": "3579fff54769d4b6c9d07f3576cdc565b3708015837375ea2b8af25be3c55ef9",
+      "multi": true,
+      "family": "天气",
+      "group": "player",
+      "complex": true,
+      "url": "https://www.reddit.com/r/StardewValley/comments/1besk7i",
+      "adaptation": "原帖分轮转述",
+      "rubric": "季节首日不能被改变，图腾只针对次日，不能解释整季阴雨。",
+      "evidence": [
+        "https://stardewvalleywiki.com/Weather",
+        "https://stardewvalleywiki.com/Rain_Totem"
+      ],
+      "first": "direct"
+    },
+    "M05": {
+      "path": "evaluation/datasets/mechanics/questions/M05.json",
+      "sha256": "9ddec2d020aac5e22602cb32c548b85c299f6684bb593a1721ef05ce2d5a71f0",
+      "multi": false,
+      "family": "天气与社交",
+      "group": "player",
+      "complex": true,
+      "url": "https://www.reddit.com/r/StardewValley/comments/1k0hyr1",
+      "adaptation": "原帖中文转述",
+      "rubric": "原版首年绿雨限制送礼，包括对格斯。不得杜撰模组角色的独立机制或说必为模组故障。",
+      "evidence": [
+        "https://stardewvalleywiki.com/Weather",
+        "https://stardewvalleywiki.com/Friendship"
+      ],
+      "first": "direct"
+    },
+    "M06": {
+      "path": "evaluation/datasets/mechanics/questions/M06.json",
+      "sha256": "e7e657d160f17e71dadb94534d3c6ae75fc10f9788084c9ffc5072390286a296",
+      "multi": false,
+      "family": "制种",
+      "group": "player",
+      "complex": false,
+      "url": "https://www.reddit.com/r/StardewValley/comments/1xlr29k",
+      "adaptation": "原帖中文转述",
+      "rubric": "原版存在随机上古种子分支，可由杨桃触发，不归因于银星。若给概率必须为0.5%。",
+      "evidence": [
+        "https://stardewvalleywiki.com/Seed_Maker"
+      ],
+      "first": "direct"
+    },
+    "M07": {
+      "path": "evaluation/datasets/mechanics/questions/M07.json",
+      "sha256": "4eb6aed10efccec4f4dbaee231d23f47316b9eee2bcf8abc6917f099043a75dc",
+      "multi": true,
+      "family": "厨房",
+      "group": "player",
+      "complex": true,
+      "url": "https://www.reddit.com/r/StardewValley/comments/1bq9x24",
+      "adaptation": "原帖分轮转述",
+      "rubric": "主冰箱先于迷你冰箱但后者仍可消耗。普通箱子可隔离自动取用。",
+      "evidence": [
+        "https://stardewvalleywiki.com/Cooking",
+        "https://stardewvalleywiki.com/Mini-Fridge"
+      ],
+      "first": "agent"
+    },
+    "M08": {
+      "path": "evaluation/datasets/mechanics/questions/M08.json",
+      "sha256": "ed906e229f9f123189f85eee34452ccbd59b654bfa0d6a7c341aee34a9257bc5",
+      "multi": false,
+      "family": "钓鱼",
+      "group": "player",
+      "complex": true,
+      "url": "https://www.reddit.com/r/StardewValley/comments/1q9ztyf",
+      "adaptation": "原帖中文转述",
+      "rubric": "普通钓法下夏季普通河道不行，雨天去秘密森林池塘或女巫沼泽，10点在可钓时段。",
+      "evidence": [
+        "https://stardewvalleywiki.com/Catfish"
+      ],
+      "first": "direct"
+    },
+    "M09": {
+      "path": "evaluation/datasets/mechanics/questions/M09.json",
+      "sha256": "285f5c1483b3acc0bc7dfa6583f00a3de9b0fda7eec78733d8af7b13409b6622",
+      "multi": false,
+      "family": "送礼",
+      "group": "player",
+      "complex": true,
+      "url": "https://www.reddit.com/r/StardewValley/comments/1f4bj9p",
+      "adaptation": "原帖中文转述",
+      "rubric": "每周日重置送礼次数标记，不会因没有送满两件抹掉之前获得的好感。",
+      "evidence": [
+        "https://stardewvalleywiki.com/Friendship"
+      ],
+      "first": "agent"
+    },
+    "M10": {
+      "path": "evaluation/datasets/mechanics/questions/M10.json",
+      "sha256": "a252015b0503c8c1d1b8ce9526adea1952ffcd8633f8dc2373141aff1337d973",
+      "multi": false,
+      "family": "酿酒",
+      "group": "player",
+      "complex": false,
+      "url": "https://www.reddit.com/r/StardewValley/comments/1scchzy",
+      "adaptation": "原帖中文转述",
+      "rubric": "这是正常现象，水果星级不继承到小桶产出的果酒。若提升星，应为木桶陈酿。",
+      "evidence": [
+        "https://stardewvalleywiki.com/Artisan_Goods",
+        "https://stardewvalleywiki.com/Wine"
+      ],
+      "first": "direct"
+    },
+    "M11": {
+      "path": "evaluation/datasets/mechanics/questions/M11.json",
+      "sha256": "4cdd508ef70f2ebda261ea0f002e8dc66ca7cead892a24ffa038c541ec864e92",
+      "multi": false,
+      "family": "展览会",
+      "group": "player",
+      "complex": true,
+      "url": "https://www.reddit.com/r/StardewValley/comments/1tpf3qz",
+      "adaptation": "原帖中文转述",
+      "rubric": "须摆满9件、每件8分、至少6类，类别加分上限30，不可凭空指认未提供的具体物品。",
+      "evidence": [
+        "https://stardewvalleywiki.com/Stardew_Valley_Fair"
+      ],
+      "first": "agent"
+    },
+    "M12": {
+      "path": "evaluation/datasets/mechanics/questions/M12.json",
+      "sha256": "8ef7fd6f084f535395a1484388cc3c813c4e1bcf32027472e1f5047d872cab7b",
+      "multi": false,
+      "family": "作物收益",
+      "group": "player",
+      "complex": true,
+      "url": "https://www.reddit.com/r/StardewValley/comments/19atxd8",
+      "adaptation": "原帖中文转述",
+      "rubric": "解释单次基础多颗和可复收，足够早种能回本，未给播种日不能保证这批一定盈利。",
+      "evidence": [
+        "https://stardewvalleywiki.com/Cranberries",
+        "https://stardewvalleywiki.com/Cranberry_Seeds"
+      ],
+      "first": "direct"
+    },
+    "M13": {
+      "path": "evaluation/datasets/mechanics/questions/M13.json",
+      "sha256": "f6af8778ac39fd1828a832157f2606e57c766c10dfb62b66afe1ab42a8a33ee2",
+      "multi": false,
+      "family": "复收",
+      "group": "player",
+      "complex": true,
+      "url": "https://www.reddit.com/r/StardewValley/comments/18rfscv",
+      "adaptation": "原帖中文转述",
+      "rubric": "成熟后仍需供水推动再生，干旱日暂停生长。不能把一次采到豆子当成可永久断水的依据。",
+      "evidence": [
+        "https://stardewvalleywiki.com/Crops",
+        "https://stardewvalleywiki.com/Coffee_Bean"
+      ],
+      "first": "agent"
+    },
+    "M14": {
+      "path": "evaluation/datasets/mechanics/questions/M14.json",
+      "sha256": "4349762af086e50e6bf46f95aa5fbb0bb4b3c704034f942cdd368e69009c3623",
+      "multi": true,
+      "family": "节庆",
+      "group": "player",
+      "complex": true,
+      "url": "https://www.reddit.com/r/StardewValley/comments/1kr0olp",
+      "adaptation": "原帖分轮转述",
+      "rubric": "可婚对象至少四心。没有舞伴也可以找刘易斯开始舞会，结束后自动回农场。",
+      "evidence": [
+        "https://stardewvalleywiki.com/Flower_Dance"
+      ],
+      "first": "agent"
+    },
+    "M15": {
+      "path": "evaluation/datasets/mechanics/questions/M15.json",
+      "sha256": "0d76ae951c4c6a99d18891458b37e3164bd25318648a2c4a7cd3d6d32fae6303",
+      "multi": false,
+      "family": "钓鱼与收集",
+      "group": "player",
+      "complex": false,
+      "url": "https://www.reddit.com/r/StardewValley/comments/1uhuj7v",
+      "adaptation": "原帖中文转述",
+      "rubric": "至少一种可靠的非垂钓来源，例如旅行货车随机出售或夏季翻垃圾桶。不能保证必刷。",
+      "evidence": [
+        "https://stardewvalleywiki.com/Pufferfish"
+      ],
+      "first": "direct"
+    },
+    "M16": {
+      "path": "evaluation/datasets/mechanics/questions/M16.json",
+      "sha256": "5568c90f67e5549d577c8c2cb3ef6f6a60e51e0052703ede05b212d8883326c5",
+      "multi": true,
+      "family": "天气与解锁",
+      "group": "player",
+      "complex": true,
+      "url": "https://www.reddit.com/r/StardewValley/comments/1iomofo",
+      "adaptation": "原帖分轮转述",
+      "rubric": "冬天可用求雨图腾创造雨天，满足废弃超市剧情的天气条件。老水手也可出现，不能保证无条件购买或每一天都出现。",
+      "evidence": [
+        "https://stardewvalleywiki.com/Rain_Totem",
+        "https://stardewvalleywiki.com/Old_Mariner",
+        "https://stardewvalleywiki.com/Movie_Theater",
+        "https://stardewvalleywiki.com/Weather"
+      ],
+      "first": "direct"
+    }
+  },
+  "order": [
+    "M11",
+    "M06",
+    "M07",
+    "M12",
+    "M13",
+    "M08",
+    "M14",
+    "M05",
+    "M02",
+    "M04",
+    "M01",
+    "M10",
+    "M09",
+    "M15",
+    "M03",
+    "M16"
+  ],
+  "frozen_utc": "2026-12-17T05:44:07.937006+00:00"
+}

@@ -1,0 +1,16 @@
+{
+  "id": "L09",
+  "category": "改口",
+  "source": "constructed",
+  "question": "我在镇河春天早上八点，雨天能钓鲶鱼吗？",
+  "turns": [
+    "其实现在是夏天，其余条件不变。镇上的河还可以吗？"
+  ],
+  "expected": [
+    "春天可以",
+    "夏季镇河不行"
+  ],
+  "references": [
+    "https://stardewvalleywiki.com/Catfish"
+  ]
+}

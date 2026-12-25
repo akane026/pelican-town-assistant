@@ -85,7 +85,7 @@ def _ordinary_profiles(records):
         if context!=policy['conditions'] or not isinstance(effects,dict):continue
         if slot=='none' and not effects:
             slots['none'].append(row)
-        elif slot in ('food','drink') and effects and all(type(n) is int and n>0 for n in effects.values()):
+        elif slot in ('food','drink') and effects and all(type(n) is int and n!=0 for n in effects.values()):
             slots[slot].append(row)
     return policy,slots
 

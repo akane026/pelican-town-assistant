@@ -1,0 +1,14 @@
+{
+  "id": "F08",
+  "category": "钓鱼",
+  "source": "constructed",
+  "question": "春季下午两点去山区湖钓大嘴鲈鱼，阴雨天还需要改期吗？",
+  "expected": [
+    "四季",
+    "6至19点",
+    "天气不限"
+  ],
+  "references": [
+    "https://stardewvalleywiki.com/Largemouth_Bass"
+  ]
+}

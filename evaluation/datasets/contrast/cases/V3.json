@@ -1,0 +1,21 @@
+{
+  "id": "V3",
+  "source": "https://forums.stardewvalley.net/threads/what-is-this-item.52324/#post-254783",
+  "attachment": "https://forums.stardewvalley.net/attachments/20261018_075543-jpg.41918/",
+  "image": {
+    "bbox": [
+      0.33868,
+      0.34401,
+      0.47068,
+      0.43401
+    ],
+    "sha256": "78cd67f042297900e52a05bf6ff3cd4dbb581c7817db235b8ef573671a178a50",
+    "kind": "item",
+    "path": "../images/41918.img"
+  },
+  "expected": {
+    "entity_id": "entity:Escargot"
+  },
+  "question": "能帮我辨认一下框里垃圾熊想要的物品吗？看不准就说不确定。下雨还找得到它吗？",
+  "adaptation": "保留玩家图标辨认问题，追加独立任务规则。按论坛回复暂标，疑似模组图片只检查拒识。"
+}

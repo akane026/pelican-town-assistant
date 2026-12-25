@@ -1,0 +1,10 @@
+{
+  "id": "P03",
+  "source": "https://www.reddit.com/r/StardewValley/comments/1vacnnc/",
+  "category": "存档",
+  "question": "想做生鱼片送给塞巴斯蒂安。我和莱纳斯已经三心，为什么信里是别的菜？你能确定我的档里已经学了吗？",
+  "expected": [
+    "莱纳斯3心寄信",
+    "不能确定学会或诊断原因"
+  ]
+}

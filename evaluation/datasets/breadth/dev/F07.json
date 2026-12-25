@@ -1,0 +1,15 @@
+{
+  "id": "F07",
+  "category": "钓鱼",
+  "source": "constructed",
+  "question": "夏季早上十点普通海滩，晴天。红鲷鱼和罗非鱼应该先找哪条？",
+  "expected": [
+    "罗非鱼",
+    "红鲷鱼要下雨",
+    "罗非鱼14点结束"
+  ],
+  "references": [
+    "https://stardewvalleywiki.com/Red_Snapper",
+    "https://stardewvalleywiki.com/Tilapia"
+  ]
+}

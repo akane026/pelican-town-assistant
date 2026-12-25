@@ -1,0 +1,13 @@
+{
+  "id": "F04",
+  "category": "钓鱼",
+  "source": "https://www.reddit.com/r/StardewValley/comments/1wcekmw/",
+  "question": "夏天去镇上海滩找河豚，雨天中午和晴天傍晚六点哪个适合？",
+  "expected": [
+    "都不合适",
+    "晴天中午12至16点"
+  ],
+  "references": [
+    "https://stardewvalleywiki.com/Pufferfish"
+  ]
+}

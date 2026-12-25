@@ -44,13 +44,13 @@ def store(path, data):
             temporary.unlink(missing_ok=True)
 
 
-def freeze(out, pages, *, ingredient_icons=False):
+def freeze(out, pages, *, ingredient_icons=False, references=()):
     for folder in ('raw', 'assets'):
         (out/folder).mkdir(parents=True, exist_ok=True)
     source_path, asset_path = out/'sources.json', out/'assets.json'
     sources = {r['page_id']:r for r in read(source_path)} if source_path.exists() else {}
     assets = {r['url']:r for r in read(asset_path)} if asset_path.exists() else {}
-    if not set(sources).issubset(pages) or len(set(pages)) != len(pages):
+    if not set(references).issubset(pages) or not set(sources).issubset(pages) or len(set(pages)) != len(pages):
         raise ValueError('Use a separate output directory for a different batch')
     urls = set()
     for page in pages:
@@ -81,7 +81,7 @@ def freeze(out, pages, *, ingredient_icons=False):
                          'zh':unquote(urlsplit(zh['href']).path.strip('/')) if zh else None}
         pictures = [im for im in body.select('#infoboxtable img[src]')
                     if unquote(Path(urlsplit(norm_url(im['src'])).path).stem)==page]
-        if not pictures:
+        if not pictures and page not in references:
             raise ValueError('Missing item icon: '+page)
         if ingredient_icons:
             for row in body.select('#infoboxtable tr'):
@@ -118,5 +118,6 @@ if __name__ == '__main__':
     parser.add_argument('out',type=Path)
     parser.add_argument('pages',nargs='+')
     parser.add_argument('--ingredient-icons',action='store_true',help='Also freeze icons linked in the infobox ingredient cell.')
+    parser.add_argument('--reference',action='append',default=[],help='Allow this article without its own infobox icon.')
     args=parser.parse_args()
-    freeze(args.out.resolve(),args.pages,ingredient_icons=args.ingredient_icons)
+    freeze(args.out.resolve(),args.pages,ingredient_icons=args.ingredient_icons,references=args.reference)

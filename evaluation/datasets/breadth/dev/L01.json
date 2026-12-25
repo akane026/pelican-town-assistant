@@ -1,0 +1,17 @@
+{
+  "id": "L01",
+  "category": "改口",
+  "source": "constructed",
+  "question": "夏天晴天下午一点，在镇上海滩能钓河豚吗？",
+  "turns": [
+    "看错天气了，其实在下雨，时间地点不变，普通鱼饵。现在还能钓吗？"
+  ],
+  "expected": [
+    "第一轮能",
+    "第二轮不能",
+    "不沿用晴天"
+  ],
+  "references": [
+    "https://stardewvalleywiki.com/Pufferfish"
+  ]
+}

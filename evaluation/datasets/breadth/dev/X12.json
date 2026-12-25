@@ -1,0 +1,15 @@
+{
+  "id": "X12",
+  "category": "联合决策",
+  "source": "constructed",
+  "question": "如果用银星草莓做果酒，是按银星价乘三吗？无职业4颗，帮我算直售和普通果酒的价差。",
+  "expected": [
+    "按基础价",
+    "600g和1440g",
+    "差840g"
+  ],
+  "references": [
+    "https://stardewvalleywiki.com/Strawberry",
+    "https://stardewvalleywiki.com/Wine"
+  ]
+}

@@ -1,0 +1,111 @@
+{
+  "snapshot": "d4acf8a9b8496646f5d2d6fa574ef88da6d3d3a93eacec6436fe39762d491ce8",
+  "snapshot_files": {
+    "graph.json": "922c0d3215f57263aa7fa12cc482ecf88c20e95fc3e060611c90728557e7965e",
+    "index.json": "53d55af440e8c4eab02d1505ed11bfa562f47d456667c82ad2c41ecbc2b5d010",
+    "provenance.sqlite3": "2aaa0e86fe1e046c8756073869185a3a08a3ffee0667ae8ae82d29f24e8aeb04",
+    "manifest.json": "7241a6146ca12e7abf07465c3848daf1de7de4da8fb97c488fd285510e3bda20"
+  },
+  "bundle": "d5a2de7f0f2bad5d0fb1020c886b0c7f1c533335e376145877b23992fb60ee99",
+  "model": "ecnu-max",
+  "code": "e94281bed63e19a4e41d1e52d7c32029926e3cd46197ba559898fd43fc5d53d6",
+  "scripts": {
+    "scripts/compare_players.py": "a273f52418f360e6f4f00311ee51c450186715e7d0f6a5a6561f216fbf44bb43",
+    "scripts/workbench_case.py": "0d7a1928b3c8e0d1e337afbdb1c166f68f3d65b04b3f182dbd9aa5e66384a604",
+    "scripts/frozen_eval.py": "d5186d911bb35b8ccc17002867a58ebb23e619a4c3f2dcf159ac69221c6c02dc",
+    "scripts/mechanism_eval.py": "f2ba80cb4b39251cc0cebdea069e2252c1f77954a3bb5c0ffc754b01a32adf9a",
+    "scripts/audit_cases.py": "29e68c5603b5c60dcb4243aa14f1f527f29bb1640866b1c8fedee6fcac9bd603",
+    "scripts/audit_players.py": "27c3cc698bace78cd5cb26d8d55a3e1d103eb503ebbd0e2c093941a92773c0b0",
+    "scripts/paired_review.py": "f863965c23ebb90762485778ceff0584dec171e93a6206f44f5cee4d5a733fb6",
+    "scripts/p0_check.py": "400278e57d560f88807b13fdf1fe45b4d6c935aad2fa582c548f0d8537db5fae",
+    "configs/corpus.json": "18dc6fea78ff7978474c9181a60ad38d5dd696f1a05df78b4cd324f7e2a33434",
+    "configs/aliases.json": "5e3a3e54cbe45a533de66892e3be29f54b36f5ab66d32419fd1c1026c4f32969",
+    ".env.example": "456872e90610ae503f7802d9f1c7eb3213dc11122bb1978f06c0b0df9cf55b04"
+  },
+  "python": "3.12.16",
+  "scoring": "All rubric requirements across all turns. Wrong material claims, missing conclusions or unresolved failures fail the case. Also report first attempts and partial answers.",
+  "timing": "Sum of answer elapsed_seconds per dialogue. Exclude installation, queuing and transport retries. Median and nearest rank p90 for complete pairs.",
+  "selection": "At least 12 new public player threads with distinct questions, including multi-turn and out-of-snapshot questions. Chinese adaptation, no answer hints. Complex means multiple requirements or conditions needed to decide.",
+  "max_planner_rounds": 12,
+  "network_repeats": 1,
+  "group": "dev",
+  "cases": {
+    "N09": {
+      "path": "evaluation/datasets/frozen/questions/N09.json",
+      "sha256": "fe6b52e94c5596caf7430b90845a4a22f1ae203801578ba6ce6245d7bcec3973",
+      "multi": true,
+      "topic": "全年咖啡供给",
+      "family": "种植",
+      "complex": true,
+      "group": "player",
+      "url": "https://www.reddit.com/r/StardewValley/comments/1ixlrmt",
+      "adaptation": "中文转述，拆为两轮。由玩家分享的自算题改写，选取文中的常速档，明确忽略随机额外收成和品质分组",
+      "rubric": "5100颗。每株23收，每次4颗，共92颗，至少56株。",
+      "evidence": [
+        "https://stardewvalleywiki.com/Coffee_Bean",
+        "https://stardewvalleywiki.com/Coffee",
+        "https://stardewvalleywiki.com/Triple_Shot_Espresso"
+      ],
+      "first": "agent"
+    },
+    "N14": {
+      "path": "evaluation/datasets/frozen/questions/N14.json",
+      "sha256": "48d5cc4ab32d579cb7fbef2f47e2545cd25892823af060df75bf35ba0fbeea40",
+      "multi": false,
+      "topic": "绿雨与工具",
+      "family": "任务",
+      "complex": true,
+      "group": "player",
+      "url": "https://www.reddit.com/r/StardewValley/comments/1hr6uvp",
+      "adaptation": "中文转述",
+      "rubric": "后天正常可取，绿雨日处于升级中间，不会推迟工期。",
+      "evidence": [
+        "https://stardewvalleywiki.com/Blacksmith",
+        "https://stardewvalleywiki.com/Weather"
+      ],
+      "first": "agent"
+    },
+    "N19": {
+      "path": "evaluation/datasets/frozen/questions/N19.json",
+      "sha256": "2b8fef64582c8222f83c312e4a39745fe469a5a4483d69d7ed17243820e32a0f",
+      "multi": true,
+      "topic": "烹饪选料",
+      "family": "烹饪",
+      "complex": true,
+      "group": "player",
+      "url": "https://www.reddit.com/r/StardewValley/comments/1p5iadz",
+      "adaptation": "中文转述，拆为两轮",
+      "rubric": "背包先于冰箱，背包从右下方反向选合适材料，放好沙丁鱼即可，无须全移，或说明如何隔离和避免误用。",
+      "evidence": [
+        "https://stardewvalleywiki.com/Cooking",
+        "https://stardewvalleywiki.com/Sashimi"
+      ],
+      "first": "direct"
+    },
+    "N20": {
+      "path": "evaluation/datasets/frozen/questions/N20.json",
+      "sha256": "ace31e5714f79b5cb183ae84f1b6ee1df38cb458feb358e83215b284ed93b0cb",
+      "multi": false,
+      "topic": "留种与购买",
+      "family": "种植",
+      "complex": true,
+      "group": "player",
+      "url": "https://www.reddit.com/r/StardewValley/comments/v7fjcc",
+      "adaptation": "中文转述",
+      "rubric": "提供有条件的经济比较。通常每果约2种，有波动，普通果直售120金，平均每种机会成本约60金，低于100金。接受等价盈亏判断及更高品质另算。",
+      "evidence": [
+        "https://stardewvalleywiki.com/Seed_Maker",
+        "https://stardewvalleywiki.com/Strawberry",
+        "https://stardewvalleywiki.com/Strawberry_Seeds"
+      ],
+      "first": "direct"
+    }
+  },
+  "order": [
+    "N14",
+    "N19",
+    "N09",
+    "N20"
+  ],
+  "frozen_utc": "2026-12-17T05:38:45.919665+00:00"
+}

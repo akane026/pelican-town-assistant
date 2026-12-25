@@ -1,0 +1,312 @@
+{
+  "F01": [
+    "Catfish/catch_window"
+  ],
+  "F02": [
+    "Walleye/catch_window"
+  ],
+  "F03": [
+    "Sturgeon/catch_window"
+  ],
+  "F04": [
+    "Pufferfish/catch_window"
+  ],
+  "F05": [
+    "Eel/catch_window"
+  ],
+  "F06": [
+    "Tuna/catch_window",
+    "Sardine/catch_window"
+  ],
+  "F07": [
+    "Red_Snapper/catch_window",
+    "Tilapia/catch_window"
+  ],
+  "F08": [
+    "Largemouth_Bass/catch_window"
+  ],
+  "F09": [
+    "Bream/catch_window"
+  ],
+  "F10": [
+    "Shad/catch_window",
+    "Catfish/catch_window"
+  ],
+  "F11": [
+    "Walleye/catch_window"
+  ],
+  "F12": [
+    "Tuna/catch_window",
+    "Pufferfish/catch_window"
+  ],
+  "J01": [
+    "Egg_Festival/festival_schedule",
+    "Strawberry/growth_days",
+    "Strawberry/regrowth"
+  ],
+  "J02": [
+    "Luau/BEST_SOUP_ITEM/@Cauliflower/gold"
+  ],
+  "J03": [
+    "Flower_Dance/festival_rule",
+    "Flower_Dance/festival_schedule"
+  ],
+  "J04": [
+    "Stardew_Valley_Fair/festival_rule/grange_display",
+    "Stardew_Valley_Fair/festival_rule/variety"
+  ],
+  "J05": [
+    "Egg_Festival/festival_schedule"
+  ],
+  "J06": [
+    "Luau/festival_schedule"
+  ],
+  "J07": [
+    "Festival_of_Ice/festival_rule"
+  ],
+  "J08": [
+    "Festival_of_Ice/festival_schedule",
+    "Flower_Dance/festival_schedule"
+  ],
+  "J09": [
+    "Stardew_Valley_Fair/festival_schedule",
+    "Egg_Festival/festival_schedule"
+  ],
+  "J10": [
+    "Stardew_Valley_Fair/festival_rule/variety"
+  ],
+  "J11": [
+    "Flower_Dance/festival_rule",
+    "Flower_Dance/festival_schedule"
+  ],
+  "J12": [
+    "Festival_of_Ice/festival_schedule"
+  ],
+  "L01": [
+    "Pufferfish/catch_window"
+  ],
+  "L02": [
+    "Sturgeon/catch_window"
+  ],
+  "L03": [
+    "The_Mines/mine_progress",
+    "Skull_Cavern/mine_progress"
+  ],
+  "L04": [
+    "Friendship/gift_limits/ordinary_villager",
+    "Friendship/gift_limits/birthday"
+  ],
+  "L05": [
+    "Flower_Dance/festival_schedule",
+    "Flower_Dance/festival_rule"
+  ],
+  "L06": [
+    "Strawberry/sell_normal",
+    "Strawberry/sell_silver"
+  ],
+  "L07": [
+    "Pumpkin/sell_normal"
+  ],
+  "L08": [
+    "Festival_of_Ice/festival_schedule",
+    "Stardew_Valley_Fair/festival_schedule"
+  ],
+  "L09": [
+    "Catfish/catch_window"
+  ],
+  "L10": [
+    "Walleye/catch_window"
+  ],
+  "L11": [
+    "Friendship/friendship_decay"
+  ],
+  "L12": [
+    "The_Mines/mine_access"
+  ],
+  "M01": [
+    "The_Mines/mine_progress"
+  ],
+  "M02": [
+    "The_Mines/mine_progress",
+    "Skull_Cavern/mine_progress"
+  ],
+  "M03": [
+    "The_Mines/floor_reward",
+    "Skull_Cavern/mine_access"
+  ],
+  "M04": [
+    "The_Mines/mine_access"
+  ],
+  "M05": [
+    "The_Mines/mine_progress"
+  ],
+  "M06": [
+    "The_Mines/mine_progress"
+  ],
+  "M07": [
+    "The_Mines/mine_progress"
+  ],
+  "M08": [
+    "The_Mines/mine_progress",
+    "Skull_Cavern/mine_progress"
+  ],
+  "M09": [
+    "Skull_Cavern/mine_access",
+    "Skull_Cavern/mine_progress"
+  ],
+  "M10": [
+    "The_Mines/mine_progress"
+  ],
+  "M11": [
+    "Skull_Cavern/mine_progress"
+  ],
+  "M12": [
+    "The_Mines/mine_progress",
+    "The_Mines/floor_reward"
+  ],
+  "R01": [
+    "Friendship/gift_limits/ordinary_villager",
+    "Friendship/gift_limits/birthday"
+  ],
+  "R02": [
+    "Friendship/dating"
+  ],
+  "R03": [
+    "Friendship/friendship_decay"
+  ],
+  "R04": [
+    "Friendship/gift_limits/reset"
+  ],
+  "R05": [
+    "Friendship/gift_limits/ordinary_villager",
+    "Friendship/gift_limits/spouse"
+  ],
+  "R06": [
+    "Friendship/friendship_decay"
+  ],
+  "R07": [
+    "Friendship/friendship_decay"
+  ],
+  "R08": [
+    "Friendship/gift_limits/ordinary_villager",
+    "Friendship/gift_limits/reset"
+  ],
+  "R09": [
+    "Friendship/dating"
+  ],
+  "R10": [
+    "Friendship/friendship_decay"
+  ],
+  "R11": [
+    "Friendship/gift_limits/reset",
+    "Friendship/gift_limits/ordinary_villager",
+    "Friendship/gift_limits/birthday"
+  ],
+  "R12": [
+    "Friendship/friendship_decay"
+  ],
+  "U01": [
+    "Catfish/catch_window"
+  ],
+  "U02": [],
+  "U03": [
+    "Friendship/friendship_decay"
+  ],
+  "U04": [],
+  "U05": [
+    "Skull_Cavern/mine_progress"
+  ],
+  "U06": [],
+  "U07": [
+    "Strawberry/sell_normal"
+  ],
+  "U08": [
+    "Friendship/gift_limits/ordinary_villager",
+    "Friendship/gift_limits/birthday"
+  ],
+  "U09": [],
+  "U10": [
+    "Pufferfish/catch_window"
+  ],
+  "U11": [
+    "The_Mines/mine_progress",
+    "Skull_Cavern/mine_progress"
+  ],
+  "U12": [
+    "Stardew_Valley_Fair/festival_rule/variety"
+  ],
+  "X01": [
+    "Strawberry/sell_normal",
+    "Wine/value_formula",
+    "Jelly/value_formula"
+  ],
+  "X02": [
+    "Strawberry/sell_normal",
+    "Jelly/value_formula"
+  ],
+  "X03": [
+    "Pumpkin/sell_normal",
+    "Pickles/value_formula",
+    "Fall_Crops_Bundle/requirements"
+  ],
+  "X04": [
+    "Quality_Crops_Bundle/requirements",
+    "Melon/sell_gold"
+  ],
+  "X05": [
+    "Parsnip/growth_days",
+    "Quality_Crops_Bundle/requirements",
+    "Quality_Crops_Bundle/choose_k"
+  ],
+  "X06": [
+    "Pumpkin_Soup/cooking_ingredients",
+    "Pumpkin_Soup/buff_profile",
+    "Coffee/buff_profile",
+    "Buffs/buff_stacking"
+  ],
+  "X07": [
+    "Pumpkin_Soup/recipe_mail",
+    "Pumpkin/sell_normal"
+  ],
+  "X08": [
+    "Pufferfish/catch_window",
+    "Sashimi/cooking_ingredients",
+    "Sashimi/recipe_mail"
+  ],
+  "X09": [
+    "Egg_Festival/festival_schedule",
+    "Flower_Dance/festival_schedule",
+    "Strawberry/growth_days"
+  ],
+  "X10": [
+    "Cauliflower/sell_gold",
+    "Luau/BEST_SOUP_ITEM/@Cauliflower/gold"
+  ],
+  "X11": [
+    "Catfish/catch_window",
+    "Walleye/catch_window",
+    "Bream/catch_window"
+  ],
+  "X12": [
+    "Strawberry/sell_normal",
+    "Strawberry/sell_silver",
+    "Wine/value_formula"
+  ],
+  "X13": [
+    "Keg:recipe:Beer/batch_recipe",
+    "Keg:recipe:Pale_Ale/batch_recipe",
+    "Beer/fresh_sale_price",
+    "Pale_Ale/fresh_sale_price"
+  ],
+  "X14": [
+    "Keg:recipe:Coffee/batch_recipe",
+    "Coffee/buff_profile",
+    "Coffee_Bean/sell_normal"
+  ],
+  "X15": [
+    "Stardew_Valley_Fair/festival_schedule",
+    "Festival_of_Ice/festival_schedule",
+    "Stardew_Valley_Fair/festival_rule/grange_display",
+    "Festival_of_Ice/festival_rule"
+  ]
+}

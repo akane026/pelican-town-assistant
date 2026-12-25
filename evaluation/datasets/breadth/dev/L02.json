@@ -1,0 +1,16 @@
+{
+  "id": "L02",
+  "category": "改口",
+  "source": "constructed",
+  "question": "夏天上午十点晴朗，海边能钓鲟鱼吗？",
+  "turns": [
+    "换成山区湖，其他都不变呢？"
+  ],
+  "expected": [
+    "海边不行",
+    "湖里可以"
+  ],
+  "references": [
+    "https://stardewvalleywiki.com/Sturgeon"
+  ]
+}

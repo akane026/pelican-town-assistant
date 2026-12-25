@@ -1,5 +1,7 @@
 """Run one frozen player case through a clean candidate workbench over HTTP."""
 import argparse
+from contextlib import contextmanager
+from filelock import FileLock, Timeout
 import base64
 import hashlib
 import json
@@ -104,6 +106,22 @@ def request_case(client, case, manifest, report, key, install, confirm, vision_o
 
     report.update(answer=state["answer"], inputs=state["inputs"], events=detail["events"],
                   citation_drawers={ref:inspect_ref(ref) for ref in state["answer"].get("claim_evidence_refs", [])})
+    if case.get("turns"):
+        if confirm:
+            raise ValueError("Scripted followups cannot supply simulated image confirmation")
+        report["followups"] = []
+        for message in case["turns"]:
+            if not isinstance(message, str) or not message.strip():
+                raise ValueError("Expected a non-empty followup")
+            previous = len(detail["events"])
+            detail = turn(message)
+            state = detail["task"]
+            answer = state["answer"]
+            report["followups"].append({
+                "question": message, "answer": answer, "inputs": state["inputs"],
+                "events": detail["events"][previous:],
+                "citation_drawers": {ref: inspect_ref(ref) for ref in answer.get("claim_evidence_refs", [])},
+            })
     if confirm and len(report.get("match", {}).get("candidates", [])) == 1:
         chosen = report["match"]["candidates"][0]["entity_id"]
         if "entity_id" in case.get("expected", {}) and case["expected"]["entity_id"] != chosen:
@@ -115,6 +133,31 @@ def request_case(client, case, manifest, report, key, install, confirm, vision_o
         report["simulated_confirmation"] = {"selected_id": chosen, "inputs_after_confirm": updated["inputs"],
                                             "citation_drawers":{ref:inspect_ref(ref) for ref in followup["task"]["answer"].get("claim_evidence_refs", [])},
                                             "answer": followup["task"]["answer"], "events": followup["events"][len(detail["events"]):]}
+
+
+@contextmanager
+def provider_slot(directory):
+    """Opt-in concurrency limit shared by isolated HTTP evaluation processes."""
+    limit = directory / ".parallelism"
+    if not limit.is_file():
+        yield
+        return
+    while True:
+        count = int(limit.read_text().strip())
+        if count < 1:
+            raise ValueError("Expected a positive parallelism limit")
+        for index in range(count):
+            slot = FileLock(directory / f".worker-{index}.lock")
+            try:
+                slot.acquire(timeout=0)
+            except Timeout:
+                continue
+            try:
+                yield
+            finally:
+                slot.release()
+            return
+        time.sleep(1)
 
 
 def main():
@@ -143,7 +186,7 @@ def main():
               "code": {p.name: sha(p) for p in sorted((install / "stardew_agent").glob("*.py"))},
               "routes": {}}
     args.output.parent.mkdir(parents=True, exist_ok=True)
-    with args.output.open("x", encoding="utf-8") as output:
+    with provider_slot(args.output.parent), args.output.open("x", encoding="utf-8") as output:
         try:
             with make_server(port=0) as server:
                 thread = threading.Thread(target=server.serve_forever, daemon=True)

@@ -11,7 +11,9 @@ from .visual import align_graph
 from .normalization import MODEL_TYPES, normalize_model_type
 
 
-PREDICATES = {'buy_price', 'buy_price_range', 'shop_stock', 'sell_normal','sell_silver','sell_gold','sell_iridium',
+from .mechanics import FACETS as MECHANICS, TYPES as MECHANIC_TYPES
+
+PREDICATES = {*MECHANICS,'buff_profile', 'regrowth','buy_price', 'buy_price_range', 'shop_stock', 'sell_normal','sell_silver','sell_gold','sell_iridium',
               'requires_trellis', 'tile_passability', 'trellis_layout', 'base_yield','processing_input', 'unwatered_growth',
               'batch_recipe','fresh_sale_price','batch_quality'}
 
@@ -100,7 +102,7 @@ def refreshed_graph(graph, *, repairs=None):
     for _, source in sorted(sources.items()):
         assets=graph['assets'] if 'entity:'+source['page_id'] in affected else []
         parsed = parse_page(source, assets)
-        if parsed['type'] not in ('seed','crop','equipment') and not any('trellis crops' in b['heading'].lower() for b in parsed['text_blocks']):
+        if source['page_id'] not in {*MECHANIC_TYPES,'Cooking','Crops','Flower_Dance'} and parsed['type'] not in ('seed','crop','equipment','product') and not any('trellis crops' in b['heading'].lower() for b in parsed['text_blocks']):
             continue
         extracted = extract_structural(parsed, assets)
         if 'entity:'+source['page_id'] in affected:
@@ -152,7 +154,7 @@ def refresh_sources(snapshot_id=None, *, activate=False):
         graph, added, num_sources = refreshed_graph(snapshot.domain, repairs=repairs)
         result = snapshot
         if graph != snapshot.domain:
-            policy = {'version':'frozen-source-refresh/v8', 'predicates':sorted(PREDICATES), 'model_types':MODEL_TYPES}
+            policy = {'version':'frozen-source-refresh/v10', 'predicates':sorted(PREDICATES), 'model_types':MODEL_TYPES}
             old_types = {e['id']:e['type'] for e in snapshot.domain['entities']}
             migration = {'parent_snapshot_id':snapshot.id, 'policy_hash':digest(policy),
                          'entity_type_changes':[{'id':e['id'],'from':old_types[e['id']],'to':e['type']}

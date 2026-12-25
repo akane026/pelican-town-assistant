@@ -1,0 +1,16 @@
+{
+  "id": "L12",
+  "category": "追问",
+  "source": "constructed",
+  "question": "我第一年春4日想进普通矿井，已经开放了吗？",
+  "turns": [
+    "隔天我又过去，今天呢？"
+  ],
+  "expected": [
+    "春4未开",
+    "春5开放"
+  ],
+  "references": [
+    "https://stardewvalleywiki.com/The_Mines"
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "id": "R07",
+  "category": "村民",
+  "source": "constructed",
+  "question": "不说话时，已经结婚和送花束约会但没满心，哪一方的日常好感降得更快？",
+  "expected": [
+    "配偶每天20点",
+    "约会每天10点",
+    "配偶更快"
+  ],
+  "references": [
+    "https://stardewvalleywiki.com/Friendship"
+  ]
+}

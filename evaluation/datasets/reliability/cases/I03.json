@@ -1,0 +1,23 @@
+{
+  "attachment": "https://forums.stardewvalley.net/attachments/img_5680-jpeg.31727/",
+  "expected": {
+    "entity_id": "entity:Plum_Pudding"
+  },
+  "id": "I03",
+  "image": {
+    "bbox": [
+      0.40401333333333334,
+      0.30801,
+      0.5280133333333333,
+      0.40201
+    ],
+    "kind": "item",
+    "path": "../../../../artifacts/v3/food/photos/178256.img",
+    "sha256": "eb7d41eb56b3171fec24ae61b91e6967b62e63da66d415c5aae612ef1424e666"
+  },
+  "question": "帮我看看气泡里的东西。如果图太糊不要猜。假如是熟食请求，换季能刷新掉吗？",
+  "source": "https://forums.stardewvalley.net/threads/spoilers-please-help-me-identify-what-trash-bear-wants.10110/page-3#post-178256",
+  "category": "截图追问",
+  "criteria": "低置信可拒识，已要的熟食不因换季改变",
+  "original_case": "178256"
+}

@@ -1,0 +1,10 @@
+{
+  "id": "P13",
+  "source": "https://www.reddit.com/r/StardewValley/comments/1husq1s/",
+  "category": "收集包",
+  "question": "我在补温室的标准秋季作物收集包，玉米、南瓜、茄子各留了一个，还缺什么？能像优质作物包那样只交三种吗？",
+  "expected": [
+    "缺山药1个",
+    "必须4种"
+  ]
+}

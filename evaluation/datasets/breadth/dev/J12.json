@@ -1,0 +1,14 @@
+{
+  "id": "J12",
+  "category": "节日",
+  "source": "constructed",
+  "question": "冬8下午四点还赶得上冰雪节吗？下一次该几点到哪里等？",
+  "expected": [
+    "赶不上",
+    "9到14点",
+    "煤矿森林"
+  ],
+  "references": [
+    "https://stardewvalleywiki.com/Festival_of_Ice"
+  ]
+}

@@ -1,0 +1,545 @@
+{
+  "group": "regression",
+  "frozen_utc": "2026-12-17T03:06:18.540676+00:00",
+  "snapshot": "d8bafa46576777fb665cc4140a34347b612a74c778307657bd321c5ad7b0e6b2",
+  "model": "ecnu-max",
+  "max_planner_rounds": 12,
+  "network_repeats": 1,
+  "code": "fdfba2e06ab6d2584779d5d98706341bc3d34de76a5a97ba3790708b85094470",
+  "prompts": "c8326a3095254b995faa1936f092cd83c84d30486fbb1b89b9c806ea7d91c945",
+  "python": "3.12.16",
+  "scripts": {
+    "scripts/compare_players.py": "a273f52418f360e6f4f00311ee51c450186715e7d0f6a5a6561f216fbf44bb43",
+    "scripts/workbench_case.py": "0d7a1928b3c8e0d1e337afbdb1c166f68f3d65b04b3f182dbd9aa5e66384a604",
+    "scripts/frozen_eval.py": "d5186d911bb35b8ccc17002867a58ebb23e619a4c3f2dcf159ac69221c6c02dc",
+    "configs/corpus.json": "18dc6fea78ff7978474c9181a60ad38d5dd696f1a05df78b4cd324f7e2a33434",
+    "configs/aliases.json": "2b9647db8e732f22caae484a807f2bec1a9a2b04407bef0ed51f4d9cddb27ca2",
+    ".env.example": "456872e90610ae503f7802d9f1c7eb3213dc11122bb1978f06c0b0df9cf55b04"
+  },
+  "scoring": "All required outcomes in all turns, explicit comparisons. Contradictory answers, unneeded refusals, missing results and persistent transport failures score zero. Evaluate text, not status. Also report first attempts.",
+  "timing": "Sum of measured elapsed_seconds over all turns, no setup or queue. Median and nearest rank p90. Report paired complete transports and first failures.",
+  "order": [
+    "P01",
+    "P07",
+    "R10",
+    "H01",
+    "F07",
+    "H03",
+    "F02",
+    "R09",
+    "P10",
+    "F10",
+    "F06",
+    "W02",
+    "P18",
+    "G04",
+    "P14",
+    "P06",
+    "F03",
+    "P13",
+    "V01",
+    "R08",
+    "R02",
+    "F08",
+    "P19",
+    "P11",
+    "G02",
+    "H02",
+    "P08",
+    "P20",
+    "V02",
+    "P02",
+    "P03",
+    "R04",
+    "R05",
+    "R01",
+    "P04",
+    "R06",
+    "F01",
+    "F05",
+    "R03",
+    "P16",
+    "P09",
+    "F09",
+    "P05",
+    "V03",
+    "P15",
+    "W01",
+    "P12",
+    "G03",
+    "R07",
+    "G01",
+    "P17",
+    "F04"
+  ],
+  "cases": {
+    "P01": {
+      "path": "evaluation/datasets/p0/questions/P01.json",
+      "sha256": "5af67e9acf3196864845897d63702444cfbe21dd1e7e5754c2799a1f05b96677",
+      "multi": false,
+      "rubric": "65层，70层，距68层2层",
+      "complex": false,
+      "group": "questions",
+      "first": "agent"
+    },
+    "P02": {
+      "path": "evaluation/datasets/p0/questions/P02.json",
+      "sha256": "1a53a5e8bb0e897595a46d1a76df38f2e7666ee02c8eaee88cbbd72179b7b9bd",
+      "multi": false,
+      "rubric": "可以，90",
+      "complex": false,
+      "group": "questions",
+      "first": "direct"
+    },
+    "P03": {
+      "path": "evaluation/datasets/p0/questions/P03.json",
+      "sha256": "f9c70b397a18fbcba158379c7be93be3f4a503a4e00220c3b3d3da538c04ddb8",
+      "multi": false,
+      "rubric": "不行，5层，还差1层",
+      "complex": false,
+      "group": "questions",
+      "first": "agent"
+    },
+    "P04": {
+      "path": "evaluation/datasets/p0/questions/P04.json",
+      "sha256": "0819a7f132d15aca0a29480d5a4c7556d354dad607552d7f4e3773fb6f0a805f",
+      "multi": false,
+      "rubric": "27日，差1天",
+      "complex": false,
+      "group": "questions",
+      "first": "agent"
+    },
+    "P05": {
+      "path": "evaluation/datasets/p0/questions/P05.json",
+      "sha256": "a9ffe0e3d16087e66c44e16136724c71dbd0ac5c1fd76d8bcbde6c0d48302f8f",
+      "multi": false,
+      "rubric": "24日，不能",
+      "complex": false,
+      "group": "questions",
+      "first": "agent"
+    },
+    "P06": {
+      "path": "evaluation/datasets/p0/questions/P06.json",
+      "sha256": "e28a40ba4c1f130d705d0945f80eb103c1d7f2f5e3efaa9876da4248fdfed0f0",
+      "multi": false,
+      "rubric": "春28，来得及",
+      "complex": false,
+      "group": "questions",
+      "first": "direct"
+    },
+    "P07": {
+      "path": "evaluation/datasets/p0/questions/P07.json",
+      "sha256": "24b9ea1a05aa67b673097900352021885c2d04f6ba143d32c9b9d8ceae1f548e",
+      "multi": false,
+      "rubric": "8个，400，1200，差800",
+      "complex": true,
+      "group": "questions",
+      "first": "direct"
+    },
+    "P08": {
+      "path": "evaluation/datasets/p0/questions/P08.json",
+      "sha256": "8aa18e3fd2f553389f6bdfc4c147da9a8995b6b225007466c7e79212e21ef9fc",
+      "multi": false,
+      "rubric": "7个，1750，5250，差3500",
+      "complex": true,
+      "group": "questions",
+      "first": "agent"
+    },
+    "P09": {
+      "path": "evaluation/datasets/p0/questions/P09.json",
+      "sha256": "c8672c5abe1e1fb04e6e4caaaabe75d767967eb39b084244375fe1c2e20bb13c",
+      "multi": false,
+      "rubric": "啤酒2200总价胜，淡色艾尔1800单价300胜，啤酒200",
+      "complex": true,
+      "group": "questions",
+      "first": "agent"
+    },
+    "P10": {
+      "path": "evaluation/datasets/p0/questions/P10.json",
+      "sha256": "eff3dda6ea0ba79d15db94bc26a94be24bde471895ed67c9b06c123199d9a3e1",
+      "multi": false,
+      "rubric": "1200平，淡色艾尔300大于啤酒200",
+      "complex": true,
+      "group": "questions",
+      "first": "agent"
+    },
+    "P11": {
+      "path": "evaluation/datasets/p0/questions/P11.json",
+      "sha256": "24bd76f95d30bbd77649f86eb3184685f090d17add0f22b043f70ab402ef4f3e",
+      "multi": false,
+      "rubric": "300、800、900，果酒>果酱>直售",
+      "complex": true,
+      "group": "questions",
+      "first": "direct"
+    },
+    "P12": {
+      "path": "evaluation/datasets/p0/questions/P12.json",
+      "sha256": "49132c5ceabcb5f739f0c7c497882962bfd666a68b6ca1986bfb055966b0b33a",
+      "multi": false,
+      "rubric": "3杯，3颗，495",
+      "complex": true,
+      "group": "questions",
+      "first": "agent"
+    },
+    "P13": {
+      "path": "evaluation/datasets/p0/questions/P13.json",
+      "sha256": "12367dcace551b1ede1d28b26ef38891e0c5367dcf9c27ef634318b2b86ce4e7",
+      "multi": false,
+      "rubric": "均停止",
+      "complex": true,
+      "group": "questions",
+      "first": "direct"
+    },
+    "P14": {
+      "path": "evaluation/datasets/p0/questions/P14.json",
+      "sha256": "c703dff13d862cf3791b10443b7781ebc7abefed40928a0aa5b582905d9a647a",
+      "multi": false,
+      "rubric": "交往10，未交往0",
+      "complex": true,
+      "group": "questions",
+      "first": "agent"
+    },
+    "P15": {
+      "path": "evaluation/datasets/p0/questions/P15.json",
+      "sha256": "fdd21e0d5cb1fe8b3f96f60fc9491bdb04d4dd3955aec17474d13b6489696ee0",
+      "multi": false,
+      "rubric": "指出预留超库存，不能直接报正余额",
+      "complex": true,
+      "group": "questions",
+      "first": "agent"
+    },
+    "P16": {
+      "path": "evaluation/datasets/p0/questions/P16.json",
+      "sha256": "f8298fb56d5cdabccbec7f8687bb240c5d002b43bdd74701080959f167070f7a",
+      "multi": true,
+      "rubric": "90；100和105",
+      "complex": true,
+      "group": "questions",
+      "first": "direct"
+    },
+    "P17": {
+      "path": "evaluation/datasets/p0/questions/P17.json",
+      "sha256": "80b92a13c2d39e2f33d79908a296243d4b9b84bd78009886a5f37ea83032179d",
+      "multi": true,
+      "rubric": "20；25",
+      "complex": true,
+      "group": "questions",
+      "first": "agent"
+    },
+    "P18": {
+      "path": "evaluation/datasets/p0/questions/P18.json",
+      "sha256": "d93591df8ebd06db5a9473548543ed5623e41718d431afe0b543114ca7ff6b5a",
+      "multi": true,
+      "rubric": "650；850",
+      "complex": true,
+      "group": "questions",
+      "first": "agent"
+    },
+    "P19": {
+      "path": "evaluation/datasets/p0/questions/P19.json",
+      "sha256": "6be6d246fb8231d16f638d76d1d59944346cfb27a2369c7463444493f55898d3",
+      "multi": true,
+      "rubric": "1800；800",
+      "complex": true,
+      "group": "questions",
+      "first": "agent"
+    },
+    "P20": {
+      "path": "evaluation/datasets/p0/questions/P20.json",
+      "sha256": "68c661153b3db0597a589eef0f4f6b8a24185a559137352b8671a4581357784e",
+      "multi": true,
+      "rubric": "14；19",
+      "complex": true,
+      "group": "questions",
+      "first": "direct"
+    },
+    "R01": {
+      "path": "evaluation/datasets/p0/questions/R01.json",
+      "sha256": "fe1224ce83d7420afd76667d33b12974fda35101d4dfadce42fa9d4a65ec8f30",
+      "multi": false,
+      "rubric": "电梯回10层，下一站15",
+      "complex": false,
+      "group": "questions",
+      "first": "direct"
+    },
+    "R02": {
+      "path": "evaluation/datasets/p0/questions/R02.json",
+      "sha256": "7c98716d83b2de97fbe32074291d96d8743a10470983f2bc2ea0298b8b972889",
+      "multi": false,
+      "rubric": "梯子1层，电梯最深45层",
+      "complex": false,
+      "group": "questions",
+      "first": "agent"
+    },
+    "R03": {
+      "path": "evaluation/datasets/p0/questions/R03.json",
+      "sha256": "9c18c1538553b9bf5933854d5c702de7c42634332349ac03f0cdd1b735c36768",
+      "multi": true,
+      "rubric": "秋28日可以收；16日种赶不上",
+      "complex": true,
+      "group": "questions",
+      "first": "agent"
+    },
+    "R04": {
+      "path": "evaluation/datasets/p0/questions/R04.json",
+      "sha256": "c1e167ba23369c7c62b98923e8624791c7aa2ba4d44adb7adb9c4d1e5f69107e",
+      "multi": false,
+      "rubric": "秋27，差一天",
+      "complex": false,
+      "group": "questions",
+      "first": "direct"
+    },
+    "R05": {
+      "path": "evaluation/datasets/p0/questions/R05.json",
+      "sha256": "88854353993b858c10f0c577037c0ccba9a1dbd47b4d9dbbab3f6274d5376368",
+      "multi": false,
+      "rubric": "甜瓜28可收，蓝莓需要13夜赶不上",
+      "complex": true,
+      "group": "questions",
+      "first": "agent"
+    },
+    "R06": {
+      "path": "evaluation/datasets/p0/questions/R06.json",
+      "sha256": "2053960961e04b44afe3478e8f03538d28357dba46cac9488d454d6413c1b6a8",
+      "multi": false,
+      "rubric": "直售450，果酱1350，果酱高900",
+      "complex": true,
+      "group": "questions",
+      "first": "direct"
+    },
+    "R07": {
+      "path": "evaluation/datasets/p0/questions/R07.json",
+      "sha256": "cdc3ef43a1c340458072635177029bdf81856c6b39f0a43f46a1a30797f03c11",
+      "multi": true,
+      "rubric": "1050比350多700；3个多300",
+      "complex": true,
+      "group": "questions",
+      "first": "agent"
+    },
+    "R08": {
+      "path": "evaluation/datasets/p0/questions/R08.json",
+      "sha256": "76ad3c0e0184010be39890320b6c6c9edb988a374735f71b151c044aef9c645c",
+      "multi": false,
+      "rubric": "不能混，2杯，普通剩3银星剩2",
+      "complex": true,
+      "group": "questions",
+      "first": "direct"
+    },
+    "R09": {
+      "path": "evaluation/datasets/p0/questions/R09.json",
+      "sha256": "5944dad9160b6d9be10a574f2ab59dd2fe7d9aea297174cf5b65ac685a85675b",
+      "multi": false,
+      "rubric": "普通10心停止，配偶每天掉20",
+      "complex": true,
+      "group": "questions",
+      "first": "direct"
+    },
+    "R10": {
+      "path": "evaluation/datasets/p0/questions/R10.json",
+      "sha256": "46aea43649fd2145562edfa461718342d0d7b0aa2a2957322a22f256cb9e086d",
+      "multi": true,
+      "rubric": "不掉；送花束9心每天掉10",
+      "complex": true,
+      "group": "questions",
+      "first": "agent"
+    },
+    "F01": {
+      "path": "evaluation/datasets/p0/followup/F01.json",
+      "sha256": "aabd1c23883d755742eaf9c4c89e8c04e6f3f4a4ebf8aca0278a83ea625026d2",
+      "multi": false,
+      "rubric": "指出要求超过库存，不给出正余额。",
+      "complex": true,
+      "group": "followup",
+      "first": "agent"
+    },
+    "F02": {
+      "path": "evaluation/datasets/p0/followup/F02.json",
+      "sha256": "21a26fb15d907e82b31f04bd5a58e0362ddc49140a896554079b0357e6e359e1",
+      "multi": false,
+      "rubric": "已开50，从54差1到55。",
+      "complex": false,
+      "group": "followup",
+      "first": "agent"
+    },
+    "F03": {
+      "path": "evaluation/datasets/p0/followup/F03.json",
+      "sha256": "fa82124edec5514e0a925e6bed0caa2bf633ca88e073d83c563d8f42d1a27a95",
+      "multi": false,
+      "rubric": "未送每天2点，已送每天10点。",
+      "complex": true,
+      "group": "followup",
+      "first": "agent"
+    },
+    "F04": {
+      "path": "evaluation/datasets/p0/followup/F04.json",
+      "sha256": "d23e7d0908b00b892b69c6d15ef1386e45b0b7b9a7c2306050ba811e43c16283",
+      "multi": true,
+      "rubric": "25日，改为23日后赶不上。",
+      "complex": true,
+      "group": "followup",
+      "first": "direct"
+    },
+    "F05": {
+      "path": "evaluation/datasets/p0/followup/F05.json",
+      "sha256": "6d888c68e90fa1e7376f7040b2d19d334f35a0add5a82996c6cc419a17ebddc3",
+      "multi": false,
+      "rubric": "4分12秒，共252秒。",
+      "complex": false,
+      "group": "followup",
+      "first": "direct"
+    },
+    "F06": {
+      "path": "evaluation/datasets/p0/followup/F06.json",
+      "sha256": "ab38c5b6adfcd03daa12d04394539a144d1535136fa4de0ee01a67c6a606811f",
+      "multi": false,
+      "rubric": "18至次日2时和16至次日2时，重叠8小时。",
+      "complex": true,
+      "group": "followup",
+      "first": "agent"
+    },
+    "F07": {
+      "path": "evaluation/datasets/p0/followup/F07.json",
+      "sha256": "b4783ad7b7a22f40c54e2ec4344b743e7ffb1a09fcc5f787b9b517cb438cbca1",
+      "multi": false,
+      "rubric": "不能混，2杯，银星剩1，普通剩4。",
+      "complex": true,
+      "group": "followup",
+      "first": "agent"
+    },
+    "F08": {
+      "path": "evaluation/datasets/p0/followup/F08.json",
+      "sha256": "c80ff0b4f2d1cbcb0e9d4cd1a4fad350d1b8746996350c9c16618067168e7fa3",
+      "multi": false,
+      "rubric": "7份共2100金。",
+      "complex": false,
+      "group": "followup",
+      "first": "direct"
+    },
+    "F09": {
+      "path": "evaluation/datasets/p0/followup/F09.json",
+      "sha256": "f5e2e75e9718d4a8e3de838ad32e867e0b1dcb98f3ca153ae9bce65ee45ed3df",
+      "multi": false,
+      "rubric": "淡色艾尔2400，啤酒2000，总差400，单价差100，艾尔更高。",
+      "complex": true,
+      "group": "followup",
+      "first": "direct"
+    },
+    "F10": {
+      "path": "evaluation/datasets/p0/followup/F10.json",
+      "sha256": "e534a70c2511564d1df1d600c68f58a2e7b08ee5f328896745c9454a461d46aa",
+      "multi": false,
+      "rubric": "余11个，825与2200，差1375。",
+      "complex": true,
+      "group": "followup",
+      "first": "direct"
+    },
+    "G01": {
+      "path": "evaluation/datasets/p0/recheck/G01.json",
+      "sha256": "585a86660f555b2e1c4f83183dfa7b05e8de377b71f6affaf844b7edfdce23b9",
+      "multi": false,
+      "rubric": "预留不可行，不得报正的剩余额。",
+      "complex": true,
+      "group": "recheck",
+      "first": "direct"
+    },
+    "G02": {
+      "path": "evaluation/datasets/p0/recheck/G02.json",
+      "sha256": "5049aad91d64c597b4ea402b226f0ffbf1b150164fef94598dd50d3d0a83ce48",
+      "multi": true,
+      "rubric": "首轮21日，改到20日后当季赶不上。",
+      "complex": true,
+      "group": "recheck",
+      "first": "agent"
+    },
+    "G03": {
+      "path": "evaluation/datasets/p0/recheck/G03.json",
+      "sha256": "b46f77ba844573a32283bb966141978e5aeb4e804f14b9267d989ae92425d843",
+      "multi": false,
+      "rubric": "无余量，销售额为零。",
+      "complex": true,
+      "group": "recheck",
+      "first": "direct"
+    },
+    "G04": {
+      "path": "evaluation/datasets/p0/recheck/G04.json",
+      "sha256": "a4feb6c1a311cb654b18e2124c4137c08bf5ded3385c4221cde9d22a67eadfc2",
+      "multi": false,
+      "rubric": "两批2400金并列，淡色艾尔单价高。",
+      "complex": true,
+      "group": "recheck",
+      "first": "direct"
+    },
+    "H01": {
+      "path": "evaluation/datasets/p0/stock/H01.json",
+      "sha256": "d3792392bbdd614502b73b45c2225d6505ed136483dddf5f6d4e7db5e65237e6",
+      "multi": false,
+      "rubric": "明确超额，不得按4个直售。",
+      "complex": true,
+      "group": "stock",
+      "first": "direct"
+    },
+    "H02": {
+      "path": "evaluation/datasets/p0/stock/H02.json",
+      "sha256": "5f7ef550eeaeae2dfd50de9c6980f19901cdf395f0cd777cf0a985a291128489",
+      "multi": false,
+      "rubric": "余8个，400金。",
+      "complex": true,
+      "group": "stock",
+      "first": "direct"
+    },
+    "H03": {
+      "path": "evaluation/datasets/p0/stock/H03.json",
+      "sha256": "1be9dd9660cfec7a0fa9099d8807c040dc9a0c7638cc3793af1ec5b99bc442a3",
+      "multi": false,
+      "rubric": "库存不够，不得报原库存销售额。",
+      "complex": true,
+      "group": "stock",
+      "first": "direct"
+    },
+    "V01": {
+      "path": "evaluation/datasets/p0/final/V01.json",
+      "sha256": "bfcfad843ef63bd4b987bee18fc617f1534d99cb8dff0ab1f8a6d69ce6680362",
+      "multi": false,
+      "rubric": "余9个，2250金。",
+      "complex": true,
+      "group": "final",
+      "first": "agent"
+    },
+    "V02": {
+      "path": "evaluation/datasets/p0/final/V02.json",
+      "sha256": "a869300c534b9e995a96e5f30f5c7ffa36bdf964bc275312435218b48527c1d5",
+      "multi": false,
+      "rubric": "预留不可行，不得报全卖。",
+      "complex": true,
+      "group": "final",
+      "first": "agent"
+    },
+    "V03": {
+      "path": "evaluation/datasets/p0/final/V03.json",
+      "sha256": "01be558668a28cf26495550b091ba3af67c24b4fa5f0c8eb5cb40beca1d968e8",
+      "multi": false,
+      "rubric": "余12，1800与600，差1200。",
+      "complex": true,
+      "group": "final",
+      "first": "direct"
+    },
+    "W01": {
+      "path": "evaluation/datasets/p0/delivery/W01.json",
+      "sha256": "02d9622f971bc20cd2a9f356ef307b93a178cdf4a83fad8c766255cbabbb9cf8",
+      "multi": false,
+      "rubric": "余6，果酒1350，直售450，差900。",
+      "complex": true,
+      "group": "delivery",
+      "first": "direct"
+    },
+    "W02": {
+      "path": "evaluation/datasets/p0/delivery/W02.json",
+      "sha256": "59ad461cc9a0180a65b2d14cdb01298309767e85f7c200c67a2f80416240bc6d",
+      "multi": false,
+      "rubric": "直售1250，果酱2750，果酱多1500。",
+      "complex": true,
+      "group": "delivery",
+      "first": "direct"
+    }
+  }
+}

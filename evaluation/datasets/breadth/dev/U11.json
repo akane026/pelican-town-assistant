@@ -1,0 +1,15 @@
+{
+  "id": "U11",
+  "category": "边界",
+  "source": "constructed",
+  "question": "如果我把普通矿井当成了骷髅洞，昨天到过40层这个信息能不能唯一决定今天的起点？",
+  "expected": [
+    "需分场所",
+    "矿井电梯40",
+    "骷髅洞1"
+  ],
+  "references": [
+    "https://stardewvalleywiki.com/The_Mines",
+    "https://stardewvalleywiki.com/Skull_Cavern"
+  ]
+}

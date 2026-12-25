@@ -1,0 +1,10 @@
+{
+  "id": "P07",
+  "source": "https://www.reddit.com/r/StardewValley/comments/1xr6q5d/",
+  "category": "增益",
+  "question": "想叠移速，先喝咖啡又喝三倍浓缩咖啡，再吃香辣鳗鱼，三样都是普通品质也没过时间。能有三点速度吗？",
+  "expected": [
+    "饮品替换",
+    "速度+2而非3"
+  ]
+}

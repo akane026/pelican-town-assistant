@@ -262,3 +262,19 @@ def test_disputed_recipe_blocks_legacy_projections_and_illustrations():
     assert not mark_conflicts(facts, relations, {})
     assert not quarantined_record_ids(domain)
     assert first['review_status'] == 'candidate'
+
+
+def test_equal_combination_totals_do_not_invent_a_third_slot():
+    rule={'id':'rule','predicate':'buff_stacking','subject':'entity:Buffs','unit':'ordinary_buffs',
+          'conditions':{},'evidence_ids':['src'],'value':{'food_slots':1,'drink_slots':1,'same_slot':'replace','additive_stats':['Speed']}}
+    def profile(name,slot):
+        return {**rule,'id':name,'subject':'entity:'+name,'predicate':'buff_profile','conditions':{'quality':'normal'},
+                'value':{'slot':slot,'effects':{'Speed':1}}}
+    rows=[rule,profile('A','food'),profile('B','drink'),profile('C','drink')]
+    evidence={r['id']:r for r in rows}
+    entities={'entity:'+k:{'aliases':[name]} for k,name in zip('ABC','甲乙丙')}
+    ans=project_cited_rule('同一时间有三份速度叠加。',list(evidence),evidence,entities)
+    assert '速度 +2' in ans and '替换' in ans and '乙和丙' in ans
+    assert project_cited_rule('持续时间和速度',list(evidence),evidence,entities)=='持续时间和速度'
+    rows[-1]['value']['effects']['Speed']=2
+    assert project_cited_rule('最后速度',list(evidence),evidence,entities)=='最后速度'

@@ -1,0 +1,15 @@
+{
+  "id": "X11",
+  "category": "联合决策",
+  "source": "constructed",
+  "question": "鹈鹕镇河边秋雨天晚上七点，鲶鱼、鲷鱼和大眼鱼哪个没到可钓时间？不考虑特殊鱼饵。",
+  "expected": [
+    "三种都在时段内",
+    "不保证钓获"
+  ],
+  "references": [
+    "https://stardewvalleywiki.com/Catfish",
+    "https://stardewvalleywiki.com/Bream",
+    "https://stardewvalleywiki.com/Walleye"
+  ]
+}

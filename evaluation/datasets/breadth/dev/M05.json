@@ -1,0 +1,13 @@
+{
+  "id": "M05",
+  "category": "矿洞",
+  "source": "constructed",
+  "question": "普通矿井昨天第一次到25层离开，一定要下到26层电梯才会记住25吗？",
+  "expected": [
+    "25层已是存点",
+    "不必多下一层"
+  ],
+  "references": [
+    "https://stardewvalleywiki.com/The_Mines"
+  ]
+}

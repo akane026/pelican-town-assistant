@@ -19,7 +19,7 @@ PARAM_SCHEMA={'type':'object','properties':{
  'user_level':{'type':'integer','minimum':0},'stage':{'type':'integer','minimum':1},'elapsed_in_stage':{'type':'integer','minimum':0},'plan_option':{'type':'integer','minimum':0}},'additionalProperties':False}
 for key,r in RULES.items():r['parameter_schema']={'type':'object','properties':{k:PARAM_SCHEMA['properties'][k] for k in r['inputs']},'required':r['inputs']}
 
-_IMPLEMENTATION_PATHS=['stardew_agent/calculations.py','stardew_agent/rules.py','verification/calculators.py']
+_IMPLEMENTATION_PATHS=['stardew_agent/calculations.py','stardew_agent/derivations.py','stardew_agent/rules.py','verification/calculators.py']
 _LOADED_IMPLEMENTATIONS={path:file_hash(ROOT/path) for path in _IMPLEMENTATION_PATHS}
 
 def rule_fingerprint(rule_id):

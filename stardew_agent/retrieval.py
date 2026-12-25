@@ -1,6 +1,7 @@
 from __future__ import annotations
 import re,time
 from collections import defaultdict
+from functools import lru_cache
 from .alignment_labels import eligible_alignment
 from .capabilities import snapshot_quarantined_ids
 from .core import *
@@ -21,7 +22,9 @@ FACETS={
  'NEXT_STAGE':['阶段','变化','生长'], 'CONSUMES':['材料','原料','加工'], 'PRODUCES':['产出','加工','用途']}
 
 # Specific player intents outrank incidental context such as the season name.
+from .wiki_rules import FACETS as WIKI_FACETS
 FOCUSED_FACETS = {
+ **WIKI_FACETS,
  'buff_profile': ('加成','增益','叠加','速度','跑速','防御','幸运','最大能量','持续','buff','luck','speed'),
  'buff_stacking': ('加成','增益','叠加','搭配','一起吃','同时','顶掉','累加','buff','stack'),
  'festival_buff': ('沙漠节','厨师','festival','chef'),
@@ -44,6 +47,7 @@ FOCUSED_FACETS = {
  'requires_trellis': ('支架','架子','搭架','豆架','棚架','trellis'),
  'trellis_layout': ('梯架','支架','棚架','豆架','留路','布局','通道','能走','走进去','trellis','layout'),
  'base_yield': ('一次能掉','每次至少','收获数量','掉几个','挖几个','会不会多','一次至少','产量','per harvest','extra crops'),
+ 'watered_growth': ('浇水','灌溉','watering','watered'),
  'season_days': ('季末','本季','换季','季节结束','季节最后','season ends','end of season'),
  'growth_by_seed': ('成熟','天数','第一次收','生长时间','多久','grow time','maturity'),
  'possible_harvest': ('夏季种子','随机','一定能种出','会种出','wild seeds','random'),
@@ -91,13 +95,18 @@ def relevance(query,row,entities=()):
         score+=1.5
     return score
 
-def alias_spans(alias,text):
-    """Match a literal alias, with word boundaries for ASCII names/IDs."""
-    if not isinstance(alias,str) or not alias:return []
+@lru_cache(maxsize=4096)
+def _alias_pattern(alias):
+    # Cache only the literal pattern, never a user's text or a catalog decision.
     if re.fullmatch(r'[A-Za-z0-9_ :@.-]+',alias):
         pattern=r'(?<![A-Za-z0-9_])'+re.escape(alias)+r'(?![A-Za-z0-9_])'
     else:pattern=re.escape(alias)
-    return [m.span() for m in re.finditer(pattern,text,re.I)]
+    return re.compile(pattern,re.I)
+
+def alias_spans(alias,text):
+    """Match a literal alias, with word boundaries for ASCII names/IDs."""
+    if not isinstance(alias,str) or not alias:return []
+    return [m.span() for m in _alias_pattern(alias).finditer(text)]
 
 def alias_in_text(alias,text):return bool(alias_spans(alias,text))
 
@@ -109,13 +118,36 @@ def identity_alias_catalog(snapshot):
         aliases[eid]=list(dict.fromkeys(v for v in values if isinstance(v,str) and v))
     return aliases,file_hash(path)
 
+def identity_mentions(quote,catalog):
+    """Return identities with a span not contained in any *other* identity.
+
+    Visit longest spans at each start first, grouping ties so that a shared
+    alias cannot bind either candidate. Two furthest ends with distinct owners
+    suffice to check containment even for many repeated mentions.
+    """
+    owners=defaultdict(set)
+    for eid,aliases in catalog.items():
+        for alias in aliases:
+            for span in alias_spans(alias,quote):
+                owners[span].add(eid)
+    furthest={}
+    result=set()
+    for (start,end),ids in sorted(owners.items(),key=lambda pair:(pair[0][0],-pair[0][1])):
+        if len(ids)==1:
+            eid=next(iter(ids))
+            if all(other==eid or stop<end for other,stop in furthest.items()):
+                result.add(eid)
+        for eid in ids:
+            furthest[eid]=max(furthest.get(eid,0),end)
+            if len(furthest)>2:
+                del furthest[min(furthest,key=furthest.get)]
+    return result
+
 def unique_identity_mention(entity_id,quote,catalog):
     """Authoritative matching inspects all aliases, never the display top-k."""
-    own=[span for alias in catalog.get(entity_id,[]) for span in alias_spans(alias,quote)]
-    other=[span for eid,aliases in catalog.items() if eid!=entity_id for alias in aliases for span in alias_spans(alias,quote)]
-    # A crop alias inside a longer seed name does not independently mention
-    # the crop. A separate crop mention elsewhere in the quote can still bind.
-    return any(not any(c<=a and b<=d for c,d in other) for a,b in own)
+    if not any(alias_in_text(a,quote) for a in catalog.get(entity_id,())):
+        return False
+    return entity_id in identity_mentions(quote,catalog)
 
 def retrieval_mentions(query,hits):
     """Keep separate mentions and shared aliases, skipping strictly nested names."""
@@ -129,6 +161,44 @@ def retrieval_mentions(query,hits):
             outer.add((start,end))
             furthest=end
     return [eid for eid,own in matches.items() if own & outer]
+
+def selection_groups(pool, method, *, focus_effects=False, seeds=(), priorities=()):
+    """Within the ranked pool, keep a requirement list and its quota together."""
+    seen=set()
+    pair={'requirements','choose_k'}
+    if focus_effects:
+        # Reserve the visible budget for the requested operands and stacking
+        # rule before including unrelated recipe sources for the same dishes.
+        pool=sorted(pool,key=lambda r:not (r['subject'] in seeds and r['predicate'] in ('buff_profile','buff_stacking')))
+    if method in ('C','D') and seeds:
+        def direct_route(row):
+            if row['predicate']=='BEST_SOUP_ITEM':
+                return row['subject'] in seeds and row['object'] in seeds
+            return (row['predicate']=='CAN_PROCESS' and row['subject'] in seeds
+                    and row.get('conditions',{}).get('equipment') in seeds
+                    and row.get('method')=='explicit_machine_recipe')
+        pool=sorted(pool,key=lambda row:not direct_route(row))
+        # Give each explicitly requested operand a first pass before variants
+        # of that same operand. Do not widen recall, visibility or budgets.
+        wanted={(eid,p) for eid,p in priorities if eid in seeds}
+        if wanted:
+            first={}
+            for row in pool:
+                key=(row.get('subject'),row.get('predicate'))
+                if key in wanted:first.setdefault(key,row['id'])
+            leaders=set(first.values())
+            pool=sorted(pool,key=lambda r:0 if r['id'] in leaders else
+                        1 if (r.get('subject'),r.get('predicate')) in wanted else 2)
+    for row in pool:
+        if row['id'] in seen:continue
+        if method in ('C','D') and row.get('predicate') in pair:
+            group=[r for r in pool if r.get('subject')==row['subject']
+                   and r.get('conditions')==row.get('conditions') and r.get('predicate') in pair]
+            seen.update(r['id'] for r in group)
+            if len(group)!=2 or {r['predicate'] for r in group}!=pair:continue
+            yield group
+        else:
+            yield [row]
 
 class Retriever:
     def __init__(self,snapshot):
@@ -148,7 +218,7 @@ class Retriever:
             if hits:ranked.append({'entity_id':e['id'],'name':e['name'],'type':e['type'],'score':max(len(a) for a in hits),
                 'matched_aliases':hits,'alias_catalog_sha256':self.alias_catalog_sha256})
         return sorted(ranked,key=lambda x:(-x['score'],x['entity_id']))[:5]
-    def retrieve(self,query,*,entity_ids=(),conditions=None,task_id='diagnostic',revision=0,method='D',candidate=False,query_regions=(),rerank_model=None):
+    def retrieve(self,query,*,entity_ids=(),conditions=None,task_id='diagnostic',revision=0,method='D',candidate=False,query_regions=(),rerank_model=None,priorities=(),missing=()):
         if method not in ('A','A+','B','BQ','C','D'):raise ValidationError('UNKNOWN_RETRIEVAL_METHOD')
         start=time.perf_counter();conditions=conditions or {};seeds=list(entity_ids)
         if not seeds:
@@ -168,12 +238,32 @@ class Retriever:
                 related = [r['subject'] for crop in seeds for r in self.incoming[crop]
                            if r['predicate']=='GROWS_INTO']
                 seeds=list(dict.fromkeys(seeds+related))[:5]
+        if method in ('C','D'):
+            from .mechanics import mechanic_selectors
+            # A second pass must not expand back to the already-served
+            # mechanism whenever the user repeats the whole question.
+            extra=[] if missing else mechanic_selectors(query,seeds,self.s.records['entities'])
+            priorities=[*priorities,*extra]
+            seeds=list(dict.fromkeys([*seeds,*(s for s,_ in extra)]))
         # The calendar rule lives on its own node, disconnected from a crop.
         # A graph walk from a crop alone can never reach that global limit.
         if (method in ('C','D') and 'entity:Calendar' in self.s.records['entities']
-                and any(word in query.lower() for word in FOCUSED_FACETS['season_days']+FOCUSED_FACETS['unwatered_growth'])
+                and any(word in query.lower() for word in FOCUSED_FACETS['season_days']+FOCUSED_FACETS['unwatered_growth']+FOCUSED_FACETS['watered_growth'])
                 and 'entity:Calendar' not in seeds):
             seeds.append('entity:Calendar')
+        if method in ('C','D') and any(w in query.lower() for w in ('采收','收获','几轮','收几','能收','harvest')):
+            outputs=[r['object'] for seed in seeds for r in self.s.adj.get(seed,[])
+                     if r['predicate']=='GROWS_INTO' and r['id'] not in self.quarantined]
+            seeds=list(dict.fromkeys(seeds+outputs[:3]))
+        if method in ('C','D') and seeds:
+            # Look up an item's origin and use without guessing either
+            # location. Only follow typed ID fields in unquarantined facts.
+            owners=[]
+            for row in self.s.domain['facts']:
+                field={'floor_reward':'item','mine_access':'required_key'}.get(row['predicate'])
+                if field and row['id'] not in self.quarantined and isinstance(row['value'],dict):
+                    if row['value'].get(field) in seeds:owners.append(row['subject'])
+            seeds=list(dict.fromkeys(seeds+owners[:3]))
         if (method in ('C','D') and 'entity:Buffs' in self.s.records['entities']
                 and any(word in query.lower() for word in FOCUSED_FACETS['buff_profile']+FOCUSED_FACETS['buff_stacking'])):
             # A tool call may name a comparison dish but supply IDs only for
@@ -191,13 +281,27 @@ class Retriever:
         if any(e not in self.s.records['entities'] for e in seeds):raise ValidationError('UNKNOWN_ENTITY')
         budget=self.budgets;page_scores=defaultdict(float);access={'index_records_scored':0,'edge_reads':0,'node_visits':0,'candidate_records':0,'outside_page_edges':0}
         all_rows=[r for group in ('facts','relations') for r in self.s.domain[group] if r['id'] not in self.quarantined]
+        wanted=set(map(tuple,priorities)) if method in ('C','D') else set()
         base_scores={}
         for r in all_rows:
             access['index_records_scored']+=1;score=relevance(query,r,seeds if method!='A' else ())
+            if method in ('C','D') and r['subject'] in seeds and (not r.get('object') or r['object'] in seeds):
+                score+=1.25
+            if (r['subject'],r['predicate']) in wanted:score+=4
             base_scores[r['id']]=score
             for eid in r['evidence_ids']:
                 p=self.s.records['evidence'][eid]['page_id'];page_scores[p]=max(page_scores[p],score)
         pages=sorted(page_scores,key=lambda p:(-page_scores[p],p))[:budget['pages']]
+        if method in ('C','D'):
+            # Reserve one source per named subject before spending the rest
+            # on neighbors. Never pull a page outside the original page cap.
+            preferred=[]
+            for seed in seeds:
+                direct=[r for r in all_rows if r['subject']==seed and not r.get('object') and r['evidence_ids']]
+                if direct:
+                    best=max(direct,key=lambda r:base_scores[r['id']])
+                    preferred.append(self.s.records['evidence'][best['evidence_ids'][0]]['page_id'])
+            pages=list(dict.fromkeys(preferred+pages))[:budget['pages']]
         page_phase=time.perf_counter()-start
         pool=[r for r in all_rows if any(self.s.records['evidence'][eid]['page_id'] in pages for eid in r['evidence_ids'])]
         nodes=set(seeds);distance={n:0 for n in nodes};traversed=[]
@@ -222,7 +326,7 @@ class Retriever:
         # BQ and D share exactly this generic reranker. No graph-path feature is passed.
         rank_trace=None
         if method in ('BQ','D'):
-            pool=sorted(pool,key=lambda r:(-relevance(query,r,seeds),r['id']))
+            pool=sorted(pool,key=lambda r:(-base_scores[r['id']],r['id']))
             from .reranking import rerank
             pool,rank_trace=rerank(self.s,pool,query,conditions,seeds,query_regions,rerank_model,image_budget=budget['images'])
         trace={'trace_id':ident('retrieval',self.s.id,query,seeds,conditions,method,time.time_ns()),'method':method,'query':query,
@@ -231,20 +335,37 @@ class Retriever:
                'timings':{'page_recall_seconds':page_phase,'total_seconds':time.perf_counter()-start},'execution_mode':'deterministic',
                'reranker':rank_trace['method'] if rank_trace else None,'rerank_trace':rank_trace,
                'limitations':['No learned QM.','Unreviewed visual mappings and identity ambiguity are retained.','Initial evidence may lack rule dependencies.']}
+        if priorities and method in ('C','D'):
+            trace['goal_priorities']=[list(pair) for pair in priorities if pair[0] in seeds]
+        if missing and method in ('C','D'):
+            gaps=set(map(tuple,missing))
+            trace['missing_operands']=sorted(gaps)
+            def gap_order(row):
+                if (row['subject'],row['predicate']) not in gaps:
+                    return 2
+                qualifiers=row.get('conditions',{})
+                if row['predicate']=='sell_normal' and qualifiers.get('profession','none')!=conditions.get('profession','none'):
+                    return 1
+                return 0
+            pool.sort(key=gap_order)
         selected=[];alignment_ids=[];rejected=[]
         def preview(chosen,alignments):
             facts=[r['id'] for r in chosen if r['id'] in self.s.records['facts']]
             rels=[r['id'] for r in chosen if r['id'] in self.s.records['relations']]
             return self.bundles.prepare(self.s,facts,rels,seeds,task_id=task_id,revision=revision,trace=trace,candidate=candidate,alignment_ids=alignments)
-        for row in pool:
+        focus_effects=(method in ('C','D') and 'entity:Buffs' in seeds
+                       and any(word in query.lower() for word in FOCUSED_FACETS['buff_profile']+FOCUSED_FACETS['buff_stacking']))
+        for group in selection_groups(pool,method,focus_effects=focus_effects,seeds=seeds,priorities=priorities):
             if len(selected)>=budget['final_records']:break
-            scope=row.get('conditions')
+            scope=group[0].get('conditions')
             if isinstance(scope,dict) and any(conditions.get(key) and scope.get(key) not in (None,conditions[key])
                                                for key in ('quality','profession','shop')):continue
-            proposal=preview(selected+[row],alignment_ids)
+            if len(selected)+len(group)>budget['final_records']:
+                rejected.extend(r['id'] for r in group);continue
+            proposal=preview(selected+group,alignment_ids)
             if chars(graph_payload(proposal,trace))>budget['unicode_chars']:
-                rejected.append(row['id']);continue
-            selected.append(row)
+                rejected.extend(r['id'] for r in group);continue
+            selected.extend(group)
         # Optional visual provenance must fit the same visible budget, including
         # its complete source quotations. It cannot silently expand the bundle.
         body=preview(selected,alignment_ids)

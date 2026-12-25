@@ -1,0 +1,11 @@
+{
+  "id": "P08",
+  "source": "https://www.reddit.com/r/StardewValley/comments/1cvokao/",
+  "category": "加工",
+  "question": "手里有6片普通茶叶，没职业加成。放小桶做绿茶和直接卖分别值多少？需要多少片才能做一杯？",
+  "expected": [
+    "1片1杯",
+    "直售300g",
+    "绿茶600g"
+  ]
+}

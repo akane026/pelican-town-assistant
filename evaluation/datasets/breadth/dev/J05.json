@@ -1,0 +1,14 @@
+{
+  "id": "J05",
+  "category": "节日",
+  "source": "constructed",
+  "question": "想在复活节买种子，上午八点直接去镇上行吗，几点能进，下午三点再去来得及吗？",
+  "expected": [
+    "春13",
+    "9点至14点",
+    "8点过早、15点太晚"
+  ],
+  "references": [
+    "https://stardewvalleywiki.com/Egg_Festival"
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "id": "F01",
+  "category": "钓鱼",
+  "source": "https://www.reddit.com/r/StardewValley/comments/1un0gch/",
+  "question": "第一年春天想钓鲶鱼，晴天下午去镇上河里有戏吗？不用魔法鱼饵，该选什么天气、几点去？",
+  "expected": [
+    "晴天不行",
+    "春季雨天",
+    "6点至午夜"
+  ],
+  "references": [
+    "https://stardewvalleywiki.com/Catfish"
+  ]
+}

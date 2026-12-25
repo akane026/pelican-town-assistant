@@ -1,0 +1,15 @@
+{
+  "id": "J01",
+  "category": "节日",
+  "source": "https://www.reddit.com/r/StardewValley/comments/1y3paiu/",
+  "question": "第一年复活节买到草莓种子，当晚种下，每天浇水不用加速肥，春末能收两轮吗？告诉我哪两天。",
+  "expected": [
+    "春13播种",
+    "春21和25收获",
+    "两轮"
+  ],
+  "references": [
+    "https://stardewvalleywiki.com/Egg_Festival",
+    "https://stardewvalleywiki.com/Strawberry"
+  ]
+}

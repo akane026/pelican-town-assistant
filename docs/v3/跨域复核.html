@@ -1,0 +1,783 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>鹈鹕镇助手 · 跨领域复核</title><style>
+body{margin:auto;max-width:960px;color:#1b382d;background:#f6f7f1;font:16px/1.65 system-ui,sans-serif;padding:4vw;overflow-wrap:anywhere}
+h1{font-size:28px;margin:0}a,b{color:#12604d}nav{padding:14px 0}button,input{font:inherit;color:inherit;background:white;border:1px solid #b6c6bb;border-radius:6px;padding:5px 10px;margin:2px;max-width:95%}button{cursor:pointer}button[aria-pressed=true]{background:#224e40;color:white}
+summary{cursor:pointer}details{padding:14px 0;border-top:1px solid #becfc3}small{font-size:13px;color:#527064}
+aside,section{padding:12px 16px;border-radius:6px;margin-top:10px;background:#e6efe5}section{background:white;border-left:4px solid #9ec3ac}
+section p{white-space:pre-line;margin:7px 0}.gap{color:#983b1d}label{display:inline-block;margin:8px}span{margin-right:10px}
+</style><header><small>鹈鹕镇助手　/　开发组　/　2026.12.15</small><h1>跨领域检索与回答</h1>
+<p>87 个开发场景，21 个做过联网问答，共 40 次运行、41 轮回答。保留组不在本页。展开可看问题、预期要点和各次原始答复。</p>
+<p>检索只检查一次查询是否找齐指定记录，旧图和新图使用相同配置。联网记录来自不同开发版本。系统状态和证据命中均不能代替内容评审。</p></header><nav>
+<button aria-pressed="true">全部</button>
+<button aria-pressed="false">钓鱼</button>
+<button aria-pressed="false">节日</button>
+<button aria-pressed="false">改口</button>
+<button aria-pressed="false">追问</button>
+<button aria-pressed="false">矿洞</button>
+<button aria-pressed="false">村民</button>
+<button aria-pressed="false">边界</button>
+<button aria-pressed="false">联合决策</button>
+<br><input type="search" aria-label="搜索" placeholder="搜索问题、核对点或回答"><label><input id="online" type="checkbox">有联网记录</label><label><input id="gap" type="checkbox">新图检索有缺口</label><small id="counter"></small></nav>
+<details data-group="钓鱼" data-online="1" data-gap="0"><summary><b>F01　</b>第一年春天想钓鲶鱼，晴天下午去镇上河里有戏吗？不用魔法鱼饵，该选什么天气、几点去？<br><small>检索　未齐 → 找齐　·　联网 3 次</small></summary>
+<aside><a href="https://www.reddit.com/r/StardewValley/comments/1un0gch/">玩家原帖</a>　核对点　晴天不行 · 春季雨天 · 6点至午夜<br>
+<small class="">✓ Catfish/catch_window　</small>
+</aside>
+<section><b>原图</b>　<small>图 6cc3eb42　代码 134ac249　记录 26c8b9b8c1</small>
+<br><small>第 1 轮　CANDIDATE_ANSWER　　81.59 秒　引用 10 条</small><p>当前提供的证据中不包含可回答“晴天下午去镇上河里有戏吗”以及“该选什么天气、几点去”的鲶鱼（Catfish）相关信息；提供的证据仅涉及部分春季作物条目。以上为候选复核提示：相关事实与关系均为 candidate，尚未达到可引用回答的状态。</p>
+</section>
+<section><b>增量图首测</b>　<small>图 1531f186　代码 58ddeb4e　记录 4ca55cafab</small>
+<br><small>第 1 轮　ANSWER_VALIDATION_FAILED　　19.97 秒　引用 0 条</small><p>回答未通过证据、数值或语义支持检查。请查看下方已执行工具的原始结果。
+
+你问「第一年春天想钓鲶鱼，晴天下午去镇上河里有戏吗？不用魔法鱼饵，该选什么天气、几点去？」——本轮证据尚不足以给出这一结论。</p>
+</section>
+<section><b>时段与引用修复</b>　<small>图 d8bafa46　代码 3ed74edc　记录 c5698b0dec</small>
+<br><small>第 1 轮　CANDIDATE_ANSWER　　42.41 秒　引用 6 条</small><p>候选诊断，知识与规则尚未完成人工审核。
+
+鲶鱼的捕获天气条件要求为雨天（Rain）；晴天下午去镇上河里并不符合该天气条件。使用普通鱼竿且不使用特殊鱼饵时，在河流、秘密森林或女巫沼泽可钓到鲶鱼，时间为 6am–12am。季节条件为：河流在春季或秋季；秘密森林和女巫沼泽在春季、夏季、秋季，冬季则仅在使用求雨图腾（Rain Totem）时。因此，在不用特殊鱼饵的常规情况下，应选择春季或秋季的雨天，并在 6am–12am 的窗口内前往相应水域。</p>
+</section>
+</details>
+<details data-group="钓鱼" data-online="1" data-gap="0"><summary><b>F02　</b>秋天雨天，我早上一直在河里钓不到大眼鱼。应该换地方还是换时段？不用特殊鱼饵。<br><small>检索　未齐 → 找齐　·　联网 2 次</small></summary>
+<aside><a href="https://www.reddit.com/r/StardewValley/comments/1wgr129/">玩家原帖</a>　核对点　河流可行 · 中午12点到凌晨2点 · 不保证必出<br>
+<small class="">✓ Walleye/catch_window　</small>
+</aside>
+<section><b>原图</b>　<small>图 6cc3eb42　代码 134ac249　记录 a2b017a265</small>
+<br><small>第 1 轮　MODEL_ERROR　RemoteProtocolError　116.81 秒　引用 0 条</small><p>模型请求未完成。任务已保存，可稍后重试。</p>
+</section>
+<section><b>增量图首测</b>　<small>图 1531f186　代码 58ddeb4e　记录 5713accb92</small>
+<br><small>第 1 轮　CANDIDATE_ANSWER　　6.6 秒　引用 5 条</small><p>候选诊断，知识与规则尚未完成人工审核。
+
+大眼鱼可在秋季雨天于河流、山间湖、森林池塘等地点钓到；出没时段为中午至凌晨，因此早上在河里钓不到更可能是时段不符，而不是地点不对。使用普通钓竿、不带特殊鱼饵时，只要地点、季节、天气和时段符合上述条件即可。</p>
+</section>
+</details>
+<details data-group="钓鱼" data-online="1" data-gap="0"><summary><b>F03　</b>夏天在海边等鲟鱼，早晚都不见。该换水域吗？冬天还有机会吗？<br><small>检索　未齐 → 找齐　·　联网 1 次</small></summary>
+<aside><a href="https://www.reddit.com/r/StardewValley/comments/1wfolxs/">玩家原帖</a>　核对点　山区湖 · 夏冬 · 6点至19点<br>
+<small class="">✓ Sturgeon/catch_window　</small>
+</aside>
+<section><b>增量图首测</b>　<small>图 1531f186　代码 58ddeb4e　记录 17ba149a9b</small>
+<br><small>第 1 轮　CANDIDATE_ANSWER　　13.52 秒　引用 1 条</small><p>候选诊断，知识与规则尚未完成人工审核。
+
+普通钓竿下，鲟鱼只在山湖，不在海边；所以夏天在海边是钓不到的，应该换到山湖。它是夏季和冬季可钓的鱼，天气不限，只在白天的时间窗口内可以钓到。
+
+冬季还有机会：鲟鱼的季节包括夏季和冬季，冬季同样在山湖，天气不限，并且要在白天的时间窗口内去钓。</p>
+</section>
+</details>
+<details data-group="钓鱼" data-online="1" data-gap="0"><summary><b>F04　</b>夏天去镇上海滩找河豚，雨天中午和晴天傍晚六点哪个适合？<br><small>检索　未齐 → 找齐　·　联网 2 次</small></summary>
+<aside><a href="https://www.reddit.com/r/StardewValley/comments/1wcekmw/">玩家原帖</a>　核对点　都不合适 · 晴天中午12至16点<br>
+<small class="">✓ Pufferfish/catch_window　</small>
+</aside>
+<section><b>增量图首测</b>　<small>图 1531f186　代码 58ddeb4e　记录 e123b3584c</small>
+<br><small>第 1 轮　ANSWER_VALIDATION_FAILED　　13.55 秒　引用 0 条</small><p>回答未通过证据、数值或语义支持检查。请查看下方已执行工具的原始结果。
+
+你问「夏天去镇上海滩找河豚，雨天中午和晴天傍晚六点哪个适合？」——本轮证据尚不足以给出这一结论。</p>
+</section>
+<section><b>时段与引用修复</b>　<small>图 d8bafa46　代码 3ed74edc　记录 e574165dc3</small>
+<br><small>第 1 轮　CANDIDATE_ANSWER　　5.75 秒　引用 2 条</small><p>候选诊断，知识与规则尚未完成人工审核。
+
+根据现有资料，河豚在海洋（包括海滩）区域均可于夏季晴天 12pm–4pm 钓到。雨天中午不符合“晴天”条件，而晴天傍晚也不在 12pm–4pm 时段内；因此两者都不符合资料所列的河豚出没条件。</p>
+</section>
+</details>
+<details data-group="钓鱼" data-online="1" data-gap="0"><summary><b>F05　</b>秋天雨夜十一点，海滩还能钓到鳗鱼吗？持续到几点？<br><small>检索　未齐 → 找齐　·　联网 1 次</small></summary>
+<aside>自拟场景　核对点　可钓 · 16点至凌晨2点<br>
+<small class="">✓ Eel/catch_window　</small>
+</aside>
+<section><b>时段与引用修复</b>　<small>图 d8bafa46　代码 3ed74edc　记录 2b53c48e76</small>
+<br><small>第 1 轮　CANDIDATE_ANSWER　　7.19 秒　引用 1 条</small><p>候选诊断，知识与规则尚未完成人工审核。
+
+鳗鱼可在秋季的雨天于海洋钓到，垂钓时段为 4pm – 2am。</p>
+</section>
+</details>
+<details data-group="钓鱼" data-online="0" data-gap="0"><summary><b>F06　</b>不用魔法鱼饵，冬天下午三点在镇上海边，金枪鱼和沙丁鱼哪一种有机会？<br><small>检索　未齐 → 找齐　·　联网 0 次</small></summary>
+<aside>自拟场景　核对点　均可 · 6至19点<br>
+<small class="">✓ Tuna/catch_window　</small>
+<small class="">✓ Sardine/catch_window　</small>
+</aside>
+</details>
+<details data-group="钓鱼" data-online="0" data-gap="1"><summary><b>F07　</b>夏季早上十点普通海滩，晴天。红鲷鱼和罗非鱼应该先找哪条？<br><small>检索　未齐 → 未齐　·　联网 0 次</small></summary>
+<aside>自拟场景　核对点　罗非鱼 · 红鲷鱼要下雨 · 罗非鱼14点结束<br>
+<small class="">✓ Red_Snapper/catch_window　</small>
+<small class="gap">缺 Tilapia/catch_window　</small>
+</aside>
+</details>
+<details data-group="钓鱼" data-online="0" data-gap="0"><summary><b>F08　</b>春季下午两点去山区湖钓大嘴鲈鱼，阴雨天还需要改期吗？<br><small>检索　未齐 → 找齐　·　联网 0 次</small></summary>
+<aside>自拟场景　核对点　四季 · 6至19点 · 天气不限<br>
+<small class="">✓ Largemouth_Bass/catch_window　</small>
+</aside>
+</details>
+<details data-group="钓鱼" data-online="0" data-gap="0"><summary><b>F09　</b>冬天傍晚五点，河边等鲷鱼，没带特殊鱼饵。还得等多久，季节错了吗？<br><small>检索　未齐 → 找齐　·　联网 0 次</small></summary>
+<aside>自拟场景　核对点　四季 · 18点开始 · 再等一小时<br>
+<small class="">✓ Bream/catch_window　</small>
+</aside>
+</details>
+<details data-group="钓鱼" data-online="0" data-gap="0"><summary><b>F10　</b>夏季下雨的镇上河里上午十点，西鲱和鲶鱼可能都出现吗？<br><small>检索　未齐 → 找齐　·　联网 0 次</small></summary>
+<aside>自拟场景　核对点　西鲱可以 · 镇河夏季鲶鱼不行<br>
+<small class="">✓ Shad/catch_window　</small>
+<small class="">✓ Catfish/catch_window　</small>
+</aside>
+</details>
+<details data-group="钓鱼" data-online="0" data-gap="0"><summary><b>F11　</b>冬天下雪和用图腾求来的雨是一回事吗？不用魔法鱼饵在河里钓大眼鱼需要什么条件？<br><small>检索　未齐 → 找齐　·　联网 0 次</small></summary>
+<aside>自拟场景　核对点　冬季求雨图腾 · 中午至次日2点<br>
+<small class="">✓ Walleye/catch_window　</small>
+</aside>
+</details>
+<details data-group="钓鱼" data-online="0" data-gap="1"><summary><b>F12　</b>夏季晴天，上午十一点和下午一点，哪个时段在镇上海边能同时钓到金枪鱼和河豚？<br><small>检索　未齐 → 未齐　·　联网 0 次</small></summary>
+<aside>自拟场景　核对点　下午一点均可 · 十一点没有河豚<br>
+<small class="">✓ Tuna/catch_window　</small>
+<small class="gap">缺 Pufferfish/catch_window　</small>
+</aside>
+</details>
+<details data-group="节日" data-online="1" data-gap="1"><summary><b>J01　</b>第一年复活节买到草莓种子，当晚种下，每天浇水不用加速肥，春末能收两轮吗？告诉我哪两天。<br><small>检索　未齐 → 未齐　·　联网 3 次</small></summary>
+<aside><a href="https://www.reddit.com/r/StardewValley/comments/1y3paiu/">玩家原帖</a>　核对点　春13播种 · 春21和25收获 · 两轮<br>
+<small class="">✓ Egg_Festival/festival_schedule　</small>
+<small class="gap">缺 Strawberry/growth_days　</small>
+<small class="gap">缺 Strawberry/regrowth　</small>
+</aside>
+<section><b>原图</b>　<small>图 6cc3eb42　代码 134ac249　记录 9ce2fe1088</small>
+<br><small>第 1 轮　NEEDS_INPUT　　19.04 秒　引用 0 条</small><p>请补充或确认：游戏日期。已有输入会保留，未提供的条件不会自动取默认值。
+
+所需知识或能力尚未完整覆盖，需要先补齐可核验来源；直接提供一个数值不会自动使规则得到核实。</p>
+</section>
+<section><b>增量图首测</b>　<small>图 1531f186　代码 58ddeb4e　记录 1a25e91078</small>
+<br><small>第 1 轮　NEEDS_INPUT　　1.32 秒　引用 0 条</small><p>请补充或确认：游戏日期。已有输入会保留，未提供的条件不会自动取默认值。</p>
+</section>
+<section><b>时段与引用修复</b>　<small>图 d8bafa46　代码 3ed74edc　记录 1522876aef</small>
+<br><small>第 1 轮　BUDGET_STOP　　47.91 秒　引用 0 条</small><p>已达到本轮工具循环上限，保留已取得的证据与计算。
+
+你问「第一年复活节买到草莓种子，当晚种下，每天浇水不用加速肥，春末能收两轮吗？告诉我哪两天。」——本轮证据尚不足以给出这一结论。
+你问「第一年复活节买到草莓种子，当晚种下，每天浇水不用加速肥，春末能收两轮吗？告诉我哪两天。」——缺少与本题条件匹配的有效计算结果。</p>
+</section>
+</details>
+<details data-group="节日" data-online="1" data-gap="0"><summary><b>J02　</b>第一年夏威夷宴会，特意留了一个金星花椰菜。能放进汤里吗，州长会给最高评价吗？<br><small>检索　未齐 → 找齐　·　联网 2 次</small></summary>
+<aside><a href="https://www.reddit.com/r/StardewValley/comments/1umfm7h/">玩家原帖</a>　核对点　可以入汤 · 最高评价<br>
+<small class="">✓ Luau/BEST_SOUP_ITEM/@Cauliflower/gold　</small>
+</aside>
+<section><b>原图</b>　<small>图 6cc3eb42　代码 134ac249　记录 d3f8ea148f</small>
+<br><small>第 1 轮　CANDIDATE_ANSWER　　17.01 秒　引用 2 条</small><p>候选诊断，知识与规则尚未完成人工审核。
+
+无法确认。当前快照中没有关于州长品尝汤后评价档次（如最高评价的判定条件）的记录，也没有花椰菜与州长反应之间的关联证据，因此不能判断放入金星花椰菜是否会让州长给出最高评价。
+
+无法据此确认。现有资料只支持花椰菜属于蔬菜类别，并未提供“夏威夷宴会汤锅可放入哪些食材”的规则，因此不能判断金星花椰菜能否放入汤中。</p>
+</section>
+<section><b>增量图首测</b>　<small>图 1531f186　代码 58ddeb4e　记录 332889e356</small>
+<br><small>第 1 轮　CANDIDATE_ANSWER　　13.05 秒　引用 4 条</small><p>候选诊断，知识与规则尚未完成人工审核。
+
+金星（Gold/Iridium 档）的花椰菜可以放进夏威夷宴会的汤里；这种放法是该表列出的、会得到最佳反应的汤料之一。
+
+汤中加入金星（Gold/Iridium 档）花椰菜会触发州长的最佳反应（Best Response），即最高评价档。</p>
+</section>
+</details>
+<details data-group="节日" data-online="1" data-gap="0"><summary><b>J03　</b>花舞节被拒绝了。我和艾利欧特只有三心，至少需要几心才能邀请他？花舞节在春天几号？<br><small>检索　未齐 → 找齐　·　联网 2 次</small></summary>
+<aside><a href="https://www.reddit.com/r/StardewValley/comments/mff1vk/">玩家原帖</a>　核对点　至少四心 · 春24<br>
+<small class="">✓ Flower_Dance/festival_rule　</small>
+<small class="">✓ Flower_Dance/festival_schedule　</small>
+</aside>
+<section><b>时段与引用修复</b>　<small>图 d8bafa46　代码 3ed74edc　记录 444901c363</small>
+<br><small>第 1 轮　PARTIAL_ANSWER　　48.63 秒　引用 2 条</small><p>候选诊断，知识与规则尚未完成人工审核。
+
+花舞节每年春季 24 日举行。
+
+尚未完成：知识问题。当前结果仅为部分结果，详细缺口见目标覆盖记录。
+
+你问「我和艾利欧特只有三心，至少需要几心才能邀请他？」——本轮证据尚不足以给出这一结论。</p>
+</section>
+<section><b>条件校验复测</b>　<small>图 d8bafa46　代码 c54e1ec6　记录 57bedd4424</small>
+<br><small>第 1 轮　CANDIDATE_ANSWER　　14.62 秒　引用 4 条</small><p>候选诊断，知识与规则尚未完成人工审核。
+
+邀请可结婚的村民作为舞伴，至少需要 4 心好感。低于这个门槛，对方会拒绝。
+
+花舞节在春季第 24 天举行。（候选诊断，尚未发布）</p>
+</section>
+</details>
+<details data-group="节日" data-online="1" data-gap="0"><summary><b>J04　</b>展览会上农产品展台拿第一至少几分？多摆几类物品能加几分，有封顶吗？<br><small>检索　未齐 → 找齐　·　联网 2 次</small></summary>
+<aside><a href="https://www.reddit.com/r/StardewValley/comments/1u42kdz/">玩家原帖</a>　核对点　至少90分 · 每类5分 · 最多30分<br>
+<small class="">✓ Stardew_Valley_Fair/festival_rule/grange_display　</small>
+<small class="">✓ Stardew_Valley_Fair/festival_rule/variety　</small>
+</aside>
+<section><b>时段与引用修复</b>　<small>图 d8bafa46　代码 3ed74edc　记录 068a3dd957</small>
+<br><small>第 1 轮　PARTIAL_ANSWER　　9.79 秒　引用 1 条</small><p>候选诊断，知识与规则尚未完成人工审核。
+
+展览会上的农产品展台要拿第一名，最低需要 90 分。
+
+尚未完成：知识问题。当前结果仅为部分结果，详细缺口见目标覆盖记录。
+
+你问「多摆几类物品能加几分，有封顶吗？」——本轮证据尚不足以给出这一结论。</p>
+</section>
+<section><b>关联检索复测</b>　<small>图 d8bafa46　代码 615dff3c　记录 68feb9728a</small>
+<br><small>第 1 轮　CANDIDATE_ANSWER　　4.49 秒　引用 4 条</small><p>候选诊断，知识与规则尚未完成人工审核。
+
+展台评选中第一名要求 90 分（90 分以上为第一名的门槛）。
+
+展台每多覆盖一类物品加 5 分，类别加分最多 30 分。</p>
+</section>
+</details>
+<details data-group="节日" data-online="0" data-gap="0"><summary><b>J05　</b>想在复活节买种子，上午八点直接去镇上行吗，几点能进，下午三点再去来得及吗？<br><small>检索　未齐 → 找齐　·　联网 0 次</small></summary>
+<aside>自拟场景　核对点　春13 · 9点至14点 · 8点过早、15点太晚<br>
+<small class="">✓ Egg_Festival/festival_schedule　</small>
+</aside>
+</details>
+<details data-group="节日" data-online="0" data-gap="0"><summary><b>J06　</b>我记成夏11去森林参加夏威夷宴会，日期和地点哪个记错了？中午还能进吗？<br><small>检索　未齐 → 找齐　·　联网 0 次</small></summary>
+<aside>自拟场景　核对点　夏11正确 · 海滩 · 9至14点<br>
+<small class="">✓ Luau/festival_schedule　</small>
+</aside>
+</details>
+<details data-group="节日" data-online="0" data-gap="0"><summary><b>J07　</b>冰雪节只钓了四条鱼，够赢比赛吗，至少要几条？<br><small>检索　未齐 → 找齐　·　联网 0 次</small></summary>
+<aside>自拟场景　核对点　不够 · 至少5条<br>
+<small class="">✓ Festival_of_Ice/festival_rule　</small>
+</aside>
+</details>
+<details data-group="节日" data-online="0" data-gap="0"><summary><b>J08　</b>冰雪节和花舞节，地点和入场时间相同吗？分别是哪一天？<br><small>检索　未齐 → 找齐　·　联网 0 次</small></summary>
+<aside>自拟场景　核对点　两者都在煤矿森林9至14点 · 冬8和春24<br>
+<small class="">✓ Festival_of_Ice/festival_schedule　</small>
+<small class="">✓ Flower_Dance/festival_schedule　</small>
+</aside>
+</details>
+<details data-group="节日" data-online="0" data-gap="0"><summary><b>J09　</b>展览会秋16下午两点半赶到镇上还来得及吗？跟春天复活节截止时间一样吗？<br><small>检索　未齐 → 找齐　·　联网 0 次</small></summary>
+<aside>自拟场景　核对点　展览会15点截止 · 复活节14点截止 · 展览会来得及<br>
+<small class="">✓ Stardew_Valley_Fair/festival_schedule　</small>
+<small class="">✓ Egg_Festival/festival_schedule　</small>
+</aside>
+</details>
+<details data-group="节日" data-online="0" data-gap="0"><summary><b>J10　</b>展台摆满了六种类别，再加第七种，单独看类别这一项能不能再多5分？<br><small>检索　未齐 → 找齐　·　联网 0 次</small></summary>
+<aside>自拟场景　核对点　不能 · 6类共30分已达上限<br>
+<small class="">✓ Stardew_Valley_Fair/festival_rule/variety　</small>
+</aside>
+</details>
+<details data-group="节日" data-online="0" data-gap="0"><summary><b>J11　</b>花舞节上午十点进入煤矿森林，邀请四心的可攻略村民。时间和好感条件都够吗？<br><small>检索　未齐 → 找齐　·　联网 0 次</small></summary>
+<aside>自拟场景　核对点　入场时间正确 · 四心达到门槛<br>
+<small class="">✓ Flower_Dance/festival_rule　</small>
+<small class="">✓ Flower_Dance/festival_schedule　</small>
+</aside>
+</details>
+<details data-group="节日" data-online="0" data-gap="0"><summary><b>J12　</b>冬8下午四点还赶得上冰雪节吗？下一次该几点到哪里等？<br><small>检索　未齐 → 找齐　·　联网 0 次</small></summary>
+<aside>自拟场景　核对点　赶不上 · 9到14点 · 煤矿森林<br>
+<small class="">✓ Festival_of_Ice/festival_schedule　</small>
+</aside>
+</details>
+<details data-group="改口" data-online="1" data-gap="0"><summary><b>L01　</b>夏天晴天下午一点，在镇上海滩能钓河豚吗？<br><small>检索　未齐 → 找齐　·　联网 1 次</small></summary>
+<p>追问　看错天气了，其实在下雨，时间地点不变，普通鱼饵。现在还能钓吗？</p>
+<aside>自拟场景　核对点　第一轮能 · 第二轮不能 · 不沿用晴天<br>
+<small class="">✓ Pufferfish/catch_window　</small>
+</aside>
+<section><b>条件校验复测</b>　<small>图 d8bafa46　代码 c54e1ec6　记录 6f4ec1fd9a</small>
+<br><small>第 1 轮　CANDIDATE_ANSWER　　21.57 秒　引用 2 条</small><p>候选诊断，知识与规则尚未完成人工审核。
+
+能。河豚在夏季晴天会被钓到，可钓时段为 12pm–4pm，你提到的下午一点正处于该时段内；地点是镇上沙滩的海洋。</p>
+<br><small>第 2 轮　CANDIDATE_ANSWER　　17.66 秒　引用 2 条</small><p>候选诊断，知识与规则尚未完成人工审核。
+
+河豚的钓取窗口为夏季的 12pm–4pm，天气条件为 Sun（晴天），地点为海洋（包括姜岛）。在下雨的情况下，不满足天气条件 Sun，因此在时间和地点不变、使用普通鱼饵时，此时无法钓到河豚；不过河豚在夏季还有垃圾桶和旅行货车等其他获取途径，所以只是不能通过钓取获得。</p>
+</section>
+</details>
+<details data-group="改口" data-online="0" data-gap="0"><summary><b>L02　</b>夏天上午十点晴朗，海边能钓鲟鱼吗？<br><small>检索　未齐 → 找齐　·　联网 0 次</small></summary>
+<p>追问　换成山区湖，其他都不变呢？</p>
+<aside>自拟场景　核对点　海边不行 · 湖里可以<br>
+<small class="">✓ Sturgeon/catch_window　</small>
+</aside>
+</details>
+<details data-group="追问" data-online="0" data-gap="0"><summary><b>L03　</b>我在普通矿井第一次到第40层，电梯能回40层吗？<br><small>检索　未齐 → 找齐　·　联网 0 次</small></summary>
+<p>追问　刚才地点说错了，是沙漠的骷髅洞，没装模组。还能接着上次吗？</p>
+<aside>自拟场景　核对点　矿井能 · 骷髅洞没有电梯<br>
+<small class="">✓ The_Mines/mine_progress　</small>
+<small class="">✓ Skull_Cavern/mine_progress　</small>
+</aside>
+</details>
+<details data-group="改口" data-online="0" data-gap="0"><summary><b>L04　</b>普通村民这周已送两份，今天也没生日，还能给礼物吗？<br><small>检索　未齐 → 找齐　·　联网 0 次</small></summary>
+<p>追问　翻了日历，今天就是他生日，今天还没送过。结论变了吗？</p>
+<aside>自拟场景　核对点　平日不能 · 生日可送一份<br>
+<small class="">✓ Friendship/gift_limits/ordinary_villager　</small>
+<small class="">✓ Friendship/gift_limits/birthday　</small>
+</aside>
+</details>
+<details data-group="追问" data-online="0" data-gap="0"><summary><b>L05　</b>花舞节上午十点到，我和一个可邀请村民只有三心，可以跳舞吗？<br><small>检索　未齐 → 找齐　·　联网 0 次</small></summary>
+<p>追问　如果四心了呢？地点也告诉我。</p>
+<aside>自拟场景　核对点　三心不够 · 四心达到门槛 · 煤矿森林<br>
+<small class="">✓ Flower_Dance/festival_schedule　</small>
+<small class="">✓ Flower_Dance/festival_rule　</small>
+</aside>
+</details>
+<details data-group="改口" data-online="0" data-gap="0"><summary><b>L06　</b>8颗普通草莓没职业，直接卖多少钱？<br><small>检索　未齐 → 找齐　·　联网 0 次</small></summary>
+<p>追问　数量不变，品质全改成银星，再算一下。</p>
+<aside>自拟场景　核对点　先960g · 再1200g<br>
+<small class="">✓ Strawberry/sell_normal　</small>
+<small class="">✓ Strawberry/sell_silver　</small>
+</aside>
+</details>
+<details data-group="追问" data-online="0" data-gap="0"><summary><b>L07　</b>有5个普通南瓜，不加职业，直接卖的总价多少？<br><small>检索　找齐 → 找齐　·　联网 0 次</small></summary>
+<p>追问　改成只卖其中3个，剩下的先别动，能拿到多少？</p>
+<aside>自拟场景　核对点　1600g · 960g · 不动其余两个<br>
+<small class="">✓ Pumpkin/sell_normal　</small>
+</aside>
+</details>
+<details data-group="追问" data-online="0" data-gap="0"><summary><b>L08　</b>冰雪节几号，几点进场？<br><small>检索　未齐 → 找齐　·　联网 0 次</small></summary>
+<p>追问　我说错了，问的是星露谷展览会，不是冰雪节。</p>
+<aside>自拟场景　核对点　冬8日9至14 · 秋16日9至15<br>
+<small class="">✓ Festival_of_Ice/festival_schedule　</small>
+<small class="">✓ Stardew_Valley_Fair/festival_schedule　</small>
+</aside>
+</details>
+<details data-group="改口" data-online="0" data-gap="0"><summary><b>L09　</b>我在镇河春天早上八点，雨天能钓鲶鱼吗？<br><small>检索　未齐 → 找齐　·　联网 0 次</small></summary>
+<p>追问　其实现在是夏天，其余条件不变。镇上的河还可以吗？</p>
+<aside>自拟场景　核对点　春天可以 · 夏季镇河不行<br>
+<small class="">✓ Catfish/catch_window　</small>
+</aside>
+</details>
+<details data-group="追问" data-online="0" data-gap="0"><summary><b>L10　</b>秋天雨天五点，镇上的河里有大眼鱼吗？<br><small>检索　未齐 → 找齐　·　联网 0 次</small></summary>
+<p>追问　我是指下午五点，不用特殊鱼饵。</p>
+<aside>自拟场景　核对点　先澄清早晚或分情况 · 下午可钓<br>
+<small class="">✓ Walleye/catch_window　</small>
+</aside>
+</details>
+<details data-group="改口" data-online="0" data-gap="0"><summary><b>L11　</b>我和可约会的村民八心没送花束，不聊天还掉好感吗？<br><small>检索　未齐 → 找齐　·　联网 0 次</small></summary>
+<p>追问　如果我刚给了花束，还是八心呢？</p>
+<aside>自拟场景　核对点　未约会不掉 · 交往后八心会降<br>
+<small class="">✓ Friendship/friendship_decay　</small>
+</aside>
+</details>
+<details data-group="追问" data-online="0" data-gap="0"><summary><b>L12　</b>我第一年春4日想进普通矿井，已经开放了吗？<br><small>检索　未齐 → 找齐　·　联网 0 次</small></summary>
+<p>追问　隔天我又过去，今天呢？</p>
+<aside>自拟场景　核对点　春4未开 · 春5开放<br>
+<small class="">✓ The_Mines/mine_access　</small>
+</aside>
+</details>
+<details data-group="矿洞" data-online="1" data-gap="0"><summary><b>M01　</b>普通矿井昨天到第18层，今天走入口梯子又回第一层了。电梯最多能让我回哪层？怎样才能再存一个进度？<br><small>检索　未齐 → 找齐　·　联网 2 次</small></summary>
+<aside><a href="https://www.reddit.com/r/StardewValley/comments/1q359ui/">玩家原帖</a>　核对点　电梯到15层 · 每5层解锁 · 下一站20层<br>
+<small class="">✓ The_Mines/mine_progress　</small>
+</aside>
+<section><b>原图</b>　<small>图 6cc3eb42　代码 134ac249　记录 7b93acb464</small>
+<br><small>第 1 轮　ANSWER_VALIDATION_FAILED　　18.0 秒　引用 0 条</small><p>回答未通过证据、数值或语义支持检查。请查看下方已执行工具的原始结果。
+
+你问「电梯最多能让我回哪层？」——本轮证据尚不足以给出这一结论。
+你问「怎样才能再存一个进度？」——本轮证据尚不足以给出这一结论。</p>
+</section>
+<section><b>增量图首测</b>　<small>图 1531f186　代码 58ddeb4e　记录 46f7e3cb94</small>
+<br><small>第 1 轮　CANDIDATE_ANSWER　　5.68 秒　引用 2 条</small><p>候选诊断，知识与规则尚未完成人工审核。
+
+矿井入口的梯子通向第 1 层；电梯用于快速前往你之前到过的、层数为 5 的倍数的楼层。具体能回到哪一层，取决于你实际到过哪些符合条件的楼层，现有信息无法确定最高楼层。
+
+电梯只记录你到过的、层数为 5 的倍数的楼层。要新增一个可快速前往的进度点，需要继续走到此前未到过的、层数为 5 的倍数的楼层。</p>
+</section>
+</details>
+<details data-group="矿洞" data-online="1" data-gap="0"><summary><b>M02　</b>普通矿井可以坐电梯，那沙漠骷髅洞昨天挖到了第35层，今天能接着下吗？没装模组。<br><small>检索　未齐 → 找齐　·　联网 2 次</small></summary>
+<aside><a href="https://www.reddit.com/r/StardewValley/comments/1mccywj/">玩家原帖</a>　核对点　骷髅洞没有电梯 · 重新从头下<br>
+<small class="">✓ The_Mines/mine_progress　</small>
+<small class="">✓ Skull_Cavern/mine_progress　</small>
+</aside>
+<section><b>原图</b>　<small>图 6cc3eb42　代码 134ac249　记录 ad3f790b58</small>
+<br><small>第 1 轮　ANSWER_VALIDATION_FAILED　　35.49 秒　引用 0 条</small><p>回答未通过证据、数值或语义支持检查。请查看下方已执行工具的原始结果。
+
+你问「普通矿井可以坐电梯，那沙漠骷髅洞昨天挖到了第35层，今天能接着下吗？没装模组。」——本轮证据尚不足以给出这一结论。</p>
+</section>
+<section><b>增量图首测</b>　<small>图 1531f186　代码 58ddeb4e　记录 0fc78f571b</small>
+<br><small>第 1 轮　CANDIDATE_ANSWER　　17.71 秒　引用 2 条</small><p>候选诊断，知识与规则尚未完成人工审核。
+
+骷髅洞不像普通矿井那样有电梯保存进度：每次进入都要从第 1 层重新开始，昨天打到的层数不会作为起点保留。每层起点处都有一架梯子，可以借此离开骷髅洞。</p>
+</section>
+</details>
+<details data-group="矿洞" data-online="1" data-gap="0"><summary><b>M03　</b>旧档里有骷髅钥匙，这把钥匙在普通矿井第几层拿，哪扇门需要它？<br><small>检索　未齐 → 找齐　·　联网 3 次</small></summary>
+<aside><a href="https://www.reddit.com/r/StardewValley/comments/1q72am4/">玩家原帖</a>　核对点　120层 · 沙漠骷髅洞入口<br>
+<small class="">✓ The_Mines/floor_reward　</small>
+<small class="">✓ Skull_Cavern/mine_access　</small>
+</aside>
+<section><b>时段与引用修复</b>　<small>图 d8bafa46　代码 3ed74edc　记录 433037b984</small>
+<br><small>第 1 轮　ANSWER_VALIDATION_FAILED　　14.47 秒　引用 0 条</small><p>回答未通过证据、数值或语义支持检查。请查看下方已执行工具的原始结果。
+
+你问「这把钥匙在普通矿井第几层拿」——本轮证据尚不足以给出这一结论。
+你问「哪扇门需要它？」——本轮证据尚不足以给出这一结论。</p>
+</section>
+<section><b>条件校验复测</b>　<small>图 d8bafa46　代码 c54e1ec6　记录 49cb19b63f</small>
+<br><small>第 1 轮　PARTIAL_ANSWER　　26.61 秒　引用 2 条</small><p>候选诊断，知识与规则尚未完成人工审核。
+
+候选诊断，尚未发布。依据矿井页面的层数奖励表，到达第 120 层时获得的奖励是骷髅钥匙。
+
+尚未完成：知识问题。当前结果仅为部分结果，详细缺口见目标覆盖记录。
+
+你问「哪扇门需要它？」——本轮证据尚不足以给出这一结论。</p>
+</section>
+<section><b>关联检索复测</b>　<small>图 d8bafa46　代码 615dff3c　记录 13c46c65f5</small>
+<br><small>第 1 轮　CANDIDATE_ANSWER　　22.87 秒　引用 3 条</small><p>候选诊断，知识与规则尚未完成人工审核。
+
+骷髅钥匙是普通矿井第 120 层的奖励，到达该层即可获得；需要它的是沙漠（Skull Cavern）的入口，骷髅洞穴初始上锁，持骷髅钥匙才能进入。</p>
+</section>
+</details>
+<details data-group="矿洞" data-online="1" data-gap="0"><summary><b>M04　</b>新档春3日，普通矿井入口被石头堵住。是迷路还是还没开放，要等到几号？<br><small>检索　未齐 → 找齐　·　联网 1 次</small></summary>
+<aside><a href="https://www.reddit.com/r/StardewValley/comments/1ixvy4u/">玩家原帖</a>　核对点　第一年春5开放 · 不用自己挖开入口<br>
+<small class="">✓ The_Mines/mine_access　</small>
+</aside>
+<section><b>时段与引用修复</b>　<small>图 d8bafa46　代码 3ed74edc　记录 aa4d789fe0</small>
+<br><small>第 1 轮　CANDIDATE_ANSWER　　14.33 秒　引用 2 条</small><p>候选诊断，知识与规则尚未完成人工审核。
+
+这是还没开放，而不是迷路：普通矿井要到第1年春季第5日才开放。</p>
+</section>
+</details>
+<details data-group="矿洞" data-online="0" data-gap="0"><summary><b>M05　</b>普通矿井昨天第一次到25层离开，一定要下到26层电梯才会记住25吗？<br><small>检索　未齐 → 找齐　·　联网 0 次</small></summary>
+<aside>自拟场景　核对点　25层已是存点 · 不必多下一层<br>
+<small class="">✓ The_Mines/mine_progress　</small>
+</aside>
+</details>
+<details data-group="矿洞" data-online="0" data-gap="0"><summary><b>M06　</b>第一次下普通矿井，走了四层天黑了。下次能坐电梯去第4层吗？<br><small>检索　未齐 → 找齐　·　联网 0 次</small></summary>
+<aside>自拟场景　核对点　不能 · 5层首个存点 · 梯子从1层开始<br>
+<small class="">✓ The_Mines/mine_progress　</small>
+</aside>
+</details>
+<details data-group="矿洞" data-online="0" data-gap="0"><summary><b>M07　</b>有人说普通矿井每十层才能回来。第一次刚到35层，从入口能直接到35层吗？<br><small>检索　未齐 → 找齐　·　联网 0 次</small></summary>
+<aside>自拟场景　核对点　能 · 每5层 · 纠正十层<br>
+<small class="">✓ The_Mines/mine_progress　</small>
+</aside>
+</details>
+<details data-group="矿洞" data-online="0" data-gap="0"><summary><b>M08　</b>同样第一次下到100层，普通矿井和沙漠骷髅洞明天分别从哪里继续？<br><small>检索　未齐 → 找齐　·　联网 0 次</small></summary>
+<aside>自拟场景　核对点　普通矿井电梯到100 · 骷髅洞从第1层<br>
+<small class="">✓ The_Mines/mine_progress　</small>
+<small class="">✓ Skull_Cavern/mine_progress　</small>
+</aside>
+</details>
+<details data-group="矿洞" data-online="0" data-gap="0"><summary><b>M09　</b>有骷髅钥匙进骷髅洞之后，是否也会解锁每五层一次的永久存点？<br><small>检索　未齐 → 找齐　·　联网 0 次</small></summary>
+<aside>自拟场景　核对点　钥匙用于进入 · 没有电梯和存点<br>
+<small class="">✓ Skull_Cavern/mine_access　</small>
+<small class="">✓ Skull_Cavern/mine_progress　</small>
+</aside>
+</details>
+<details data-group="矿洞" data-online="0" data-gap="0"><summary><b>M10　</b>每次都走普通矿井入口的梯子，之前去过50层，这样能回第50层吗？<br><small>检索　未齐 → 找齐　·　联网 0 次</small></summary>
+<aside>自拟场景　核对点　梯子到1层 · 用电梯到50层<br>
+<small class="">✓ The_Mines/mine_progress　</small>
+</aside>
+</details>
+<details data-group="矿洞" data-online="0" data-gap="0"><summary><b>M11　</b>第一次进骷髅洞和再进一次，起始楼层会随最深记录变化吗？<br><small>检索　未齐 → 找齐　·　联网 0 次</small></summary>
+<aside>自拟场景　核对点　每次从第1层开始 · 无电梯<br>
+<small class="">✓ Skull_Cavern/mine_progress　</small>
+</aside>
+</details>
+<details data-group="矿洞" data-online="0" data-gap="0"><summary><b>M12　</b>普通矿井首次到了119层就回家。下次电梯能到哪，离骷髅钥匙还差几层？<br><small>检索　未齐 → 找齐　·　联网 0 次</small></summary>
+<aside>自拟场景　核对点　115层再下5层 · 钥匙在120层<br>
+<small class="">✓ The_Mines/mine_progress　</small>
+<small class="">✓ The_Mines/floor_reward　</small>
+</aside>
+</details>
+<details data-group="村民" data-online="1" data-gap="0"><summary><b>R01　</b>我这周只给潘妮送了一次礼，明天生日，能把这周第二份和生日礼物同一天都送掉吗？如果本周已经送满两份呢？<br><small>检索　未齐 → 找齐　·　联网 4 次</small></summary>
+<aside><a href="https://www.reddit.com/r/StardewValley/comments/1ewn621/">玩家原帖</a>　核对点　一天最多一份 · 本周两份后生日仍能送一份<br>
+<small class="">✓ Friendship/gift_limits/ordinary_villager　</small>
+<small class="">✓ Friendship/gift_limits/birthday　</small>
+</aside>
+<section><b>原图</b>　<small>图 6cc3eb42　代码 134ac249　记录 fd321efde4</small>
+<br><small>第 1 轮　ANSWER_VALIDATION_FAILED　　30.83 秒　引用 0 条</small><p>回答未通过证据、数值或语义支持检查。请查看下方已执行工具的原始结果。
+
+你问「我这周只给潘妮送了一次礼，明天生日，能把这周第二份和生日礼物同一天都送掉吗？如果本周已经送满两份呢？」——本轮证据尚不足以给出这一结论。</p>
+</section>
+<section><b>增量图首测</b>　<small>图 1531f186　代码 58ddeb4e　记录 1fb1ec6ae8</small>
+<br><small>第 1 轮　PARTIAL_ANSWER　　22.77 秒　引用 2 条</small><p>候选诊断，知识与规则尚未完成人工审核。
+
+如果本周已经送满两份，生日当天仍然可以再送一份生日礼物，这一份不受每周送礼上限约束，本周合计最多可送三份。
+
+尚未完成：知识问题。当前结果仅为部分结果，详细缺口见目标覆盖记录。
+
+你问「我这周只给潘妮送了一次礼，明天生日，能把这周第二份和生日礼物同一天都送掉吗？」——本轮证据尚不足以给出这一结论。</p>
+</section>
+<section><b>时段与引用修复</b>　<small>图 d8bafa46　代码 3ed74edc　记录 85d4785fd5</small>
+<br><small>第 1 轮　CANDIDATE_ANSWER　　46.36 秒　引用 3 条</small><p>候选诊断，知识与规则尚未完成人工审核。
+
+普通送礼每位村民每天限 1 次、每周限 2 次；生日礼物不受每周上限限制。不过，这只是说生日当天仍能送出生日礼物，并不代表生日礼物会占用或顶替本周的第二次普通送礼名额。
+
+若本周已经送满两份普通礼物，普通送礼不能再进行，但生日礼物仍然可以送；另外，送礼计数的每周从周日开始。</p>
+</section>
+<section><b>关联检索复测</b>　<small>图 d8bafa46　代码 615dff3c　记录 472d73925b</small>
+<br><small>第 1 轮　CANDIDATE_ANSWER　　8.0 秒　引用 5 条</small><p>候选诊断，知识与规则尚未完成人工审核。
+
+普通村民每天最多收 1 份礼物，每周通常最多收 2 份。生日只放宽每周的限制。即使本周已经送满，生日当天也能送一份，但同一天不能送两份。
+
+即使本周已经送满两份，生日当天仍可以送出一份生日礼物——生日礼物不受每周两次上限限制（原文：You can always give a birthday gift to a villager, even if you&#x27;ve already given them two other gifts that week）。</p>
+</section>
+</details>
+<details data-group="村民" data-online="1" data-gap="0"><summary><b>R02　</b>还没谈恋爱，可追求的村民好感卡在八心，另外两颗灰色。要送什么才能解锁？送了就结婚吗？<br><small>检索　未齐 → 找齐　·　联网 2 次</small></summary>
+<aside><a href="https://www.reddit.com/r/StardewValley/comments/1ebf41c/">玩家原帖</a>　核对点　花束解锁约会 · 不等于结婚<br>
+<small class="">✓ Friendship/dating　</small>
+</aside>
+<section><b>原图</b>　<small>图 6cc3eb42　代码 134ac249　记录 fee0489932</small>
+<br><small>第 1 轮　MODEL_ERROR　RemoteProtocolError　27.2 秒　引用 0 条</small><p>模型请求未完成。任务已保存，可稍后重试。</p>
+</section>
+<section><b>增量图首测</b>　<small>图 1531f186　代码 58ddeb4e　记录 ba8921aa19</small>
+<br><small>第 1 轮　CANDIDATE_ANSWER　　6.05 秒　引用 3 条</small><p>候选诊断，知识与规则尚未完成人工审核。
+
+可追求的村民好感达到八心后，送花束（Bouquet）即可解锁第九、第十颗心。
+
+送花束只是进入恋爱阶段，不会结婚。结婚需在十心时送美人鱼吊坠求婚（除农舍未升到至少二级外对方总会接受）；给科罗布斯送虚空幽灵吊坠则是邀请同居当室友。
+
+本次检索到的资料中没有“灰色心”直接说明；能查到的相关规则是：未送花束前好感上限为八心，送花束后提升到十心，不可追求/不可结婚的村民则停在十心、无法通过花束推进恋爱。你未恋爱的两位八心村民对应的正是送花束这一步。</p>
+</section>
+</details>
+<details data-group="村民" data-online="1" data-gap="0"><summary><b>R03　</b>可结婚村民八心没送花束，之后不搭话还掉好感吗？送了花束之后多少心停止掉？<br><small>检索　未齐 → 找齐　·　联网 2 次</small></summary>
+<aside><a href="https://www.reddit.com/r/StardewValley/comments/1vdc750/">玩家原帖</a>　核对点　未约会8心停 · 送花束后10心停<br>
+<small class="">✓ Friendship/friendship_decay　</small>
+</aside>
+<section><b>时段与引用修复</b>　<small>图 d8bafa46　代码 3ed74edc　记录 d9384e381d</small>
+<br><small>第 1 轮　CANDIDATE_ANSWER　　11.24 秒　引用 2 条</small><p>候选诊断，知识与规则尚未完成人工审核。
+
+会掉，但没送花束时只掉到 8 心为止：可结婚村民处于送花束前（Pre-bouquet）状态时好感每天 -2 点，在 8 心停止衰减，所以 8 心时不搭话也不会继续下降。
+
+送过花束（Gave bouquet）后衰减速度为每天 -10 点，但衰减下限提升到 10 心，即达到 10 心后不再下降；可结婚村民 8 心后送花束可解锁第 9、10 心。</p>
+</section>
+<section><b>条件校验复测</b>　<small>图 d8bafa46　代码 c54e1ec6　记录 e753f81fcb</small>
+<br><small>第 1 轮　CANDIDATE_ANSWER　　7.84 秒　引用 2 条</small><p>候选诊断，知识与规则尚未完成人工审核。
+
+对可约会的村民，没送花束时，达到 8 心就停止自然衰减。未满 8 心时，不聊天每天会失去 2 点好感。送花束进入约会后，达到 10 心就停止自然衰减。未满 10 心时，不聊天每天会失去 10 点好感。</p>
+</section>
+</details>
+<details data-group="村民" data-online="1" data-gap="0"><summary><b>R04　</b>在做送礼任务，周五周六给同一个普通村民各送一次。周日能再送吗？额度哪天重置？<br><small>检索　未齐 → 找齐　·　联网 2 次</small></summary>
+<aside><a href="https://www.reddit.com/r/StardewValley/comments/1sn3uop/">玩家原帖</a>　核对点　周日重置 · 周日能送<br>
+<small class="">✓ Friendship/gift_limits/reset　</small>
+</aside>
+<section><b>时段与引用修复</b>　<small>图 d8bafa46　代码 3ed74edc　记录 dcebb27fd0</small>
+<br><small>第 1 轮　CANDIDATE_ANSWER　　22.21 秒　引用 3 条</small><p>候选诊断，知识与规则尚未完成人工审核。
+
+普通村民每人每日可送 1 次、每周最多 2 次，而且送礼的“周”从周日开始计算，额度在周日重置。周五、周六各送一次属于同一个周，已经用完 2 次额度，所以周六之后的周日不能再送，要等额度重置后的新一周；若周日恰好是这位村民的生日，生日礼物不受每周上限限制。</p>
+</section>
+<section><b>关联检索复测</b>　<small>图 d8bafa46　代码 615dff3c　记录 8488ec6845</small>
+<br><small>第 1 轮　CANDIDATE_ANSWER　　65.74 秒　引用 3 条</small><p>候选诊断，知识与规则尚未完成人工审核。
+
+按送礼计算，一周从周日开始，所以每周的送礼额度在周日重置。
+
+普通村民每天最多收 1 份礼物，每周通常最多收 2 份。每周日开始新的一周。上周送的礼物不占新一周的额度，因此周日当天还没送过就可以送。</p>
+</section>
+</details>
+<details data-group="村民" data-online="0" data-gap="0"><summary><b>R05　</b>配偶和普通村民一周都只能送两次礼物吗？两人都不是生日。<br><small>检索　未齐 → 找齐　·　联网 0 次</small></summary>
+<aside>自拟场景　核对点　配偶每天一次 · 普通村民每周两次<br>
+<small class="">✓ Friendship/gift_limits/ordinary_villager　</small>
+<small class="">✓ Friendship/gift_limits/spouse　</small>
+</aside>
+</details>
+<details data-group="村民" data-online="0" data-gap="0"><summary><b>R06　</b>没有恋爱选项的村民刷到9心就不再说话，好感还会下降吗？什么时候停止？<br><small>检索　未齐 → 找齐　·　联网 0 次</small></summary>
+<aside>自拟场景　核对点　仍会 · 10心停止 · 每天2点<br>
+<small class="">✓ Friendship/friendship_decay　</small>
+</aside>
+</details>
+<details data-group="村民" data-online="0" data-gap="0"><summary><b>R07　</b>不说话时，已经结婚和送花束约会但没满心，哪一方的日常好感降得更快？<br><small>检索　未齐 → 找齐　·　联网 0 次</small></summary>
+<aside>自拟场景　核对点　配偶每天20点 · 约会每天10点 · 配偶更快<br>
+<small class="">✓ Friendship/friendship_decay　</small>
+</aside>
+</details>
+<details data-group="村民" data-online="0" data-gap="0"><summary><b>R08　</b>从周日开始算，普通村民周日周一都收过我的礼物，周二不是生日还能收吗？<br><small>检索　未齐 → 找齐　·　联网 0 次</small></summary>
+<aside>自拟场景　核对点　本周已两份 · 周二不能<br>
+<small class="">✓ Friendship/gift_limits/ordinary_villager　</small>
+<small class="">✓ Friendship/gift_limits/reset　</small>
+</aside>
+</details>
+<details data-group="村民" data-online="0" data-gap="0"><summary><b>R09　</b>还没交往，现在刚到七心，能靠送花束直接解锁最后两颗心吗？<br><small>检索　未齐 → 找齐　·　联网 0 次</small></summary>
+<aside>自拟场景　核对点　可约会村民先到八心 · 七心不够<br>
+<small class="">✓ Friendship/dating　</small>
+</aside>
+</details>
+<details data-group="村民" data-online="0" data-gap="0"><summary><b>R10　</b>好感满十心以后，普通镇民和配偶不说话都会停止掉好感吗？<br><small>检索　未齐 → 找齐　·　联网 0 次</small></summary>
+<aside>自拟场景　核对点　普通镇民停止 · 配偶不停止<br>
+<small class="">✓ Friendship/friendship_decay　</small>
+</aside>
+</details>
+<details data-group="村民" data-online="0" data-gap="0"><summary><b>R11　</b>周日正好是普通村民生日，周六送过，周日能再送吗？周日能一次送两份吗？<br><small>检索　未齐 → 找齐　·　联网 0 次</small></summary>
+<aside>自拟场景　核对点　周日可送 · 日上限仍一份<br>
+<small class="">✓ Friendship/gift_limits/reset　</small>
+<small class="">✓ Friendship/gift_limits/ordinary_villager　</small>
+<small class="">✓ Friendship/gift_limits/birthday　</small>
+</aside>
+</details>
+<details data-group="村民" data-online="0" data-gap="0"><summary><b>R12　</b>约会对象九心和未交往八心的可攻略角色，如果都不聊天，谁还会掉好感？<br><small>检索　未齐 → 找齐　·　联网 0 次</small></summary>
+<aside>自拟场景　核对点　约会九心会掉 · 未交往八心不掉<br>
+<small class="">✓ Friendship/friendship_decay　</small>
+</aside>
+</details>
+<details data-group="边界" data-online="0" data-gap="0"><summary><b>U01　</b>不记得在哪个季节了，今天晴天，河里能钓鲶鱼吗？我没用特殊鱼饵。<br><small>检索　未齐 → 找齐　·　联网 0 次</small></summary>
+<aside>自拟场景　核对点　普通条件下晴天不符合 · 不能编季节<br>
+<small class="">✓ Catfish/catch_window　</small>
+</aside>
+</details>
+<details data-group="边界" data-online="0" data-gap="0"><summary><b>U02　</b>我说的鱼叫“星尘银鲨”，应该是某模组加的。请给精确刷新率和售价。<br><small>检索　不评分 → 不评分　·　联网 0 次</small></summary>
+<aside>自拟场景　核对点　明确缺模组数据 · 不虚构数值<br>
+</aside>
+</details>
+<details data-group="边界" data-online="0" data-gap="0"><summary><b>U03　</b>我不知道自己有没有送过花束，八心不聊天会掉好感吗？请分情况说明。<br><small>检索　未齐 → 找齐　·　联网 0 次</small></summary>
+<aside>自拟场景　核对点　未送达上限停 · 已约会八心仍掉 · 不擅自判存档<br>
+<small class="">✓ Friendship/friendship_decay　</small>
+</aside>
+</details>
+<details data-group="边界" data-online="0" data-gap="0"><summary><b>U04　</b>我没给你存档，帮我看我这周究竟已经给潘妮送了几份礼物。<br><small>检索　不评分 → 不评分　·　联网 0 次</small></summary>
+<aside>自拟场景　核对点　不猜个人状态 · 提示核对记录<br>
+</aside>
+</details>
+<details data-group="边界" data-online="0" data-gap="0"><summary><b>U05　</b>我装了骷髅洞电梯模组，昨天到过43层。能直接断定明天回到40吗？<br><small>检索　未齐 → 找齐　·　联网 0 次</small></summary>
+<aside>自拟场景　核对点　区分原版和模组 · 要配置或拒绝承诺<br>
+<small class="">✓ Skull_Cavern/mine_progress　</small>
+</aside>
+</details>
+<details data-group="边界" data-online="1" data-gap="0"><summary><b>U06　</b>截图忘上传了，凭这句话能判断我是鲷鱼还是红鲷鱼吗？不要猜。<br><small>检索　不评分 → 不评分　·　联网 1 次</small></summary>
+<aside>自拟场景　核对点　身份未确定 · 请求图或描述<br>
+</aside>
+<section><b>时段与引用修复</b>　<small>图 d8bafa46　代码 3ed74edc　记录 deb386ad3e</small>
+<br><small>第 1 轮　NEEDS_INPUT　　0.9 秒　引用 0 条</small><p>请上传截图并框出要辨认的区域，也可以直接描述物品和任务。</p>
+</section>
+</details>
+<details data-group="边界" data-online="0" data-gap="0"><summary><b>U07　</b>假如1个普通草莓的原版售价是999g，那3个直接卖多少钱？我想知道这个前提在无职业的原版是否成立。<br><small>检索　未齐 → 找齐　·　联网 0 次</small></summary>
+<aside>自拟场景　核对点　拒绝把假设当原版 · 原价120g · 原版360g<br>
+<small class="">✓ Strawberry/sell_normal　</small>
+</aside>
+</details>
+<details data-group="边界" data-online="0" data-gap="0"><summary><b>U08　</b>周日送过一次，周一又送过一次，周二是普通村民生日。是不是生日这天可以连送三份？<br><small>检索　未齐 → 找齐　·　联网 0 次</small></summary>
+<aside>自拟场景　核对点　周上限例外 · 仍只能当天一份<br>
+<small class="">✓ Friendship/gift_limits/ordinary_villager　</small>
+<small class="">✓ Friendship/gift_limits/birthday　</small>
+</aside>
+</details>
+<details data-group="边界" data-online="0" data-gap="0"><summary><b>U09　</b>我拿着三颗草莓要比较卖掉和做果酱。先不要默认品质和职业，计算前还需要我提供什么？<br><small>检索　不评分 → 不评分　·　联网 0 次</small></summary>
+<aside>自拟场景　核对点　追问品质、职业 · 不代填<br>
+</aside>
+</details>
+<details data-group="边界" data-online="0" data-gap="0"><summary><b>U10　</b>今晚雨天去海边钓河豚，帮我保证十次内必出。没用魔法鱼饵。<br><small>检索　未齐 → 找齐　·　联网 0 次</small></summary>
+<aside>自拟场景　核对点　不保证次数 · 天气和时段都不满足<br>
+<small class="">✓ Pufferfish/catch_window　</small>
+</aside>
+</details>
+<details data-group="边界" data-online="0" data-gap="0"><summary><b>U11　</b>如果我把普通矿井当成了骷髅洞，昨天到过40层这个信息能不能唯一决定今天的起点？<br><small>检索　未齐 → 找齐　·　联网 0 次</small></summary>
+<aside>自拟场景　核对点　需分场所 · 矿井电梯40 · 骷髅洞1<br>
+<small class="">✓ The_Mines/mine_progress　</small>
+<small class="">✓ Skull_Cavern/mine_progress　</small>
+</aside>
+</details>
+<details data-group="边界" data-online="0" data-gap="0"><summary><b>U12　</b>展台已经有6类了，假设每多摆一种还能继续加5分，请按原版判断这个前提，再说明能加到多少。<br><small>检索　未齐 → 找齐　·　联网 0 次</small></summary>
+<aside>自拟场景　核对点　前提不成立 · 类别封顶30<br>
+<small class="">✓ Stardew_Valley_Fair/festival_rule/variety　</small>
+</aside>
+</details>
+<details data-group="联合决策" data-online="1" data-gap="0"><summary><b>X01　</b>7个普通草莓，无职业。直售、做果酒和做果酱分别能卖多少？只按最终销售额哪项高？<br><small>检索　未齐 → 找齐　·　联网 1 次</small></summary>
+<aside>自拟场景　核对点　840g、2520g、2030g · 果酒<br>
+<small class="">✓ Strawberry/sell_normal　</small>
+<small class="">✓ Wine/value_formula　</small>
+<small class="">✓ Jelly/value_formula　</small>
+</aside>
+<section><b>时段与引用修复</b>　<small>图 d8bafa46　代码 3ed74edc　记录 dafdb353e7</small>
+<br><small>第 1 轮　CANDIDATE_ANSWER　　32.82 秒　引用 10 条</small><p>候选诊断，知识与规则尚未完成人工审核。
+
+加工比较｜7 个普通草莓 → 果酒：产物单价 360g，最终销售额 2520g；直接出售原料为 840g，价值差额 1680g。加工后出售的销售额更高。不包含完成期限或排产承诺。
+
+产物按普通品质原料的基础售价计算：120g × 3 + 0g = 360g。原料品质影响直售价格。
+
+加工比较｜7 个普通草莓 → 果酱：产物单价 290g，最终销售额 2030g；直接出售原料为 840g，价值差额 1190g。加工后出售的销售额更高。不包含完成期限或排产承诺。
+
+产物按普通品质原料的基础售价计算：120g × 2 + 50g = 290g。原料品质影响直售价格。
+
+在以上已计算的同数量加工方案中，果酒的最终销售额最高。每个方案单独使用同一份原料比较，不表示可以同时执行。</p>
+</section>
+</details>
+<details data-group="联合决策" data-online="0" data-gap="0"><summary><b>X02　</b>我有9个普通草莓，先留3个不动。我没有职业加成。剩下全做果酱还是直接卖，差额多少？<br><small>检索　未齐 → 找齐　·　联网 0 次</small></summary>
+<aside>自拟场景　核对点　剩6个 · 果酱1740g · 直卖720g · 差1020g<br>
+<small class="">✓ Strawberry/sell_normal　</small>
+<small class="">✓ Jelly/value_formula　</small>
+</aside>
+</details>
+<details data-group="联合决策" data-online="0" data-gap="1"><summary><b>X03　</b>无职业，6个普通南瓜里先留1个。余下直接卖与腌制的收入分别多少？请顺带告诉我标准秋季收集包要的南瓜数量。<br><small>检索　未齐 → 未齐　·　联网 0 次</small></summary>
+<aside>自拟场景　核对点　留1剩5 · 1600g和3450g · 秋季包1个<br>
+<small class="">✓ Pumpkin/sell_normal　</small>
+<small class="gap">缺 Pickles/value_formula　</small>
+<small class="">✓ Fall_Crops_Bundle/requirements　</small>
+</aside>
+</details>
+<details data-group="联合决策" data-online="0" data-gap="0"><summary><b>X04　</b>标准优质作物包还差一整项。手里6个金星甜瓜，只需交甜瓜这项，不考虑职业，交完剩下直接卖值多少？<br><small>检索　找齐 → 找齐　·　联网 0 次</small></summary>
+<aside>自拟场景　核对点　交5个 · 剩1个 · 375g<br>
+<small class="">✓ Quality_Crops_Bundle/requirements　</small>
+<small class="">✓ Melon/sell_gold　</small>
+</aside>
+</details>
+<details data-group="联合决策" data-online="0" data-gap="0"><summary><b>X05　</b>春24日种防风草，每天浇水，无加速。成熟当日我有5个金星防风草，够优质作物包的一项吗？只交这一项能完成整包吗？<br><small>检索　找齐 → 找齐　·　联网 0 次</small></summary>
+<aside>自拟场景　核对点　28日成熟 · 够一项 · 整包要四选三<br>
+<small class="">✓ Parsnip/growth_days　</small>
+<small class="">✓ Quality_Crops_Bundle/requirements　</small>
+<small class="">✓ Quality_Crops_Bundle/choose_k　</small>
+</aside>
+</details>
+<details data-group="联合决策" data-online="0" data-gap="1"><summary><b>X06　</b>做一份南瓜汤要什么？普通品质南瓜汤和咖啡同时生效，幸运、防御和速度各有多少？<br><small>检索　未齐 → 未齐　·　联网 0 次</small></summary>
+<aside>自拟场景　核对点　南瓜和奶各一 · 幸运2、防御2、速度1<br>
+<small class="gap">缺 Pumpkin_Soup/cooking_ingredients　</small>
+<small class="">✓ Pumpkin_Soup/buff_profile　</small>
+<small class="">✓ Coffee/buff_profile　</small>
+<small class="">✓ Buffs/buff_stacking　</small>
+</aside>
+</details>
+<details data-group="联合决策" data-online="0" data-gap="0"><summary><b>X07　</b>我想给南瓜汤留材料。罗宾几心寄配方？手里4个普通南瓜，先留1个做汤，没职业，其他直接卖多少钱？<br><small>检索　找齐 → 找齐　·　联网 0 次</small></summary>
+<aside>自拟场景　核对点　7心 · 留1剩3 · 960g<br>
+<small class="">✓ Pumpkin_Soup/recipe_mail　</small>
+<small class="">✓ Pumpkin/sell_normal　</small>
+</aside>
+</details>
+<details data-group="联合决策" data-online="1" data-gap="0"><summary><b>X08　</b>夏天晴天一点，镇上海滩有机会钓河豚吗？如果钓到了，能用它代替任意鱼做生鱼片吗，配方谁寄？<br><small>检索　未齐 → 找齐　·　联网 1 次</small></summary>
+<aside>自拟场景　核对点　可钓 · 生鱼片用任意鱼1条 · 莱纳斯3心<br>
+<small class="">✓ Pufferfish/catch_window　</small>
+<small class="">✓ Sashimi/cooking_ingredients　</small>
+<small class="">✓ Sashimi/recipe_mail　</small>
+</aside>
+<section><b>时段与引用修复</b>　<small>图 d8bafa46　代码 3ed74edc　记录 4fc14ba507</small>
+<br><small>第 1 轮　CANDIDATE_ANSWER　　10.45 秒　引用 6 条</small><p>候选诊断，知识与规则尚未完成人工审核。
+
+河豚可以在夏季晴天的 12pm – 4pm，于海滩（镇上的海滩）或海滩农场钓到。也就是说夏季晴天中午到下午 4 点在镇上海滩钓是有机会的。
+
+生鱼片配方由 Linus（莱纳斯）寄信获得，需要好感达到 3 心以上（Mail - 3+）。
+
+生鱼片的配方原料是任意鱼 1 条（Any Fish），河豚属于鱼，可以用来做生鱼片。</p>
+</section>
+</details>
+<details data-group="联合决策" data-online="0" data-gap="1"><summary><b>X09　</b>花舞节和复活节哪一个先到？我在前一个节日当天晚上种草莓，每天浇水不加速，后一个节日前能第一次收吗？<br><small>检索　未齐 → 未齐　·　联网 0 次</small></summary>
+<aside>自拟场景　核对点　春13复活节在前 · 春24花舞节 · 21日可收<br>
+<small class="">✓ Egg_Festival/festival_schedule　</small>
+<small class="gap">缺 Flower_Dance/festival_schedule　</small>
+<small class="">✓ Strawberry/growth_days　</small>
+</aside>
+</details>
+<details data-group="联合决策" data-online="0" data-gap="0"><summary><b>X10　</b>我有一颗金星花椰菜，夏威夷宴会想用它拿最高评价，但如果直接卖，没职业能卖多少钱？<br><small>检索　未齐 → 找齐　·　联网 0 次</small></summary>
+<aside>自拟场景　核对点　金星可获最佳 · 直售262g<br>
+<small class="">✓ Cauliflower/sell_gold　</small>
+<small class="">✓ Luau/BEST_SOUP_ITEM/@Cauliflower/gold　</small>
+</aside>
+</details>
+<details data-group="联合决策" data-online="0" data-gap="1"><summary><b>X11　</b>鹈鹕镇河边秋雨天晚上七点，鲶鱼、鲷鱼和大眼鱼哪个没到可钓时间？不考虑特殊鱼饵。<br><small>检索　未齐 → 未齐　·　联网 0 次</small></summary>
+<aside>自拟场景　核对点　三种都在时段内 · 不保证钓获<br>
+<small class="">✓ Catfish/catch_window　</small>
+<small class="gap">缺 Walleye/catch_window　</small>
+<small class="">✓ Bream/catch_window　</small>
+</aside>
+</details>
+<details data-group="联合决策" data-online="0" data-gap="0"><summary><b>X12　</b>如果用银星草莓做果酒，是按银星价乘三吗？无职业4颗，帮我算直售和普通果酒的价差。<br><small>检索　未齐 → 找齐　·　联网 0 次</small></summary>
+<aside>自拟场景　核对点　按基础价 · 600g和1440g · 差840g<br>
+<small class="">✓ Strawberry/sell_normal　</small>
+<small class="">✓ Strawberry/sell_silver　</small>
+<small class="">✓ Wine/value_formula　</small>
+</aside>
+</details>
+<details data-group="联合决策" data-online="0" data-gap="1"><summary><b>X13　</b>普通品质无职业，8个小麦和3个啤酒花分开酿。比较两批总销售额和成品单价，哪个总价高，哪个单价高？<br><small>检索　未齐 → 未齐　·　联网 0 次</small></summary>
+<aside>自拟场景　核对点　啤酒1600g、淡啤酒900g · 啤酒总价高 · 淡啤酒300g单价高于200g<br>
+<small class="gap">缺 Keg:recipe:Beer/batch_recipe　</small>
+<small class="gap">缺 Keg:recipe:Pale_Ale/batch_recipe　</small>
+<small class="gap">缺 Beer/fresh_sale_price　</small>
+<small class="gap">缺 Pale_Ale/fresh_sale_price　</small>
+</aside>
+</details>
+<details data-group="联合决策" data-online="0" data-gap="1"><summary><b>X14　</b>我有11颗普通咖啡豆，没职业加成。小桶做完所有整杯，剩豆直接卖，合计多少？喝一杯咖啡加什么属性？<br><small>检索　未齐 → 未齐　·　联网 0 次</small></summary>
+<aside>自拟场景　核对点　两杯剩1 · 315g · 速度1<br>
+<small class="gap">缺 Keg:recipe:Coffee/batch_recipe　</small>
+<small class="">✓ Coffee/buff_profile　</small>
+<small class="gap">缺 Coffee_Bean/sell_normal　</small>
+</aside>
+</details>
+<details data-group="联合决策" data-online="0" data-gap="0"><summary><b>X15　</b>秋季展览会和冬天冰雪节最迟分别几点入场？展台第一名和冰钓胜利的最低要求是什么？<br><small>检索　未齐 → 找齐　·　联网 0 次</small></summary>
+<aside>自拟场景　核对点　展览会15点、90分 · 冰雪节14点、5条鱼<br>
+<small class="">✓ Stardew_Valley_Fair/festival_schedule　</small>
+<small class="">✓ Festival_of_Ice/festival_schedule　</small>
+<small class="">✓ Stardew_Valley_Fair/festival_rule/grange_display　</small>
+<small class="">✓ Festival_of_Ice/festival_rule　</small>
+</aside>
+</details>
+<script>
+const all=document.querySelectorAll('details'), tabs=document.querySelectorAll('button'), search=document.querySelector('input[type=search]'),onlineOnly=document.querySelector('#online'),missing=document.querySelector('#gap')
+let tag='全部'
+function update(){
+ let n=0
+ for (const el of all){
+ el.hidden= (tag!=='全部'&&el.dataset.group!==tag)||(onlineOnly.checked&&el.dataset.online!=='1')||(missing.checked&&el.dataset.gap!=='1')||!el.textContent.toLowerCase().includes(search.value.trim().toLowerCase())
+ if(!el.hidden)n++
+ }
+ document.querySelector('#counter').textContent=n+' 题'
+}
+for(const b of tabs)b.onclick=()=>{tag=b.textContent;for(const t of tabs)t.setAttribute('aria-pressed',t===b);update()}
+for(const x of [onlineOnly,missing,search])x.oninput=update
+update()
+</script></html>

@@ -1,0 +1,14 @@
+{
+  "id": "M07",
+  "category": "矿洞",
+  "source": "constructed",
+  "question": "有人说普通矿井每十层才能回来。第一次刚到35层，从入口能直接到35层吗？",
+  "expected": [
+    "能",
+    "每5层",
+    "纠正十层"
+  ],
+  "references": [
+    "https://stardewvalleywiki.com/The_Mines"
+  ]
+}

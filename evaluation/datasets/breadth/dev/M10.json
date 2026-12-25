@@ -1,0 +1,13 @@
+{
+  "id": "M10",
+  "category": "矿洞",
+  "source": "constructed",
+  "question": "每次都走普通矿井入口的梯子，之前去过50层，这样能回第50层吗？",
+  "expected": [
+    "梯子到1层",
+    "用电梯到50层"
+  ],
+  "references": [
+    "https://stardewvalleywiki.com/The_Mines"
+  ]
+}

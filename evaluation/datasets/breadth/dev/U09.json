@@ -1,0 +1,14 @@
+{
+  "id": "U09",
+  "category": "边界",
+  "source": "constructed",
+  "question": "我拿着三颗草莓要比较卖掉和做果酱。先不要默认品质和职业，计算前还需要我提供什么？",
+  "expected": [
+    "追问品质、职业",
+    "不代填"
+  ],
+  "references": [
+    "https://stardewvalleywiki.com/Strawberry",
+    "https://stardewvalleywiki.com/Jelly"
+  ]
+}

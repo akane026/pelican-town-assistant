@@ -1,0 +1,10 @@
+{
+  "id": "B5",
+  "source": "https://www.reddit.com/r/StardewValley/comments/1oxfl82/",
+  "question": "秋15傍晚才种下南瓜，当天也浇水，以后每天浇水，没有加速。秋28早上来得及收吗，怎么算？如果中间漏浇了一天呢？",
+  "expected": [
+    "需要13个有效夜晚，秋28能收",
+    "漏浇一次无法在本季收获"
+  ],
+  "adaptation": "加入漏浇反事实"
+}

@@ -1,0 +1,14 @@
+{
+  "id": "M03",
+  "category": "矿洞",
+  "source": "https://www.reddit.com/r/StardewValley/comments/1q72am4/",
+  "question": "旧档里有骷髅钥匙，这把钥匙在普通矿井第几层拿，哪扇门需要它？",
+  "expected": [
+    "120层",
+    "沙漠骷髅洞入口"
+  ],
+  "references": [
+    "https://stardewvalleywiki.com/The_Mines",
+    "https://stardewvalleywiki.com/Skull_Cavern"
+  ]
+}

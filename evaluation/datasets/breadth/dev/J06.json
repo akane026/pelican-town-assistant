@@ -1,0 +1,14 @@
+{
+  "id": "J06",
+  "category": "节日",
+  "source": "constructed",
+  "question": "我记成夏11去森林参加夏威夷宴会，日期和地点哪个记错了？中午还能进吗？",
+  "expected": [
+    "夏11正确",
+    "海滩",
+    "9至14点"
+  ],
+  "references": [
+    "https://stardewvalleywiki.com/Luau"
+  ]
+}

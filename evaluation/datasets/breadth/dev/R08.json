@@ -1,0 +1,13 @@
+{
+  "id": "R08",
+  "category": "村民",
+  "source": "constructed",
+  "question": "从周日开始算，普通村民周日周一都收过我的礼物，周二不是生日还能收吗？",
+  "expected": [
+    "本周已两份",
+    "周二不能"
+  ],
+  "references": [
+    "https://stardewvalleywiki.com/Friendship"
+  ]
+}

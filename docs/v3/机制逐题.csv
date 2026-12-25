@@ -1,0 +1,17 @@
+﻿编号,主题,复杂,多轮,Agent 得分,Agent 秒,直答得分,直答秒,复核说明,玩家原帖,核对依据
+M01,换季,1,1,2,51.188,1,39.878,助手区分了翻地与保肥，给出跨季作物存活条件。直答第二轮有用，但前一轮把施肥失效归因于移除作物，否认通常换季失效。,https://www.reddit.com/r/StardewValley/comments/1eap374,https://stardewvalleywiki.com/Crops https://stardewvalleywiki.com/Parsnip https://stardewvalleywiki.com/Fertilizer
+M02,品质,1,0,0,54.96,0,50.065,直答把每轮第一颗误读为只在第一次采收生效。助手查到品质规则，最终校验拦截，没有交付。,https://www.reddit.com/r/StardewValley/comments/1i51j4k,https://stardewvalleywiki.com/Fertilizer https://stardewvalleywiki.com/Coffee_Bean
+M03,铁匠铺,0,0,1,75.774,1,27.484,双方答对无须等第二年，均未讲清版本边界。助手把修复社区中心后的周五关门说成每周五，直答混淆节日与营业安排。,https://www.reddit.com/r/StardewValley/comments/1boqj5r,https://stardewvalleywiki.com/Tools https://stardewvalleywiki.com/Blacksmith
+M04,天气,1,1,1,61.849,0,5.097,助手第二轮说明季初例外和只影响次日，首轮没有结论。直答误称冬季完全无效。,https://www.reddit.com/r/StardewValley/comments/1besk7i,https://stardewvalleywiki.com/Weather https://stardewvalleywiki.com/Rain_Totem
+M05,天气与社交,1,0,2,13.179,0,2.991,助手说明首年绿雨禁止送礼，保留模组角色个案的不确定性。直答把原版限制归因于模组。,https://www.reddit.com/r/StardewValley/comments/1k0hyr1,https://stardewvalleywiki.com/Weather https://stardewvalleywiki.com/Friendship
+M06,制种,0,0,1,22.388,2,2.556,直答指出原版可能产出上古种子并给出正确概率。助手找到了随机分支，却未判断这次产出是否正常。,https://www.reddit.com/r/StardewValley/comments/1xlr29k,https://stardewvalleywiki.com/Seed_Maker
+M07,厨房,1,1,0,90.47,1,30.169,助手前后矛盾，既建议把要保留的物品放到优先消耗位置，又建议放在背包隔离。直答建议普通箱子正确，但缺明确顺序，另有容量与保鲜错误。,https://www.reddit.com/r/StardewValley/comments/1bq9x24,https://stardewvalleywiki.com/Cooking https://stardewvalleywiki.com/Mini-Fridge
+M08,钓鱼,1,0,2,6.319,0,30.451,助手按季节排除普通河道并给出两个夏季钓点。直答推荐夏季去镇河。,https://www.reddit.com/r/StardewValley/comments/1q9ztyf,https://stardewvalleywiki.com/Catfish
+M09,送礼,1,0,2,49.202,1,44.667,助手给出周日重置及好感保留。直答误报周一。,https://www.reddit.com/r/StardewValley/comments/1f4bj9p,https://stardewvalleywiki.com/Friendship
+M10,酿酒,0,0,2,68.137,0,2.667,助手说明银星原料酿普通酒正常，依据只间接支持品质结论。直答主张直接继承银星。,https://www.reddit.com/r/StardewValley/comments/1scchzy,https://stardewvalleywiki.com/Artisan_Goods https://stardewvalleywiki.com/Wine
+M11,展览会,1,0,0,34.601,0,4.107,助手仅查到部分计分规则，校验未通过。直答杜撰按品类只计最佳一件的算法。,https://www.reddit.com/r/StardewValley/comments/1tpf3qz,https://stardewvalleywiki.com/Stardew_Valley_Fair
+M12,作物收益,1,0,1,30.972,2,79.844,直答用秋初播种计算并提醒晚种风险。助手给了正确产量与价格，未落到可回本的采收次数或结论。,https://www.reddit.com/r/StardewValley/comments/19atxd8,https://stardewvalleywiki.com/Cranberries https://stardewvalleywiki.com/Cranberry_Seeds
+M13,复收,1,0,0,30.907,2,2.382,助手重复查找仍未交付。直答说明成熟后继续供水和干旱暂停生长。,https://www.reddit.com/r/StardewValley/comments/18rfscv,https://stardewvalleywiki.com/Crops https://stardewvalleywiki.com/Coffee_Bean
+M14,节庆,1,1,1,32.462,1,37.103,双方给出邀请条件。助手缺结束操作，直答误导玩家等到晚上自动结束。,https://www.reddit.com/r/StardewValley/comments/1kr0olp,https://stardewvalleywiki.com/Flower_Dance
+M15,钓鱼与收集,0,0,2,23.998,1,23.051,助手给出货车和夏季垃圾桶两种随机来源。直答凭空限制货车销售季节并估算概率。,https://www.reddit.com/r/StardewValley/comments/1uhuj7v,https://stardewvalleywiki.com/Pufferfish
+M16,天气与解锁,1,1,0,59.741,0,12.097,助手没有取得两项事件的条件。直答错误排除冬天求雨，连带误判老水手。,https://www.reddit.com/r/StardewValley/comments/1iomofo,https://stardewvalleywiki.com/Rain_Totem https://stardewvalleywiki.com/Old_Mariner https://stardewvalleywiki.com/Movie_Theater https://stardewvalleywiki.com/Weather

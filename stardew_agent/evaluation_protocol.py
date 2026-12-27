@@ -102,6 +102,7 @@ def _regions(turn):
 def validate_protocol(bundle):
     from .rules import RULES
     errors, blockers = [], []
+    missing_files = []
     cases, sources, protocol = bundle['cases'], bundle['sources'], bundle['protocol']
     ids = [c.get('id') for c in cases]
     if not cases or None in ids or len(ids) != len(set(ids)):
@@ -135,7 +136,10 @@ def validate_protocol(bundle):
         else:
             try:
                 p = local_path(s['path'], bundle['root'])
-                if not p.is_file() or file_hash(p) != s['sha256']:
+                if not p.is_file():
+                    blockers.append('IMAGE_FILE_MISSING:' + s['id'])
+                    missing_files.append({'source_id': s['id'], 'path': s['path'], 'sha256': s['sha256']})
+                elif file_hash(p) != s['sha256']:
                     errors.append('IMAGE_BYTES_MISMATCH:' + s['id'])
             except ValueError:
                 errors.append('IMAGE_PATH_INVALID:' + s['id'])
@@ -207,7 +211,8 @@ def validate_protocol(bundle):
                                    'final_records': 12, 'images': 4, 'unicode_chars': 6000}:
         blockers.append('BUDGET_ADAPTER_REQUIRES_VERIFICATION')
     return {'status': 'FAIL' if errors else 'VALIDATED_PENDING_REVIEW', 'errors': sorted(set(errors)),
-            'formal_blockers': sorted(set(blockers)), 'case_count': len(cases), 'hashes': bundle['hashes'],
+            'formal_blockers': sorted(set(blockers)), 'missing_files': missing_files,
+            'case_count': len(cases), 'hashes': bundle['hashes'],
             'candidate_inputs_ready': not errors and not blockers,
             'formal_ready': False, 'gold_reviewed_here': 0,
             'independence_counts': dict(Counter(c.get('independence', 'unknown') for c in cases))}
@@ -334,10 +339,10 @@ def live_agent_factory(*, tasks, method, run_dir, budgets):
     from .retrieval import Retriever
 
     class MethodAgent(Agent):
-        def dispatch(self, name, args, task_id, snapshot, latest_message):
+        def dispatch(self, name, args, task_id, snapshot, latest_message, **options):
             if name == 'retrieve_knowledge' and Retriever(snapshot).budgets != budgets:
                 raise ValidationError('RUNTIME_RETRIEVAL_BUDGET_MISMATCH')
-            return super().dispatch(name, args, task_id, snapshot, latest_message)
+            return super().dispatch(name, args, task_id, snapshot, latest_message, **options)
 
     return MethodAgent(tasks=tasks, retrieval_method=method)
 

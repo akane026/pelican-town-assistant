@@ -4,6 +4,7 @@ export type ExecutionMode = 'candidate_diagnostic' | 'released';
 export interface Answer extends JsonObject {
   answer_text: string;
   status?: string;
+  retry_message?: string;
   claim_evidence_refs?: string[];
   calculation_trace_refs?: string[];
   calculation_details?: { run_id: string; title: string; lines: string[] }[];

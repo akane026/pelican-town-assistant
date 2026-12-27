@@ -1,0 +1,45 @@
+name: Verification
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  offline:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      matrix:
+        os: [windows-latest, macos-latest]
+    env:
+      PYTHONUTF8: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements/verification.in
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22.14.0"
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - name: Install dependencies
+        run: |
+          python -m pip install -r requirements/verification.in
+          npm --prefix web ci
+      - name: Checks without local data
+        run: |
+          python -m pytest -q tests/test_auth.py tests/test_task_persistence.py tests/test_browser_credentials.py tests/test_frontend_serving.py tests/test_platform_compatibility.py tests/test_answer_validation.py tests/test_answer_rendering.py tests/test_evaluation_protocol.py tests/test_library.py
+          npm --prefix web test
+          npm --prefix web run build
+      - name: Integration with the bundled candidate snapshot
+        run: |
+          python -m stardew_agent snapshot-import knowledge/candidate.zip
+          python -m stardew_agent inspect
+          python -m pytest -q tests/test_world_rules.py tests/test_workbench_lifecycle.py tests/test_api_and_failures.py tests/test_dialogue.py
+      - name: Agent delivery and cancellation with replayed model responses
+        run: python -m pytest -q tests/test_agent_completion.py::test_mixed_answer_keeps_checked_explanation_and_real_calculation tests/test_agent_completion.py::test_cancel_in_a_batch_prevents_every_later_tool tests/test_agent_completion.py::test_external_edit_while_model_is_pending_wins

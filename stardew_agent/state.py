@@ -1,5 +1,6 @@
 from __future__ import annotations
 import uuid,re
+from contextlib import closing, contextmanager
 from .core import *
 
 FIELDS={'goal','date','inventory','equipment','bundle_progress','confirmed_entities','quality','profession','quantity','watered','acceleration','season','day','selected_regions','entity_id','product_id','completed','user_level','stage','elapsed_in_stage','plan_option','entity_inputs'}
@@ -222,53 +223,152 @@ def quantity_amendment(state, text, catalog):
 class TaskStore:
     def __init__(self,path=None):
         self.path=Path(path) if path else DATA/'runtime/tasks.sqlite3'
-        with database(self.path) as db:
-            db.executescript('CREATE TABLE IF NOT EXISTS tasks(id TEXT PRIMARY KEY,revision INTEGER,state TEXT); CREATE TABLE IF NOT EXISTS messages(id INTEGER PRIMARY KEY,task_id TEXT,revision INTEGER,role TEXT,content TEXT); CREATE TABLE IF NOT EXISTS events(id INTEGER PRIMARY KEY,task_id TEXT,revision INTEGER,event TEXT);')
+        with self._connection() as db:
+            db.executescript('''
+                CREATE TABLE IF NOT EXISTS tasks(id TEXT PRIMARY KEY,revision INTEGER,state TEXT);
+                CREATE TABLE IF NOT EXISTS messages(id INTEGER PRIMARY KEY,task_id TEXT,revision INTEGER,role TEXT,content TEXT);
+                CREATE TABLE IF NOT EXISTS events(id INTEGER PRIMARY KEY,task_id TEXT,revision INTEGER,event TEXT);
+                CREATE INDEX IF NOT EXISTS task_messages ON messages(task_id);
+                CREATE INDEX IF NOT EXISTS task_events ON events(task_id);
+            ''')
+
+    @contextmanager
+    def _connection(self):
+        with closing(database(self.path)) as db, db:
+            yield db
+
+    @staticmethod
+    def _read_task(db, task_id):
+        row = db.execute('SELECT state FROM tasks WHERE id=?', (task_id,)).fetchone()
+        if row is None:
+            raise ValidationError('TASK_NOT_FOUND')
+        return defaults(json.loads(row[0]))
+
+    @staticmethod
+    def _write_task(db, state):
+        db.execute('UPDATE tasks SET revision=?,state=? WHERE id=?',
+                   (state['revision'], canonical(state), state['task_id']))
+
+    @staticmethod
+    def _append_message(db, state, role, content):
+        db.execute('INSERT INTO messages(task_id,revision,role,content) VALUES (?,?,?,?)',
+                   (state['task_id'], state['revision'], role, canonical(content)))
+
     def create(self,snapshot_id,mode='candidate_diagnostic'):
         task={'task_id':str(uuid.uuid4()),'revision':0,'snapshot_id':snapshot_id,'execution_mode':mode,'inputs':{},'input_sources':{},
               'inventory_plan_copy':{},'uploaded_images':[],'selected_regions':[],'status':'READY','results':[],'stale_result_ids':[],'created_at':now()}
         defaults(task)
-        with database(self.path) as db:db.execute('INSERT INTO tasks VALUES (?,?,?)',(task['task_id'],0,canonical(task)))
+        with self._connection() as db:db.execute('INSERT INTO tasks VALUES (?,?,?)',(task['task_id'],0,canonical(task)))
         return task
+
     def get(self,task_id):
-        with database(self.path) as db:row=db.execute('SELECT state FROM tasks WHERE id=?',(task_id,)).fetchone()
-        if not row:raise ValidationError('TASK_NOT_FOUND')
-        return defaults(json.loads(row[0]))
+        with self._connection() as db:
+            return self._read_task(db, task_id)
+
     def list(self):
-        with database(self.path) as db:return [defaults(json.loads(r[0])) for r in db.execute('SELECT state FROM tasks ORDER BY rowid DESC LIMIT 100')]
-    def _mutate(self,task_id,expected_revision,change):
-        with database(self.path) as db:
-            db.execute('BEGIN IMMEDIATE');row=db.execute('SELECT revision,state FROM tasks WHERE id=?',(task_id,)).fetchone()
-            if not row or row[0]!=expected_revision:raise ValidationError('STALE_TASK_REVISION')
-            state=defaults(json.loads(row[1]));change(state)
-            db.execute('UPDATE tasks SET revision=?,state=? WHERE id=?',(state['revision'],canonical(state),task_id))
+        with self._connection() as db:return [defaults(json.loads(r[0])) for r in db.execute('SELECT state FROM tasks ORDER BY rowid DESC LIMIT 100')]
+
+    def _mutate(self, task_id, expected_revision, change, *, message=None, advance_generation=False):
+        with self._connection() as db:
+            db.execute('BEGIN IMMEDIATE')
+            state = self._read_task(db, task_id)
+            if state['revision'] != expected_revision:
+                raise ValidationError('STALE_TASK_REVISION')
+            change(state)
+            generation = state.get('generation')
+            if advance_generation and generation and generation['revision'] == expected_revision:
+                generation['revision'] = state['revision']
+            self._write_task(db, state)
+            if message is not None:
+                self._append_message(db, state, *message)
         return state
-    def begin_turn(self,task_id,message,*,identity_aliases=None):
+
+    def queue_generation(self, task_id, message):
+        state = self.get(task_id)
+        generation_id = str(uuid.uuid4())
+
+        def change(current):
+            if current.get('generation'):
+                raise ValidationError('TASK_BUSY')
+            current['generation'] = {'id': generation_id, 'revision': current['revision'], 'message': message}
+
+        self._mutate(task_id, state['revision'], change)
+        return generation_id
+
+    @staticmethod
+    def _interrupt_generation(state, generation, error_code):
+        state['status'] = 'ERROR'
+        state['answer'] = {
+            'status': 'ERROR',
+            'answer_text': '本轮请求已中断，可以恢复问题后重新发送。',
+            'error_code': error_code,
+        }
+        if generation:
+            state['answer']['retry_message'] = generation['message']
+        elif state['user_turns']:
+            state['answer']['retry_message'] = state['user_turns'][-1]['text']
+
+    def finish_generation(self, task_id, generation_id, *, error_code=None):
+        with self._connection() as db:
+            db.execute('BEGIN IMMEDIATE')
+            state = self._read_task(db, task_id)
+            generation = state.get('generation')
+            if not generation or generation['id'] != generation_id:
+                return
+            state.pop('generation')
+            if error_code and state['revision'] == generation['revision']:
+                self._interrupt_generation(state, generation, error_code)
+            self._write_task(db, state)
+
+    def recover_interrupted_generations(self):
+        with self._connection() as db:
+            db.execute('BEGIN IMMEDIATE')
+            records = db.execute("""
+                SELECT state FROM tasks
+                WHERE json_extract(state, '$.generation') IS NOT NULL
+                   OR json_extract(state, '$.status') = 'RUNNING'
+            """).fetchall()
+            for (record,) in records:
+                state = defaults(json.loads(record))
+                generation = state.pop('generation', None)
+                if not generation or generation['revision'] == state['revision']:
+                    self._interrupt_generation(state, generation, 'WORKBENCH_RESTARTED')
+                self._write_task(db, state)
+
+    def begin_turn(self, task_id, message, *, identity_aliases=None, expected_revision=None,
+                   generation_id=None, running=False):
         if not isinstance(message,str) or not message.strip():raise ValidationError('USER_MESSAGE_REQUIRED')
-        previous=self.get(task_id)
+        if expected_revision is None:
+            expected_revision = self.get(task_id)['revision']
+
         def change(state):
+            generation = state.get('generation')
+            if generation and generation['id'] != generation_id:
+                raise ValidationError('TASK_BUSY')
+            if generation_id and (not generation or generation['revision'] != state['revision']):
+                raise ValidationError('STALE_TASK_REVISION')
             old=state.get('goal_spec',{})
             amendment=quantity_amendment(state,message,identity_aliases) if identity_aliases else None
             clear_derived(state,'user_turn')
             state['previous_goal_spec']=old;state['goal_spec']={}
             turn={'turn_id':'turn:'+str(uuid.uuid4()),'text':message,'at':now()}
             state['user_turns'].append(turn);state['current_turn_id']=turn['turn_id']
+            if running:
+                state['status'] = 'RUNNING'
             if amendment:
                 patches,proof=amendment
                 for key,value in patches.items():
                     state['inputs'][key]=value
                     state['input_sources'][key]=dict(source='user_text_extracted',quote=message,at=turn['at'],
                         turn_id=turn['turn_id'],human_confirmation=False,amendment=proof)
-        state=self._mutate(task_id,previous['revision'],change)
-        self.message(task_id,'user',message)
-        return state
+        return self._mutate(task_id, expected_revision, change, message=('user', message), advance_generation=True)
     def set_goals(self,task_id,expected_revision,spec,source_turn_id=None):
         from .task_contract import normalize_goals
         def change(state):
             if source_turn_id and source_turn_id!=state.get('current_turn_id'):raise ValidationError('STALE_SOURCE_TURN')
             normalized=normalize_goals(spec,state)
             clear_derived(state,'goals_changed');normalized['task_revision']=state['revision'];state['goal_spec']=normalized
-        return self._mutate(task_id,expected_revision,change)
+        return self._mutate(task_id, expected_revision, change, advance_generation=True)
     def invalidate(self,task_id,expected_revision,reason,**runtime_fields):
         if set(runtime_fields)-{'selected_regions','uploaded_images'}:raise ValidationError('INVALID_INVALIDATION_FIELD')
         def change(state):
@@ -334,24 +434,64 @@ class TaskStore:
                             raise ValidationError('STATE_NUMBER_NOT_IN_QUOTE')
                 state['inputs'][key]=value;state['input_sources'][key]={'source':source,'quote':quote,'at':now(),'turn_id':state.get('current_turn_id'),'human_confirmation':source in ('user_ui','user_confirmation')}
                 if key=='selected_regions':state['selected_regions']=value
-        return self._mutate(task_id,expected_revision,change)
+        return self._mutate(task_id, expected_revision, change, advance_generation=source == 'user_text_extracted')
+
+    def complete_turn(self, task_id, revision, answer, goal_coverage):
+        def change(state):
+            if state['status'] == 'CANCELLED':
+                raise ValidationError('TASK_CANCELLED')
+            state.update(answer=answer, status=answer.get('status', 'PARTIAL_ANSWER'),
+                         goal_coverage=goal_coverage)
+            state.pop('generation', None)
+
+        visible_answer = {key: value for key, value in answer.items()
+                          if key not in ('tool_events', 'calculation_traces')}
+        return self._mutate(task_id, revision, change, message=('assistant', visible_answer))
+
     def save_runtime(self,task_id,revision,**fields):
         allowed={'status','results','visual_results','uploaded_images','selected_regions','inventory_plan_copy','missing_inputs','answer','last_bundle_id','messages_checkpoint','goal_coverage'}
         if set(fields)-allowed:raise ValidationError('INVALID_RUNTIME_FIELD')
-        with database(self.path) as db:
-            db.execute('BEGIN IMMEDIATE');row=db.execute('SELECT revision,state FROM tasks WHERE id=?',(task_id,)).fetchone()
-            if not row or row[0]!=revision:raise ValidationError('STALE_TASK_REVISION')
-            state=defaults(json.loads(row[1]))
+        def change(state):
             if state.get('status')=='CANCELLED' and (fields.get('status','CANCELLED')!='CANCELLED' or any(k in fields for k in ('results','visual_results','inventory_plan_copy','last_bundle_id'))):raise ValidationError('TASK_CANCELLED')
-            state.update(fields);db.execute('UPDATE tasks SET state=? WHERE id=?',(canonical(state),task_id))
-        return state
+            state.update(fields)
+
+        return self._mutate(task_id, revision, change)
+
     def message(self,task_id,role,content):
-        s=self.get(task_id)
-        with database(self.path) as db:db.execute('INSERT INTO messages(task_id,revision,role,content) VALUES (?,?,?,?)',(task_id,s['revision'],role,canonical(content)))
+        with self._connection() as db:
+            db.execute('BEGIN IMMEDIATE')
+            self._append_message(db, self._read_task(db, task_id), role, content)
+
+    @staticmethod
+    def _messages(db, task_id):
+        return [{'role': row[0], 'content': json.loads(row[1])}
+                for row in db.execute('SELECT role,content FROM messages WHERE task_id=? ORDER BY id', (task_id,))]
+
     def messages(self,task_id):
-        with database(self.path) as db:return [{'role':r[0],'content':json.loads(r[1])} for r in db.execute('SELECT role,content FROM messages WHERE task_id=? ORDER BY id',(task_id,))]
-    def event(self,task_id,value):
-        s=self.get(task_id)
-        with database(self.path) as db:db.execute('INSERT INTO events(task_id,revision,event) VALUES (?,?,?)',(task_id,s['revision'],canonical(value)))
+        with self._connection() as db:
+            return self._messages(db, task_id)
+
+    def event(self, task_id, value, *, revision=None):
+        with self._connection() as db:
+            db.execute('BEGIN IMMEDIATE')
+            current_revision = self._read_task(db, task_id)['revision']
+            revision = value.get('task_revision', current_revision) if revision is None else revision
+            if type(revision) is not int or not 0 <= revision <= current_revision:
+                raise ValidationError('STALE_TASK_REVISION')
+            db.execute('INSERT INTO events(task_id,revision,event) VALUES (?,?,?)',
+                       (task_id, revision, canonical(value)))
+
+    @staticmethod
+    def _events(db, task_id):
+        return [json.loads(row[0])
+                for row in db.execute('SELECT event FROM events WHERE task_id=? ORDER BY id', (task_id,))]
+
     def events(self,task_id):
-        with database(self.path) as db:return [json.loads(r[0]) for r in db.execute('SELECT event FROM events WHERE task_id=? ORDER BY id',(task_id,))]
+        with self._connection() as db:
+            return self._events(db, task_id)
+
+    def history(self, task_id):
+        with self._connection() as db:
+            db.execute('BEGIN')
+            return {'task': self._read_task(db, task_id), 'messages': self._messages(db, task_id),
+                    'events': self._events(db, task_id)}

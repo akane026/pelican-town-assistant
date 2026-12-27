@@ -8,12 +8,15 @@ def _source_file(relative, root):
     return contained(ROOT/relative) if root is None else contained(root/relative, root)
 
 def validate_evidence(evidence, *, root=None):
-    checked={}
-    for e in evidence:
-        p=_source_file(e['raw_path'], root)
-        if str(p) not in checked:checked[str(p)]=file_hash(p)
-        if checked[str(p)]!=e['source_sha256']:raise ValidationError('SOURCE_HASH_MISMATCH')
-        if digest(e['quote'].encode())!=e['quote_sha256']:raise ValidationError('QUOTE_HASH_MISMATCH')
+    checked = {}
+    for entry in evidence:
+        relative = entry['raw_path']
+        if relative not in checked:
+            checked[relative] = file_hash(_source_file(relative, root))
+        if checked[relative] != entry['source_sha256']:
+            raise ValidationError('SOURCE_HASH_MISMATCH')
+        if digest(entry['quote'].encode()) != entry['quote_sha256']:
+            raise ValidationError('QUOTE_HASH_MISMATCH')
     return True
 
 
@@ -139,18 +142,32 @@ def normalize_snapshot(snapshot_id, policy=None, activate=False):
     return {'status':'CANDIDATE_BUILT','build_id':build_id,'snapshot_id':manifest['snapshot_id'],
             'parent_snapshot_id':snapshot.id,'activated':activate,'migration':migration,'issues':result['issues'],'roundtrip':check}
 
+def snapshot_manifest(snapshot_id=None, allow_candidate=False, *, root=None):
+    """Read snapshot metadata. Graph and source validation belongs to Snapshot."""
+    data = DATA if root is None else Path(root) / 'data'
+    if snapshot_id is None:
+        pointer = data / ('latest_candidate.json' if allow_candidate else 'current.json')
+        if not pointer.exists():
+            raise ValidationError('NO_RELEASED_SNAPSHOT')
+        snapshot_id = read(pointer)['snapshot_id']
+    if (not isinstance(snapshot_id, str) or len(snapshot_id) != 64
+            or any(ch not in '0123456789abcdef' for ch in snapshot_id)):
+        raise ValidationError('BAD_SNAPSHOT_ID')
+    manifest = read(data / 'snapshots' / snapshot_id / 'manifest.json')
+    if manifest['snapshot_id'] != snapshot_id:
+        raise ValidationError('SNAPSHOT_ID_MISMATCH')
+    if manifest['release_status'] != 'released' and not allow_candidate:
+        raise ValidationError('UNRELEASED_KNOWLEDGE')
+    return manifest
+
+
 class Snapshot:
     def __init__(self,snapshot_id=None,allow_candidate=False,validate_files=True,*,root=None):
-        self.root=Path(root) if root is not None else None
-        data=DATA if self.root is None else self.root/'data'
-        if snapshot_id is None:
-            p=data/('latest_candidate.json' if allow_candidate else 'current.json')
-            if not p.exists():raise ValidationError('NO_RELEASED_SNAPSHOT')
-            snapshot_id=read(p)['snapshot_id']
-        if not isinstance(snapshot_id,str) or len(snapshot_id)!=64 or any(c not in '0123456789abcdef' for c in snapshot_id):raise ValidationError('BAD_SNAPSHOT_ID')
-        self.directory=data/'snapshots'/snapshot_id;self.manifest=read(self.directory/'manifest.json');self.id=snapshot_id
-        if self.manifest['snapshot_id']!=snapshot_id:raise ValidationError('SNAPSHOT_ID_MISMATCH')
-        if self.manifest['release_status']!='released' and not allow_candidate:raise ValidationError('UNRELEASED_KNOWLEDGE')
+        self.root = Path(root) if root is not None else None
+        data = DATA if self.root is None else self.root / 'data'
+        self.manifest = snapshot_manifest(snapshot_id, allow_candidate, root=self.root)
+        self.id = snapshot_id = self.manifest['snapshot_id']
+        self.directory = data / 'snapshots' / snapshot_id
         if 'migration_hash' in self.manifest:
             mp=self.directory/'migration.json'
             if not mp.is_file() or file_hash(mp)!=self.manifest.get('migration_file_hash') or digest(read(mp))!=self.manifest['migration_hash']:raise ValidationError('MIGRATION_FILE_CHANGED')

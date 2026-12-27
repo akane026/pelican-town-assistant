@@ -75,6 +75,7 @@ function Conversation({
   );
   const missingKnowledge = !knowledgeReady && Boolean(boot.data);
   const canSend = knowledgeReady && configured;
+  const interruptedMessage = task?.status === 'ERROR' ? task.answer?.retry_message : undefined;
   const capabilities = useQuery({
     queryKey: ['capabilities', taskId, task?.revision],
     enabled: Boolean(taskId && showTrace),
@@ -145,7 +146,7 @@ function Conversation({
             {task && (
               <a
                 className="icon-button"
-                href={`/api/export?${queryString({ id: task.task_id, task_id: task.task_id, format: 'md' })}`}
+                href={`/api/export?${queryString({ id: task.task_id, format: 'md' })}`}
                 download="农场笔记.md"
                 aria-label="导出对话"
               >
@@ -209,11 +210,25 @@ function Conversation({
             </article>
           ))}
           {task?.status === 'ERROR' && (
-            <ErrorState
-              error={
-                new Error(task.answer?.answer_text || '请求中断，已保存此前工具结果。请重试。')
-              }
-            />
+            <div>
+              <ErrorState
+                error={
+                  new Error(task.answer?.answer_text || '请求中断，已保存此前工具结果。请重试。')
+                }
+              />
+              {interruptedMessage && !draft && !running && (
+                <button
+                  type="button"
+                  className="chip"
+                  onClick={() => {
+                    setDraft(interruptedMessage);
+                    input.current?.focus();
+                  }}
+                >
+                  恢复问题
+                </button>
+              )}
+            </div>
           )}
           {running && (
             <Loading
@@ -233,7 +248,7 @@ function Conversation({
               busy={running}
             />
           )}
-          {task && !running && task.answer && (
+          {task && !running && task.answer && task.status !== 'ERROR' && (
             <div className="answer-actions">
               <button
                 className="chip"

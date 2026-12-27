@@ -132,4 +132,27 @@ describe('existing task interactions', () => {
       true,
     );
   });
+  it('restores the interrupted question as a draft without sending it', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () =>
+        response({
+          task: {
+            ...task,
+            status: 'ERROR',
+            answer: { answer_text: '本轮请求已中断', retry_message: '春季适合种什么？' },
+          },
+          messages: [],
+          events: [],
+          running: false,
+        }),
+      ),
+    );
+    renderTask();
+    fireEvent.click(await screen.findByRole('button', { name: '恢复问题' }));
+    const composer = screen.getByRole('textbox', { name: '你的农场问题' });
+    expect(composer).toHaveValue('春季适合种什么？');
+    expect(composer).toHaveFocus();
+    expect(vi.mocked(fetch).mock.calls.every(([, options]) => options?.method !== 'POST')).toBe(true);
+  });
 });

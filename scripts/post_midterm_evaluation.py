@@ -153,7 +153,10 @@ def main(argv=None):
     parser.add_argument('--case', dest='case_ids', action='append')
     parser.add_argument('--snapshot')
     parser.add_argument('--online', action='store_true')
+    parser.add_argument('--require-inputs', action='store_true', help='Return failure when validation inputs are incomplete')
     args = parser.parse_args(argv)
+    if args.require_inputs and args.command != 'validate':
+        parser.error('--require-inputs is only available with validate')
     try:
         if args.command in ('prepare-legacy', 'prepare-visual'):
             if not args.output:
@@ -196,6 +199,8 @@ def main(argv=None):
                 if args.output:
                     exclusive_write(args.output, result)
         print(json.dumps(result, ensure_ascii=False, indent=2))
+        if args.require_inputs and not result['candidate_inputs_ready']:
+            return 2
         return 2 if result.get('status') in ('FAIL', 'PARTIAL', 'PENDING_HUMAN', 'EXPLORATORY_OR_PENDING_REVIEW', 'CODE_CHANGED', 'MODEL_CONFIG_CHANGED', 'BUDGET_CONTRACT_VIOLATION') else 0
     except (ValueError, KeyError, OSError) as exc:
         print(json.dumps({'status': 'BLOCKED', 'reason': str(exc), 'error_type': type(exc).__name__}, ensure_ascii=False))

@@ -32,12 +32,20 @@ def test_cancelled_response_closes_connection_only():
             reply(handler, 200, b'image')
 
 def test_api_origin_csrf_and_secret_boundary(tmp_path, monkeypatch, workbench_login):
+    from types import SimpleNamespace
+
+    manifest = {'snapshot_id': 'a' * 64, 'release_status': 'candidate'}
+    records = {kind: {} for kind in ('assets', 'facts', 'relations', 'alignments')}
+    monkeypatch.setattr('stardew_agent.server.Snapshot',
+                        lambda **kwargs: SimpleNamespace(id=manifest['snapshot_id'], records=records))
+    monkeypatch.setattr('stardew_agent.server.snapshot_manifest', lambda **kwargs: manifest)
+    monkeypatch.setattr('stardew_agent.server.TaskStore', lambda: TaskStore(tmp_path / 'api.sqlite3'))
     monkeypatch.setattr('stardew_agent.server.FRONTEND_DIST', tmp_path)
     (tmp_path / 'index.html').write_text('<div id="root"></div>', encoding='utf-8')
-    server=make_server(port=0);server.app.tasks=TaskStore(tmp_path/'api.sqlite3');thread=threading.Thread(target=server.serve_forever,daemon=True);thread.start()
+    server=make_server(port=0);thread=threading.Thread(target=server.serve_forever,daemon=True);thread.start()
     url=f'http://127.0.0.1:{server.server_port}'
     try:
-        with httpx.Client(base_url=url,trust_env=False) as c:
+        with httpx.Client(base_url=url, trust_env=False) as c:
             workbench_login(c, admin=True)
             boot=c.get('/api/bootstrap');assert boot.status_code==200
             assert 'CHATECNU_API_KEY' not in boot.text and 'api_key' not in boot.text

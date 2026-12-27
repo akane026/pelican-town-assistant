@@ -120,31 +120,44 @@ def test_workbench_serves_frontend_without_snapshot(tmp_path, monkeypatch, workb
 
 
 def test_bootstrap_preserves_available_snapshot(tmp_path, monkeypatch):
-    from types import SimpleNamespace
     import stardew_agent.server as server
+    from stardew_agent.core import write
     from stardew_agent.state import TaskStore
 
+    monkeypatch.setattr(server, 'DATA', tmp_path)
+    monkeypatch.setattr('stardew_agent.knowledge.DATA', tmp_path)
     monkeypatch.setattr(server, 'TaskStore', lambda: TaskStore(tmp_path / 'tasks.sqlite3'))
     app = server.Workbench()
-    manifest = {'snapshot_id': 'a' * 64, 'counts': {'entities': 1}}
-    monkeypatch.setattr(app, 'snapshot', lambda: SimpleNamespace(manifest=manifest))
+    snapshot_id = 'a' * 64
+    manifest = {'snapshot_id': snapshot_id, 'release_status': 'candidate', 'counts': {'entities': 1}}
+    write(tmp_path / 'latest_candidate.json', {'snapshot_id': snapshot_id})
+    write(tmp_path / 'snapshots' / snapshot_id / 'manifest.json', manifest)
     boot = app.get('/api/bootstrap', {})
     assert boot['snapshot'] == manifest and boot['knowledge_status'] == 'AVAILABLE'
     assert boot['csrf'] == app.token
 
 
-def test_bootstrap_does_not_hide_corrupted_knowledge(tmp_path, monkeypatch):
+def test_bootstrap_reports_invalid_manifest_and_graph_reads_reject_corruption(tmp_path, monkeypatch):
     import pytest
     import stardew_agent.server as server
-    from stardew_agent.core import ValidationError
+    from stardew_agent.core import ValidationError, write
     from stardew_agent.state import TaskStore
 
     monkeypatch.setattr(server, 'TaskStore', lambda: TaskStore(tmp_path / 'tasks.sqlite3'))
+    monkeypatch.setattr(server, 'DATA', tmp_path)
+    monkeypatch.setattr('stardew_agent.knowledge.DATA', tmp_path)
     app = server.Workbench()
-
-    def corrupted():
-        raise ValidationError('SNAPSHOT_FILE_CHANGED:graph.json')
-
-    monkeypatch.setattr(app, 'snapshot', corrupted)
-    with pytest.raises(ValidationError, match='SNAPSHOT_FILE_CHANGED'):
+    snapshot_id = 'a' * 64
+    pointer = tmp_path / 'latest_candidate.json'
+    write(pointer, {'snapshot_id': 'invalid'})
+    with pytest.raises(ValidationError, match='BAD_SNAPSHOT_ID'):
         app.get('/api/bootstrap', {})
+
+    write(pointer, {'snapshot_id': snapshot_id})
+    directory = tmp_path / 'snapshots' / snapshot_id
+    write(directory / 'manifest.json', {
+        'snapshot_id': snapshot_id, 'release_status': 'candidate', 'graph_hash': '0' * 64,
+    })
+    write(directory / 'graph.json', {})
+    with pytest.raises(ValidationError, match='SNAPSHOT_FILE_CHANGED:graph.json'):
+        app.get('/api/graph', {})

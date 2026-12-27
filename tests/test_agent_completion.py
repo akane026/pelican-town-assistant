@@ -689,10 +689,10 @@ def test_retained_explanation_on_last_round_requires_its_source(tmp_path,monkeyp
             return [r for r in rows if r['id']!=fact['id']],rejected
         monkeypatch.setattr(runtime,'visible_result_records',without_fact)
     class MaskedAgent(Agent):
-        def dispatch(self,name,args,*rest):
+        def dispatch(self,name,args,*rest,**options):
             if not evidence_present and name=='get_evidence' and args['record_id']==fact['id']:
                 return {'status':'NOT_FOUND'}
-            return super().dispatch(name,args,*rest)
+            return super().dispatch(name,args,*rest,**options)
     store=TaskStore(tmp_path/'tasks.db');task=store.create(snapshot.id)
     answer=MaskedAgent(store,Model(),max_rounds=5,retrieval_method='B').run(task['task_id'],request)
     assert f'{110*quantity}g' in answer['answer_text']

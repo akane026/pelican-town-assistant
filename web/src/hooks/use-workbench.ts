@@ -15,7 +15,7 @@ export function useTask(taskId?: string) {
     queryKey: ['task', taskId],
     enabled: Boolean(taskId),
     queryFn: ({ signal }) =>
-      api<TaskDetail>(`/task?${queryString({ id: taskId, task_id: taskId })}`, undefined, signal),
+      api<TaskDetail>(`/task?${queryString({ id: taskId })}`, undefined, signal),
     refetchInterval: (query) => (query.state.data?.running ? 1200 : false),
   });
 }

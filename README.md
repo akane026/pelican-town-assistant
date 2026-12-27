@@ -222,6 +222,8 @@ Python 服务同时提供 `web/dist` 中的前端和 `/api` 接口，不会自�
 
 在运行服务的终端按 `Ctrl+C` 停止。修改后端代码或 `.env` 后需重启服务；修改前端代码后的处理方式见[开发与测试](#7-开发与测试)。
 
+同一个运行数据目录同时只运行一个工作台进程。服务重启后，打开中断的对话，点击「恢复问题」可把原问题放回输入框，再手动发送。
+
 ## 4. 页面与账号权限
 
 | 入口 | 主要功能 | 可见范围 |
@@ -385,6 +387,14 @@ macOS：
 ```
 
 完整工程测试中的部分用例和历史回放依赖开发机资料。网页及离线测试通过，不代表真实模型问答、视觉识别或正式知识已经验收。
+
+[自动化检查](.github/workflows/verification.yml)覆盖 Windows 和 macOS。纯离线检查从干净仓库运行，图谱集成检查导入随仓附带的候选包。
+
+历史视觉评测的版本和题目见 [protocol.json](evaluation/datasets/post_midterm/visual_ready_v2/protocol.json)，素材位置和 SHA-256 见 [sources.json](evaluation/datasets/post_midterm/visual_ready_v2/sources.json)。用以下命令检查素材。存在缺项时，命令返回非零退出码，报告列出缺少的文件路径和预期校验值。
+
+```sh
+python -m scripts.post_midterm_evaluation validate --protocol evaluation/datasets/post_midterm/visual_ready_v2/protocol.json --require-inputs
+```
 
 ## 8. 项目结构与技术路线
 

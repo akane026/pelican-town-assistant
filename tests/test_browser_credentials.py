@@ -52,7 +52,7 @@ def test_concurrent_turns_do_not_share_or_persist_credentials(isolated, monkeypa
         def __init__(self, tasks, client):
             self.client = client
 
-        def run(self, task_id, message):
+        def run(self, task_id, message, *, generation_id):
             barrier.wait(timeout=5)
             seen[task_id] = self.client.client.key
             providers.append(self.client.client)
@@ -88,7 +88,7 @@ def test_http_auth_and_error_logs_do_not_expose_key(isolated, monkeypatch, conne
         def __init__(self, tasks, client):
             self.client = client
 
-        def run(self, task_id, message):
+        def run(self, task_id, message, *, generation_id):
             seen.update(url=self.client.client.url, model=self.client.client.config['CHATECNU_MODEL'])
             raise RuntimeError('synthetic failure ' + self.client.client.key)
 

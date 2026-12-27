@@ -2,10 +2,11 @@
 from __future__ import annotations
 import base64,json,mimetypes,secrets,threading,traceback
 from dotenv import dotenv_values
+from filelock import FileLock, Timeout
 from http.server import BaseHTTPRequestHandler,ThreadingHTTPServer
 from urllib.parse import urlparse,parse_qs,unquote
 from .core import *
-from .knowledge import Snapshot,review_export,publish
+from .knowledge import Snapshot, publish, snapshot_manifest
 from .state import TaskStore
 from .agent import Agent
 from .model import ModelClient
@@ -20,6 +21,7 @@ from .normalization import schema_hold
 from .rules import RULES,rule_audit,record_rule_review,rule_fingerprint,dependencies
 
 FRONTEND_DIST = ROOT / 'web' / 'dist'
+TASK_HISTORY_ROUTES = {'/api/task', '/api/export'}
 
 
 def browser_model_client(api_key, connection=None):
@@ -89,19 +91,30 @@ class Workbench:
     def chat(self,task_id,message,*,api_key=None,model_connection=None):
         if not isinstance(message,str) or not message.strip() or len(message)>12000:raise ValidationError('MESSAGE_LIMIT')
         client = browser_model_client(api_key, model_connection)
-        self.tasks.get(task_id)
         with self.lock:
             if task_id in self.jobs and self.jobs[task_id].is_alive():raise ValidationError('TASK_BUSY')
+            generation_id = self.tasks.queue_generation(task_id, message)
+
             def run():
-                try:Agent(self.tasks, client=client).run(task_id,message)
+                error_code = None
+                try:
+                    Agent(self.tasks, client=client).run(task_id, message, generation_id=generation_id)
                 except Exception as exc:
-                    t=self.tasks.get(task_id)
-                    if t['status']!='CANCELLED':self.tasks.save_runtime(task_id,t['revision'],status='ERROR',answer={'status':'ERROR','answer_text':'请求中断，已保存此前工具结果。','error_code':type(exc).__name__})
-                    write(ARTIFACTS/'server_errors'/(task_id+'.json'),{'type':type(exc).__name__,'traceback':traceback.format_exc().replace(api_key, '[REDACTED]')})
+                    error_code = type(exc).__name__
+                    write(ARTIFACTS/'server_errors'/(task_id+'.json'),{'type':error_code,'traceback':traceback.format_exc().replace(api_key, '[REDACTED]')})
                 finally:
                     client.client.key = ''
                     client.client.config.pop('CHATECNU_API_KEY', None)
-            job=threading.Thread(target=run,daemon=True);self.jobs[task_id]=job;job.start()
+                    self.tasks.finish_generation(task_id, generation_id, error_code=error_code)
+
+            job = threading.Thread(target=run, daemon=True)
+            self.jobs[task_id] = job
+            try:
+                job.start()
+            except RuntimeError as exc:
+                self.jobs.pop(task_id)
+                self.tasks.finish_generation(task_id, generation_id, error_code='WORKER_START_FAILED')
+                raise ValidationError('WORKER_START_FAILED') from exc
         return {'status':'ACCEPTED','task_id':task_id}
     def get(self,path,q):
         if path == '/api/library':
@@ -114,7 +127,7 @@ class Workbench:
             return source
         if path=='/api/bootstrap':
             try:
-                manifest=self.snapshot().manifest
+                manifest=snapshot_manifest(allow_candidate=True)
             except ValidationError as exc:
                 if str(exc)!='NO_RELEASED_SNAPSHOT':raise
                 manifest=None
@@ -124,13 +137,19 @@ class Workbench:
                     'execution_modes':['candidate_diagnostic','released'],'server':'loopback-only'}
         if path=='/api/evaluations':
             return {p.stem:read(p) for p in (ARTIFACTS/'evaluation').glob('*summary.json')}
-        s=self.task_snapshot(self.tasks.get(q['task_id'])) if q.get('task_id') else self.snapshot()
-        if path=='/api/task':
-            t=self.tasks.get(q['id']);return {'task':t,'messages':self.tasks.messages(q['id']),'events':self.tasks.events(q['id']),
-                    'running':q['id'] in self.jobs and self.jobs[q['id']].is_alive()}
+        if path in TASK_HISTORY_ROUTES:
+            task_id = q['id']
+            history = self.tasks.history(task_id)
+            if path == '/api/task':
+                return {**history, 'running': bool(history['task'].get('generation'))}
+            return self.export_history(history, q.get('format'))
+        task = self.tasks.get(q['task_id']) if q.get('task_id') else None
+        s = self.task_snapshot(task) if task else self.snapshot()
         if path=='/api/capabilities':
             from .capabilities import assess_capabilities
-            t=self.tasks.get(q['task_id']);params=t['inputs'];specs=[]
+            if task is None:
+                raise ValidationError('TASK_ID_REQUIRED')
+            t=task;params=t['inputs'];specs=[]
             for rid,rule in RULES.items():
                 dep=dependencies(rid,params,s.domain)
                 requirements=[{'input':key} for key in rule['inputs']]+[{'rule':{'id':rid,'fingerprint':rule_fingerprint(rid)}}]
@@ -170,22 +189,27 @@ class Workbench:
             return {'snapshot_id':s.id,'kind':kind,'total':len(items),'offset':offset,'quarantined_count':len(held),
                     'items':[{'record':r,'decision':decisions.get(r['id']),'quarantined':r['id'] in blocked} for r in items[offset:offset+30]],
                     'decisions_count':len(decisions),'quality':read(s.directory/'quality.json')}
-        if path=='/api/export':
-            tid=q['id'];t=self.tasks.get(tid);content={'task':t,'messages':self.tasks.messages(tid),'events':self.tasks.events(tid)}
-            if q.get('format')=='md':
-                lines=['# 星露谷助手任务导出','',f'模式：{t["execution_mode"]}',f'快照：{t["snapshot_id"]}',f'任务版本：{t["revision"]}','']
-                for m in content['messages']:
-                    body=m['content']
-                    lines += [f'## {m["role"]}','',body if isinstance(body,str) else body.get('answer_text',canonical(body)),'']
-                    if m['role']=='assistant' and isinstance(body,dict):
-                        for row in body.get('calculation_details',[]):
-                            lines += ['### 计算过程 · '+row['title'],'',*['- '+line for line in row['lines']],'']
-                            lines += [f'- 依据 {i} `{rid}`' for i,rid in enumerate(body.get('claim_evidence_refs',[]),1) if rid in row['record_ids']]
-                            lines += ['- 原文记录 '+'、'.join(row['evidence_ids']),'']
-                lines+=['## 工具与证据记录','','```json',json.dumps(content['events'],ensure_ascii=False,indent=2),'```']
-                return '\n'.join(lines)
-            return content
         raise ValidationError('ROUTE_NOT_FOUND')
+
+    @staticmethod
+    def export_history(history, output_format):
+        if output_format != 'md':
+            return history
+        task = history['task']
+        lines = ['# 星露谷助手任务导出', '', f'模式：{task["execution_mode"]}',
+                 f'快照：{task["snapshot_id"]}', f'任务版本：{task["revision"]}', '']
+        for message in history['messages']:
+            body = message['content']
+            lines += [f'## {message["role"]}', '',
+                      body if isinstance(body, str) else body.get('answer_text', canonical(body)), '']
+            if message['role'] == 'assistant' and isinstance(body, dict):
+                for row in body.get('calculation_details', []):
+                    lines += ['### 计算过程 · ' + row['title'], '', *['- ' + line for line in row['lines']], '']
+                    lines += [f'- 依据 {i} `{rid}`' for i, rid in enumerate(body.get('claim_evidence_refs', []), 1)
+                              if rid in row['record_ids']]
+                    lines += ['- 原文记录 ' + '、'.join(row['evidence_ids']), '']
+        lines += ['## 工具与证据记录', '', '```json', json.dumps(history['events'], ensure_ascii=False, indent=2), '```']
+        return '\n'.join(lines)
     def add_build_status(self, sources):
         if sources:
             from .library_build import library_build_status
@@ -306,7 +330,7 @@ def make_server(host='127.0.0.1',port=8765):
                 self.reply(401,{'error':'AUTH_REQUIRED'});return None
             if path in {'/api/review','/api/publish','/api/rule-review','/api/evaluations','/api/library/build'} and user['role']!='admin':
                 self.reply(403,{'error':'ADMIN_REQUIRED'});return None
-            tid=values.get('task_id') or (values.get('id') if path in {'/api/task','/api/export'} and not write else None)
+            tid = values['id'] if not write and path in TASK_HISTORY_ROUTES else values.get('task_id')
             if tid and not auth.allowed('task',tid,user):
                 self.reply(403,{'error':'RESOURCE_DENIED'});return None
             if write and path in {'/api/library/update','/api/library/delete'} and not auth.allowed('source',values.get('id'),user):
@@ -314,14 +338,22 @@ def make_server(host='127.0.0.1',port=8765):
             return user
         def do_GET(self):
             if not self.safe_host():return self.reply(403,{'error':'HOST_DENIED'})
-            p=urlparse(self.path);q={k:v[0] for k,v in parse_qs(p.query).items()}
+            p = urlparse(self.path)
+            q = {key: values[0] for key, values in parse_qs(p.query).items()}
             try:
                 if p.path=='/api/auth':
                     return self.reply(200,{'user':auth.user(self.headers.get('Cookie')),'setup':auth.needs_setup(),'csrf':app.token})
+                if p.path in TASK_HISTORY_ROUTES:
+                    task_id = q.pop('task_id', None)
+                    if q.get('id') and task_id and q['id'] != task_id:
+                        raise ValidationError('TASK_ID_MISMATCH')
+                    q['id'] = q.get('id') or task_id
                 user=None
                 if p.path.startswith('/api/'):
                     user=self.authorize(p.path,q)
                     if not user:return
+                    if p.path in TASK_HISTORY_ROUTES and not q['id']:
+                        raise ValidationError('TASK_ID_REQUIRED')
                 if p.path=='/api/image':
                     f=app.image(q);return self.reply(200,f.read_bytes(),mimetypes.guess_type(f.name)[0] or 'image/png')
                 if p.path.startswith('/api/'):
@@ -374,7 +406,16 @@ def make_server(host='127.0.0.1',port=8765):
     server=ThreadingHTTPServer((host,port),Handler);server.app=app;return server
 
 def serve(host='127.0.0.1',port=8765):
-    server=make_server(host,port);print(f'Workbench: http://{host}:{server.server_port}',flush=True)
-    try:server.serve_forever()
-    except KeyboardInterrupt:pass
-    finally:server.shutdown();server.server_close()
+    runtime = DATA / 'runtime'
+    runtime.mkdir(parents=True, exist_ok=True)
+    try:
+        with FileLock(str(runtime / '.workbench.lock'), timeout=0):
+            with make_server(host, port) as server:
+                server.app.tasks.recover_interrupted_generations()
+                print(f'Workbench: http://{host}:{server.server_port}', flush=True)
+                try:
+                    server.serve_forever()
+                except KeyboardInterrupt:
+                    pass
+    except Timeout as exc:
+        raise ValidationError('WORKBENCH_ALREADY_RUNNING') from exc

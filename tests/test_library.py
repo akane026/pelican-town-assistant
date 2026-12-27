@@ -86,6 +86,8 @@ def test_web_import_saves_a_frozen_copy(tmp_path, monkeypatch):
 
 
 def test_http_library_works_without_snapshot_and_requires_csrf(tmp_path, monkeypatch):
+    monkeypatch.setattr(server, 'DATA', tmp_path)
+    monkeypatch.setattr('stardew_agent.knowledge.DATA', tmp_path)
     monkeypatch.setattr(server, 'TaskStore', lambda: TaskStore(tmp_path / 'tasks.sqlite3'))
     monkeypatch.setattr(server, 'LibraryStore', lambda: library.LibraryStore(tmp_path / 'library.sqlite3'))
     monkeypatch.setattr(server, 'AuthStore', lambda: AuthStore(tmp_path / 'auth.sqlite3'))

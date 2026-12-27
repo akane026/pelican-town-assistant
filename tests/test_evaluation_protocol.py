@@ -344,7 +344,9 @@ def test_visual_v2_preserves_questions_gold_and_original_missing_inputs():
         assert [t['message'] for t in a['turns']] == [t['message'] for t in b['turns']]
     assert validate_protocol(original)['candidate_inputs_ready'] is False
     validation = validate_protocol(revised)
-    assert validation['candidate_inputs_ready'] is True and validation['formal_ready'] is False
+    assert not validation['errors']
+    assert validation['candidate_inputs_ready'] is (not validation['missing_files'])
+    assert validation['formal_ready'] is False
     images = [s for s in revised['sources'] if s['kind'] == 'real_screenshot']
     assert len(images) == 44
     assert {s['split'] for s in images} == {'development'}
@@ -368,9 +370,21 @@ def test_portable_frozen_protocol_loads_only_its_local_dataset(tmp_path):
         load_protocol(path,root=tmp_path)
 
 
-def test_visual_query_bytes_enter_task_but_draft_labels_do_not(tmp_path, monkeypatch):
+@pytest.fixture
+def visual_v2_with_assets():
+    directory = ROOT / 'evaluation/datasets/post_midterm/visual_ready_v2'
+    revised = load_protocol(directory / 'protocol.json')
+    validation = validate_protocol(revised)
+    assert not validation['errors']
+    if validation['missing_files']:
+        pytest.skip('Restore the historical visual assets listed by post_midterm_evaluation validate')
+    assert validation['candidate_inputs_ready']
+    return revised
+
+
+def test_visual_query_bytes_enter_task_but_draft_labels_do_not(tmp_path, monkeypatch, visual_v2_with_assets):
     from stardew_agent import online_vision
-    revised = load_protocol(ROOT / 'evaluation/datasets/post_midterm/visual_ready_v2/protocol.json')
+    revised = visual_v2_with_assets
     received = []
     class FakeStore:
         def upload(self, data, task_id):
@@ -395,9 +409,9 @@ def test_visual_query_bytes_enter_task_but_draft_labels_do_not(tmp_path, monkeyp
     assert score_run(revised, run)['formal_success_rate'] is None
 
 
-def test_visual_input_readiness_does_not_approve_gold(tmp_path):
+def test_visual_input_readiness_does_not_approve_gold(tmp_path, visual_v2_with_assets):
     directory = ROOT / 'evaluation/datasets/post_midterm/visual_ready_v2'
-    revised = load_protocol(directory / 'protocol.json')
+    revised = visual_v2_with_assets
     with pytest.raises(ValidationError, match='INDEPENDENT_GOLD_REVIEW_PENDING'):
         freeze_protocol(revised, directory / 'review/gold_review_template.json', tmp_path / 'not-used.json', tmp_path / 'freeze.json')
 

@@ -2,9 +2,30 @@
 import re
 from collections import defaultdict
 from .core import ValidationError,canonical
+from .capabilities import buff_combinations
+from .derivations import delivery_report
 
 QUALITY={'normal':'普通','silver':'银星','gold':'金星','iridium':'铱星'}
 SEASONS={'Spring':'春季','Summer':'夏季','Fall':'秋季','Winter':'冬季'}
+
+
+def finalize_delivery(answer, message, task, evidence, calculations, fingerprints):
+    """Record delivered goals and render details from current, cited results."""
+    delivery = delivery_report(message, answer, answer['goal_coverage'])
+    answer['delivery'] = delivery
+    if answer.get('status') in ('CANDIDATE_ANSWER', 'ANSWERED'):
+        if delivery['unresolved_statements']:
+            answer['status'] = 'PARTIAL_ANSWER'
+        elif calculations and delivery['missing']:
+            answer['status'] = 'PARTIAL_ANSWER'
+            missing = dict.fromkeys(item['quote'] for item in delivery['requested'] if not item['answer_span'])
+            answer['answer_text'] += '\n\n部分指标未能核实：' + '、'.join(missing) + '。'
+    answer['calculation_details'] = calculation_details(answer, calculations, task, fingerprints)
+    answer.pop('buff_combinations', None)
+    cited = [evidence[ref] for ref in answer.get('claim_evidence_refs', []) if ref in evidence]
+    pairs = buff_combinations(cited)
+    if pairs:
+        answer['buff_combinations'] = pairs
 
 
 def calculation_details(answer, calculations, task, fingerprints):
